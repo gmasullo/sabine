@@ -313,6 +313,19 @@ class NFA:
     visitor.deinit_visits(self)
 
   @classmethod
+  def __from_to_string_to_nfa__(cls,inp):
+    if type(inp) == type(""):
+      if len(inp) == 0:
+        raise ValueError(inp)
+      elif len(inp) == 1:
+        return cls.i(inp)
+      else:
+        return cls.s(inp)
+    if isinstance(inp,cls):
+       return inp
+    raise TypeError(inp)
+
+  @classmethod
   def alpha(cls):
     return NFA.chars_set([["a","z"],["A","Z"]])
 
@@ -374,6 +387,15 @@ class NFA:
     return NFA.sequence([
       NFA.chars_set([["a","z"],["A","Z"], "_"]),
       NFA.star(NFA.chars_set([["a","z"],["A","Z"], ["0","9"],"_"]))],accepting_action)
+
+  @classmethod
+  def i(cls,inp,accept_action=None):
+    return cls.single_input(inp,accept_action)
+
+  @classmethod
+  def s(cls,inp,accept_action=None):
+    return cls.string(inp,accept_action)
+
 
   @classmethod
   def single_input(cls,inp,accept_action=None):
@@ -442,6 +464,7 @@ class NFA:
   def sequence(cls,children,accept_action=None):
     nfa = NFA("sequence")
     for child_nfa in children:
+      child_nfa = cls.__from_to_string_to_nfa__(child_nfa)
       if not isinstance(child_nfa,NFA):
         raise TypeError(child_nfa)
       base_idx = nfa.get_number_of_states()
@@ -464,6 +487,7 @@ class NFA:
 
   @classmethod
   def star(cls,child,accept_action=None):
+    child = cls.__from_to_string_to_nfa__(child)
     nfa = NFA("star")
     state = NFA.State()
     state.add_transition(NFA.InputSet.EPSILON, child.get_number_of_states()+1)
@@ -490,6 +514,7 @@ class NFA:
 
   @classmethod
   def optional(cls,child,accept_action=None):
+    child = cls.__from_to_string_to_nfa__(child)
     nfa = NFA("optional")
 
     state = NFA.State()
@@ -512,6 +537,7 @@ class NFA:
     nfa.add_state(state_0)
     sink_states = [ ]
     for child_nfa in list_of_choices:
+      child_nfa = cls.__from_to_string_to_nfa__(child_nfa)
       states = child_nfa.get_states()
       base_idx = nfa.get_number_of_states()
       state_0.add_transition(NFA.InputSet.EPSILON,base_idx)

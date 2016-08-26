@@ -34,6 +34,17 @@ star_tests = [
   ]
 ]
 
+star_tests_2 = [
+  "Kleene star tests (using string)",
+  NFA.star("abcd",1234),
+  [
+    [ "abcd", True, 1234 ],
+    [ "abdd", False, None ],
+    [ "abcdabcd", True, 1234 ],
+    [ "oabcdabcd", False, 1234 ]
+  ]
+]
+
 alternative_tests = [
   "Alternative tests",
   NFA.alternative([NFA.string("ab","AB"),NFA.string("bc","BC")]),
@@ -45,9 +56,31 @@ alternative_tests = [
   ]
 ]
 
+alternative_tests_2 = [
+  "Alternative tests",
+  NFA.alternative([NFA.s("ab","AB"),NFA.s("bc","BC")]),
+  [
+    [ "ab", True, "AB" ],
+    [ "bc", True, "BC" ],
+    [ "aa", False, None ],
+    [ "abc", False, None ]
+  ]
+]
+
 sequence_tests = [
   "Sequence tests",
   NFA.sequence([NFA.string("ab"),NFA.string("CD")],"RECON"),
+  [
+    [ "abCD", True, "RECON" ],
+    [ "ab", False, None ],
+    [ "abC", False, None ],
+    [ "abCDa", False, None ]
+  ]
+]
+
+sequence_tests_2 = [
+  "Sequence tests",
+  NFA.sequence(["ab","CD"],"RECON"),
   [
     [ "abCD", True, "RECON" ],
     [ "ab", False, None ],
@@ -84,6 +117,16 @@ char_set_tests_2 = [
 optional_tests = [
   "Optional tests",
   NFA.optional(NFA.string("ab"),"RECON"),
+  [
+    [ "", True, "RECON" ],
+    [ "ab", True, "RECON" ],
+    [ "aabb", False, None ],
+  ]
+]
+
+optional_tests_2 = [
+  "Optional tests",
+  NFA.optional("ab","RECON"),
   [
     [ "", True, "RECON" ],
     [ "ab", True, "RECON" ],
@@ -239,6 +282,12 @@ all_groups = [
   char_set_tests_1,
   char_set_tests_2,
   indentifier_tests,
+
+  star_tests_2,
+  alternative_tests_2,
+  sequence_tests_2,
+  optional_tests_2,
+
   group_1,
   c_identifier_tests,
   predefined_alnum_tests,
