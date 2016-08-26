@@ -120,6 +120,7 @@ c_identifier_tests  = [
     [ "aaabb_1", True, "IDENTIFIER" ],
     [ "1_ident_1", False, None ],
     [ "_", True, "IDENTIFIER" ],
+    [ "_abbba", True, "IDENTIFIER" ],
   ]
 ]
 

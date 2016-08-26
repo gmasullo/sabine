@@ -5,53 +5,55 @@
 from nfa import NFA
 from dfa import DFA
 from nfa import Visitor
+from dfa import DescribingVisitor
+import sys
 
 nfa =   NFA.alternative([
-   NFA.string("auto", "auto"),
-   NFA.string("break", "break"),
-   NFA.string("case", "case"),
-   NFA.string("char", "char"),
-   NFA.string("const", "const"),
-   NFA.string("continue", "continue"),
-   NFA.string("default", "default"),
-   NFA.string("do", "do"),
-   NFA.string("double", "double"),
-   NFA.string("else", "else"),
-   NFA.string("enum", "enum"),
-   NFA.string("extern", "extern"),
-   NFA.string("float", "float"),
-   NFA.string("for", "for"),
-   NFA.string("goto", "goto"),
-   NFA.string("if", "if"),
-   NFA.string("inline", "inline"),
-   NFA.string("int", "int"),
-   NFA.string("long", "long"),
-   NFA.string("register", "register"),
-   NFA.string("restrict", "restrict"),
-   NFA.string("return", "return"),
-   NFA.string("short", "short"),
-   NFA.string("signed", "signed"),
-   NFA.string("sizeof", "sizeof"),
-   NFA.string("static", "static"),
-   NFA.string("struct", "struct"),
-   NFA.string("switch", "switch"),
-   NFA.string("typedef", "typedef"),
-   NFA.string("union", "union"),
-   NFA.string("unsigned", "unsigned"),
-   NFA.string("void", "void"),
-   NFA.string("volatile", "volatile"),
-   NFA.string("while", "while"),
-   NFA.string("_Alignas", "_Alignas"),
-   NFA.string("_Alignof", "_Alignof"),
-   NFA.string("_Atomic", "_Atomic"),
-   NFA.string("_Bool", "_Bool"),
-   NFA.string("_Complex", "_Complex"),
-   NFA.string("_Generic", "_Generic"),
-   NFA.string("_Imaginary", "_Imaginary"),
-   NFA.string("_Noreturn", "_Noreturn"),
-   NFA.string("_Static_assert", "_Static_assert"),
-   NFA.string("_Thread_local", "_Thread_local"),
-   NFA.string("__func__", "__func__"),
+#   NFA.string("auto", "auto"),
+#   NFA.string("break", "break"),
+#   NFA.string("case", "case"),
+#   NFA.string("char", "char"),
+#   NFA.string("const", "const"),
+#   NFA.string("continue", "continue"),
+#   NFA.string("default", "default"),
+#   NFA.string("do", "do"),
+#   NFA.string("double", "double"),
+#   NFA.string("else", "else"),
+#   NFA.string("enum", "enum"),
+#   NFA.string("extern", "extern"),
+#   NFA.string("float", "float"),
+#   NFA.string("for", "for"),
+#   NFA.string("goto", "goto"),
+#   NFA.string("if", "if"),
+#   NFA.string("inline", "inline"),
+#   NFA.string("int", "int"),
+#   NFA.string("long", "long"),
+#   NFA.string("register", "register"),
+#   NFA.string("restrict", "restrict"),
+#   NFA.string("return", "return"),
+#   NFA.string("short", "short"),
+#   NFA.string("signed", "signed"),
+#   NFA.string("sizeof", "sizeof"),
+#   NFA.string("static", "static"),
+#   NFA.string("struct", "struct"),
+#   NFA.string("switch", "switch"),
+#   NFA.string("typedef", "typedef"),
+#   NFA.string("union", "union"),
+#   NFA.string("unsigned", "unsigned"),
+#   NFA.string("void", "void"),
+#   NFA.string("volatile", "volatile"),
+#   NFA.string("while", "while"),
+#   NFA.string("_Alignas", "_Alignas"),
+#   NFA.string("_Alignof", "_Alignof"),
+#   NFA.string("_Atomic", "_Atomic"),
+#   NFA.string("_Bool", "_Bool"),
+#   NFA.string("_Complex", "_Complex"),
+#   NFA.string("_Generic", "_Generic"),
+#   NFA.string("_Imaginary", "_Imaginary"),
+#   NFA.string("_Noreturn", "_Noreturn"),
+#   NFA.string("_Static_assert", "_Static_assert"),
+#   NFA.string("_Thread_local", "_Thread_local"),
+#   NFA.string("__func__", "__func__"),
    NFA.c_identifier("IDENTIF"),
   ])
 
@@ -87,24 +89,63 @@ const char * scanner(FILE * fin) {
   def end_visit(self,nfa,visit_n):
     return False
 
+  def __emit_interval_of_inputs_for_branch__(self,dst_state,interval):
+    print "   intervaL ",interval
+    if len(interval) > 3:
+      self.file.write("  if (sbs_input >= '%c' && sbs_input <= '%c') CONSUME_INPUT; goto l_%d;\n"%
+          (interval[0],interval[-1],dst_state))
+    elif len(interval) == 3:
+      self.file.write("  if (sbs_input == %d || sbs_input == %d || sbs_input == %d) CONSUME_INPUT; goto l_%d;\n"%
+          (interval[0],interval[1],interval[2],dst_state))
+    elif len(interval) == 2:
+      self.file.write("  if (sbs_input == %d || sbs_input == %d) CONSUME_INPUT; goto l_%d;\n"%
+          (interval[0],interval[1],dst_state))
+    elif len(interval) == 1:
+      self.file.write("  if (sbs_input == %d) CONSUME_INPUT; goto l_%d;\n"%
+          (interval[0],dst_state))
+
+  def __prepare_states_branches__(self,dest_state,lst):
+    idx = 0
+    interval = [ ]
+
+    print "All list of inputs: ",lst
+
+    while idx < len(lst):
+      if len(interval) == 0:
+        interval.append(lst[idx])
+      elif lst[idx] == interval[-1] + 1:
+        interval.append(lst[idx])
+      else: 
+        self.__emit_interval_of_inputs_for_branch__(dest_state,interval)
+        interval = [ lst[idx] ]
+      idx = idx + 1
+    self.__emit_interval_of_inputs_for_branch__(dest_state,interval)
+
   def visit_state(self,nfa,state_n,state):
     self.file.write("l_%d:\n"%state_n)
     inputs = state.get_inputs()
-    self.file.write("  switch(sbs_input) {\n");
+    dest_states_table = { }
     for inp in inputs:
       dest_states = state.get_destinations(inp)
       assert(len(dest_states) == 1)
       for dest_state in dest_states:
-        self.file.write("   case %d: CONSUME_INPUT; goto l_%d;\n"%(inp,dest_state))
+        if dest_states_table.has_key(dest_state):
+          dest_states_table[dest_state].append(inp)
+        else:
+          dest_states_table[dest_state] = [inp]
+
+    for dst_state in dest_states_table:
+      self.__prepare_states_branches__(dst_state,dest_states_table[dst_state])
     if state.is_accepting:
-      self.file.write("  default: return \"%s\";\n"%state.get_data())
+      self.file.write("  return \"%s\";\n"%state.get_data())
     else:
-      self.file.write("   default: goto l_error;\n")
-    self.file.write("  };\n")
+      self.file.write("  goto l_error;\n")
 
 if __name__ == "__main__":
   generator = ScannerGenerator("test.c")
+  visitor = DescribingVisitor()
   dfa = DFA(nfa)
   dfa.visit(generator)
+  dfa.visit(visitor)
 
 

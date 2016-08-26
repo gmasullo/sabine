@@ -11,7 +11,7 @@ def __create_string_from_states__(list_of_states):
    return string
 
 class DFA(NFA):
-  def __init__(self,nfa):
+  def __init__(self,nfa,trace_execution=False):
     NFA.__init__(self,"dfa")
 
 
@@ -24,25 +24,22 @@ class DFA(NFA):
     visited_states = { descr_string: 0 }
     states_to_visit = [ [ state, state_indices ] ]
 
-#accepted_states = { }
-
     while states_to_visit:
+
       
       el = states_to_visit.pop()
       current_state = el[0]
       current_state_indices = el[1]
       inputs = nfa.get_all_inputs(current_state_indices)
 
+      if trace_execution:
+        print "Visiting state %s"%(current_state_indices)
+
 
       accpt = nfa.are_accepting(current_state_indices)
       assert(type(accpt) == type([]) and len(accpt) == 3 and type(accpt[0]) == type(True))
       if accpt[0]:
         data = accpt[1]
-#accepted_states[accpt[2][0]] = "YES"
-#if len(data) > 1:
-#print "Warning: more than one accepting data on set state: ",current_state_indices
-#for d in data:
-#            print "  - '%s'"%d
         current_state.set_accepting(data[0])
 
       for inp in inputs:
@@ -58,9 +55,13 @@ class DFA(NFA):
            visited_states[descr_string] = idx
            states_to_visit.append([ new_state, destinations])
            current_state.add_transition(inp,idx)
+           if trace_execution:
+             print "  '%c' -> state_%d %s"%(inp,idx,destinations)
         else:
            idx = visited_states[descr_string]
            current_state.add_transition(inp,idx)
+           if trace_execution:
+             print "  '%c' -> %d %s"%(inp,idx,destinations)
 
 
 if __name__ == "__main__":
