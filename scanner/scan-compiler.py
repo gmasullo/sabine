@@ -6,56 +6,55 @@ from nfa import NFA
 from dfa import DFA
 from nfa import Visitor
 from dfa import DescribingVisitor
-import sys
+import sys,string
 
 nfa =   NFA.alternative([
-#   NFA.s("auto", "auto"),
-#   NFA.s("break", "break"),
-#   NFA.s("case", "case"),
-#   NFA.s("char", "char"),
-#   NFA.s("const", "const"),
-#   NFA.s("continue", "continue"),
-#   NFA.s("default", "default"),
-#   NFA.s("do", "do"),
-#   NFA.s("double", "double"),
-#   NFA.s("else", "else"),
-#   NFA.s("enum", "enum"),
-#   NFA.s("extern", "extern"),
-#   NFA.s("float", "float"),
-#   NFA.s("for", "for"),
-#   NFA.s("goto", "goto"),
-#   NFA.s("if", "if"),
-#   NFA.s("inline", "inline"),
-#   NFA.s("int", "int"),
-#   NFA.s("long", "long"),
-#   NFA.s("register", "register"),
-#   NFA.s("restrict", "restrict"),
-#   NFA.s("return", "return"),
-#   NFA.s("short", "short"),
-#   NFA.s("signed", "signed"),
-#   NFA.s("sizeof", "sizeof"),
-#   NFA.s("static", "static"),
-#   NFA.s("struct", "struct"),
-#   NFA.s("switch", "switch"),
-#   NFA.s("typedef", "typedef"),
-#   NFA.s("union", "union"),
-#   NFA.s("unsigned", "unsigned"),
-#   NFA.s("void", "void"),
-#   NFA.s("volatile", "volatile"),
-#   NFA.s("while", "while"),
-#   NFA.s("_Alignas", "_Alignas"),
-#   NFA.s("_Alignof", "_Alignof"),
-#   NFA.s("_Atomic", "_Atomic"),
-#   NFA.s("_Bool", "_Bool"),
-#   NFA.s("_Complex", "_Complex"),
-#   NFA.s("_Generic", "_Generic"),
-#   NFA.s("_Imaginary", "_Imaginary"),
-#   NFA.s("_Noreturn", "_Noreturn"),
-#   NFA.s("_Static_assert", "_Static_assert"),
-#   NFA.s("_Thread_local", "_Thread_local"),
-#   NFA.s("__func__", "__func__"),
-#NFA.c_identifier("IDENTIF"),
-    NFA.sequence([NFA.single_input("a"), NFA.star(NFA.single_input("B"))])
+   NFA.s("auto", "auto"),
+   NFA.s("break", "break"),
+   NFA.s("case", "case"),
+   NFA.s("char", "char"),
+   NFA.s("const", "const"),
+   NFA.s("continue", "continue"),
+   NFA.s("default", "default"),
+   NFA.s("do", "do"),
+   NFA.s("double", "double"),
+   NFA.s("else", "else"),
+   NFA.s("enum", "enum"),
+   NFA.s("extern", "extern"),
+   NFA.s("float", "float"),
+   NFA.s("for", "for"),
+   NFA.s("goto", "goto"),
+   NFA.s("if", "if"),
+   NFA.s("inline", "inline"),
+   NFA.s("int", "int"),
+   NFA.s("long", "long"),
+   NFA.s("register", "register"),
+   NFA.s("restrict", "restrict"),
+   NFA.s("return", "return"),
+   NFA.s("short", "short"),
+   NFA.s("signed", "signed"),
+   NFA.s("sizeof", "sizeof"),
+   NFA.s("static", "static"),
+   NFA.s("struct", "struct"),
+   NFA.s("switch", "switch"),
+   NFA.s("typedef", "typedef"),
+   NFA.s("union", "union"),
+   NFA.s("unsigned", "unsigned"),
+   NFA.s("void", "void"),
+   NFA.s("volatile", "volatile"),
+   NFA.s("while", "while"),
+   NFA.s("_Alignas", "_Alignas"),
+   NFA.s("_Alignof", "_Alignof"),
+   NFA.s("_Atomic", "_Atomic"),
+   NFA.s("_Bool", "_Bool"),
+   NFA.s("_Complex", "_Complex"),
+   NFA.s("_Generic", "_Generic"),
+   NFA.s("_Imaginary", "_Imaginary"),
+   NFA.s("_Noreturn", "_Noreturn"),
+   NFA.s("_Static_assert", "_Static_assert"),
+   NFA.s("_Thread_local", "_Thread_local"),
+   NFA.s("__func__", "__func__"),
+   NFA.c_identifier("IDENTIF"),
   ])
 
 class ScannerGenerator(Visitor):
@@ -90,26 +89,35 @@ const char * scanner(FILE * fin) {
   def end_visit(self,nfa,visit_n):
     return False
 
+  def __encode_input_as_string__(self,i):
+    if chr(i) in string.ascii_letters or chr(i) in string.digits or chr(i) in string.punctuation:
+      return "'%c'"%(i)
+    return "%d"%i
+
   def __emit_interval_of_inputs_for_branch__(self,dst_state,interval):
-    print "   intervaL ",interval
+    if len(interval) == 0:
+      return
     if len(interval) > 3:
-      self.file.write("  if (sbs_input >= '%c' && sbs_input <= '%c') CONSUME_INPUT; goto l_%d;\n"%
-          (interval[0],interval[-1],dst_state))
+      self.file.write("  if (sbs_input >= %s && sbs_input <= %s) "%
+          (self.__encode_input_as_string__(interval[0]),
+          self.__encode_input_as_string__(interval[1])))
     elif len(interval) == 3:
-      self.file.write("  if (sbs_input == %d || sbs_input == %d || sbs_input == %d) CONSUME_INPUT; goto l_%d;\n"%
-          (interval[0],interval[1],interval[2],dst_state))
+      self.file.write("  if (sbs_input == %s || sbs_input == %s || sbs_input == %s) "%
+          (self.__encode_input_as_string__(interval[0]),
+           self.__encode_input_as_string__(interval[1]),
+           self.__encode_input_as_string__(interval[2])))
     elif len(interval) == 2:
-      self.file.write("  if (sbs_input == %d || sbs_input == %d) CONSUME_INPUT; goto l_%d;\n"%
-          (interval[0],interval[1],dst_state))
+      self.file.write("  if (sbs_input == %s || sbs_input == %s) "%
+          (self.__encode_input_as_string__(interval[0]),
+           self.__encode_input_as_string__(interval[1])))
     elif len(interval) == 1:
-      self.file.write("  if (sbs_input == %d) CONSUME_INPUT; goto l_%d;\n"%
-          (interval[0],dst_state))
+      self.file.write("  if (sbs_input == %s) "%
+          (self.__encode_input_as_string__(interval[0])))
+    self.file.write("  { CONSUME_INPUT; goto l_%d; }\n"%dst_state)
 
   def __prepare_states_branches__(self,dest_state,lst):
     idx = 0
     interval = [ ]
-
-    print "All list of inputs: ",lst
 
     while idx < len(lst):
       if len(interval) == 0:
@@ -138,16 +146,14 @@ const char * scanner(FILE * fin) {
     for dst_state in dest_states_table:
       self.__prepare_states_branches__(dst_state,dest_states_table[dst_state])
     if state.is_accepting:
-      self.file.write("  return \"%s\";\n"%state.get_data())
+      self.file.write("  UNCONSUME_INPUT;\n return \"%s\";\n"%state.get_data())
     else:
       self.file.write("  goto l_error;\n")
 
 if __name__ == "__main__":
   generator = ScannerGenerator("test.c")
   visitor = DescribingVisitor()
-  nfa.visit(visitor)
   dfa = DFA(nfa)
   dfa.visit(generator)
-  dfa.visit(visitor)
 
 
