@@ -144,6 +144,16 @@ group_1 = [
   ]
 ]
 
+group_2 = [
+  "Star in a sequence",
+  NFA.sequence( [NFA.string("ab"),NFA.star("AB"),NFA.string("CD")],"RECON"),
+  [
+    [ "abABCD", True, "RECON" ],
+    [ "abCD", True, "RECON" ],
+    [ "abABaABCD", False, None ]
+  ]
+]
+
 indentifier_tests = [
   "Matching an indetifier",
   NFA.sequence([
@@ -281,6 +291,8 @@ all_groups = [
   optional_tests,
   char_set_tests_1,
   char_set_tests_2,
+  group_1,
+  group_2,
   indentifier_tests,
 
   star_tests_2,
@@ -288,7 +300,6 @@ all_groups = [
   sequence_tests_2,
   optional_tests_2,
 
-  group_1,
   c_identifier_tests,
   predefined_alnum_tests,
   c_keywords_and_identifier_tests

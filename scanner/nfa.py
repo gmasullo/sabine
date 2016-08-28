@@ -472,10 +472,10 @@ class NFA:
       sink_states =  []
       for org_states in states:
         state = org_states.clone(base_idx)
+        if state.is_accepting:
+          sink_states.append(state)
         state.reset_accepting()
         nfa.add_state(state)
-        if not state.get_inputs():
-          sink_states.append(state)
 
       for state in sink_states:
         state.add_transition( NFA.InputSet.EPSILON, nfa.get_number_of_states())
@@ -486,7 +486,7 @@ class NFA:
     return nfa
 
   @classmethod
-  def star(cls,child,accept_action=None):
+  def star_old(cls,child,accept_action=None):
     child = cls.__from_to_string_to_nfa__(child)
     nfa = NFA("star")
     state = NFA.State()
@@ -510,6 +510,47 @@ class NFA:
     state = NFA.State()
     state.set_accepting(accept_action)
     nfa.add_state(state)
+    return nfa
+
+  @classmethod
+  def star(cls,child,accept_action=None):
+    child = cls.__from_to_string_to_nfa__(child)
+    nfa = NFA("star")
+    states = child.get_states()
+    sink_states =  []
+    state_indices = [ ]
+    for org_states in states:
+      state = org_states.clone(0)
+      state_idx = nfa.add_state(state)
+      if state.is_accepting:
+        state.set_accepting(accept_action)
+        sink_states.append(state)
+        state_indices.append(state_idx)
+    
+    for state in sink_states: 
+      state.add_transition(NFA.InputSet.EPSILON,0)
+
+    for idx in state_indices:
+      nfa.states[0].add_transition(NFA.InputSet.EPSILON,idx)
+
+    return nfa
+
+  @classmethod
+  def plus(cls,child,accept_action=None):
+    child = cls.__from_to_string_to_nfa__(child)
+    nfa = NFA("star")
+    states = child.get_states()
+    sink_states =  []
+    for org_states in states:
+      state = org_states.clone(0)
+      nfa.add_state(state)
+      if state.is_accepting:
+        state.set_accepting(accept_action)
+        sink_states.append(state)
+    
+    for state in sink_states: 
+      state.add_transition(NFA.InputSet.EPSILON,0)
+
     return nfa
 
   @classmethod
