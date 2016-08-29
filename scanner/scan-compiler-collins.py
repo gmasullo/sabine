@@ -117,6 +117,7 @@ class ScannerGenerator(Visitor):
     f.write("""
 typedef struct sbs_token_s sbs_token_t;
 struct sbs_token_s {
+  int token_id;
   int type;
   union {
 """)
@@ -126,6 +127,11 @@ struct sbs_token_s {
 
     f.write("  } v;\n")
     f.write("};\n")
+
+    f.write("  enum {\n    tt_void,\n");
+    for name in semanthic_values:
+      f.write("    tt_%s,\n"%name)
+    f.write("  };\n")
 
     for name in semanthic_values:
       f.write("   void %s(const char * buffer, %s* returned_value);\n"%(semanthic_values[name][1],semanthic_values[name][0]))
@@ -144,11 +150,13 @@ struct sbs_token_s {
 */
 #include <stdio.h>
 #include "%s"
-#define CONSUME_INPUT sbs_input=fgetc(fin)
+#define CONSUME_INPUT do { buffer[buffer_ptr++] = sbs_input; sbs_input=fgetc(fin); } while(0)
 #define UNCONSUME_INPUT ungetc(sbs_input,fin)
+#define CLOSE_INPUT buffer[buffer_ptr] = 0
 int sbs_next_token(FILE * fin, sbs_token_t * token) {
   int sbs_input;
   char buffer[1024];
+  int  buffer_ptr;
 
   CONSUME_INPUT;
 """%self.h_filename)
@@ -174,7 +182,6 @@ int sbs_next_token(FILE * fin, sbs_token_t * token) {
     return "%d"%i
 
   def __emit_interval_of_inputs_for_branch__(self,dst_state,interval):
-#    self.file.write("/* dst:%d - %s */\n"%(dst_state,interval))
     if len(interval) == 0:
       return
     if len(interval) > 3:
@@ -218,10 +225,14 @@ int sbs_next_token(FILE * fin, sbs_token_t * token) {
     elif t_name != "void":
       self.file.write("  UNCONSUME_INPUT;\n")
       f_name = semanthic_values[t_name][1]
-      self.file.write("  token->type = %s;\n"%(tok))
+
+      self.file.write("  CLOSE_INPUT;\n");
+      self.file.write("  token->token_id = %s;\n"%(tok))
       self.file.write("  %s(buffer,&(token->v.v_%s));\n"%(f_name,t_name))
+      self.file.write("  token->type = tt_%s;\n"%(t_name))
     else: # void value
-      self.file.write("  token->type = %s;\n"%(tok))
+      self.file.write("  token->type = tt_void;\n")
+      self.file.write("  token->token_id = %s;\n"%(tok))
       self.file.write("  UNCONSUME_INPUT;\n")
 
     self.file.write("  return %s;\n"%tok)
@@ -229,7 +240,9 @@ int sbs_next_token(FILE * fin, sbs_token_t * token) {
 
   def visit_state(self,nfa,state_n,state):
     self.file.write("l_%d:\n"%state_n)
-    self.file.write("""  printf("state_%d, next token: %%d\\n",sbs_input);\n"""%state_n)
+    if state_n == 0:
+      self.file.write("  buffer_ptr = 0;\n")
+#self.file.write("""  printf("state_%d, next token: %%d\\n",sbs_input);\n"""%state_n)
     inputs = state.get_inputs()
     dest_states_table = { }
     for inp in inputs:

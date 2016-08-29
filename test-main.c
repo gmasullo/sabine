@@ -8,6 +8,19 @@ int main() {
   printf ("This is collins\n");
   while(!feof(stdin)) {
     sbs_next_token(stdin,&token);
-    printf("---->%d\n",token.type);
+    switch(token.type) {
+      case tt_void:
+        printf("void\n");
+        break;
+      case tt_string:
+        printf("string: '%s'\n",token.v.v_string);
+        break;
+      case tt_float_const:
+        printf("float constant: %f\n",token.v.v_float_const);
+        break;
+      default:
+        printf("ERROR\n");
+        break;
+    }
   }
 }
