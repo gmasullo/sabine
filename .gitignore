@@ -1,3 +1,4 @@
 *.pyc
 collins
 test.c
+test.h
