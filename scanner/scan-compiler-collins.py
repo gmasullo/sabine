@@ -7,84 +7,160 @@ from nfa import Visitor
 from dfa import DescribingVisitor
 import sys,string
 
-nfa =   NFA.alternative([
-   NFA.s("auto", "auto"),
-   NFA.s("break", "break"),
-   NFA.s("case", "case"),
-   NFA.s("char", "char"),
-   NFA.s("const", "const"),
-   NFA.s("continue", "continue"),
-   NFA.s("default", "default"),
-   NFA.s("do", "do"),
-   NFA.s("double", "double"),
-   NFA.s("else", "else"),
-   NFA.s("enum", "enum"),
-   NFA.s("extern", "extern"),
-   NFA.s("float", "float"),
-   NFA.s("for", "for"),
-   NFA.s("goto", "goto"),
-   NFA.s("if", "if"),
-   NFA.s("inline", "inline"),
-   NFA.s("int", "int"),
-   NFA.s("long", "long"),
-   NFA.s("register", "register"),
-   NFA.s("restrict", "restrict"),
-   NFA.s("return", "return"),
-   NFA.s("short", "short"),
-   NFA.s("signed", "signed"),
-   NFA.s("sizeof", "sizeof"),
-   NFA.s("static", "static"),
-   NFA.s("struct", "struct"),
-   NFA.s("switch", "switch"),
-   NFA.s("typedef", "typedef"),
-   NFA.s("union", "union"),
-   NFA.s("unsigned", "unsigned"),
-   NFA.s("void", "void"),
-   NFA.s("volatile", "volatile"),
-   NFA.s("while", "while"),
-   NFA.s("_Alignas", "_Alignas"),
-   NFA.s("_Alignof", "_Alignof"),
-   NFA.s("_Atomic", "_Atomic"),
-   NFA.s("_Bool", "_Bool"),
-   NFA.s("_Complex", "_Complex"),
-   NFA.s("_Generic", "_Generic"),
-   NFA.s("_Imaginary", "_Imaginary"),
-   NFA.s("_Noreturn", "_Noreturn"),
-   NFA.s("_Static_assert", "_Static_assert"),
-   NFA.s("_Thread_local", "_Thread_local"),
-   NFA.s("__func__", "__func__"),
-   NFA.c_identifier("IDENTIF"),
-   NFA.c_identifier("IDENTIF"),
-   NFA.plus(NFA.space(),"BLANKS")
-  ])
+semanthic_values = {
+  "string": [ "const char *", "sbs_parse_string"],
+  "float_const": [ "float","sbs_parse_float"]
+};
+
+
+# FLOAT!!!!
+
+
+float_suffix = NFA.alternative(["f","F","l","L"])
+
+## {D}+{E}{FS}?        { return F_CONSTANT; }
+float_const_1 = NFA.sequence([ 
+    NFA.plus(NFA.digit()),"E",float_suffix
+])
+
+## {D}*"."{D}+{E}?{FS}?      { return F_CONSTANT; }
+float_const_2 = NFA.sequence([ 
+    NFA.star(NFA.digit()),".",NFA.plus(NFA.digit()),NFA.optional("E"),NFA.optional(float_suffix)
+])
+
+## {D}+"."{E}?{FS}?      { return F_CONSTANT; }
+float_const_3 = NFA.sequence([ 
+    NFA.plus(NFA.digit()),".",NFA.optional("E"),NFA.optional(float_suffix)
+])
+
+float_constant = NFA.alternative([
+    float_const_1,
+    float_const_2,
+    float_const_3])
+
+
+tokens =   [
+  [ "auto", "auto","void" ],
+  [ "break", "break","void" ],
+  [ "case", "case","void" ],
+  [ "char", "char","void" ],
+  [ "const", "const","void" ],
+  [ "continue", "continue","void" ],
+  [ "default", "default","void" ],
+  [ "do", "do","void" ],
+  [ "double", "double","void" ],
+  [ "else", "else","void" ],
+  [ "enum", "enum","void" ],
+  [ "extern", "extern","void" ],
+  [ "float", "float","void" ],
+  [ "for", "for","void" ],
+  [ "goto", "goto","void" ],
+  [ "if", "if","void" ],
+  [ "inline", "inline","void" ],
+  [ "int", "int","void" ],
+  [ "long", "long","void" ],
+  [ "register", "register","void" ],
+  [ "restrict", "restrict","void" ],
+  [ "return", "return","void" ],
+  [ "short", "short","void" ],
+  [ "signed", "signed","void" ],
+  [ "sizeof", "sizeof","void" ],
+  [ "static", "static","void" ],
+  [ "struct", "struct","void" ],
+  [ "switch", "switch","void" ],
+  [ "typedef", "typedef","void" ],
+  [ "union", "union","void" ],
+  [ "unsigned", "unsigned","void" ],
+  [ "void", "void","void" ],
+  [ "volatile", "volatile","void" ],
+  [ "while", "while","void" ],
+  [ "_Alignas", "_Alignas","void" ],
+  [ "_Alignof", "_Alignof","void" ],
+  [ "_Atomic", "_Atomic","void" ],
+  [ "_Bool", "_Bool","void" ],
+  [ "_Complex", "_Complex","void" ],
+  [ "_Generic", "_Generic","void" ],
+  [ "_Imaginary", "_Imaginary","void" ],
+  [ "_Noreturn", "_Noreturn","void" ],
+  [ "_Static_assert", "_Static_assert","void" ],
+  [ "_Thread_local", "_Thread_local","void" ],
+  [ "__func__", "__func__","void" ],
+  [ NFA.c_identifier(), "indetifier", "string" ],
+  [ NFA.plus(NFA.space()), "blanks", None ],
+  [ float_constant, "float_const", "float_const" ]
+]
 
 class ScannerGenerator(Visitor):
-  def __init__(self,filename,options={}):
+  def __init__(self,filename,list_of_tokens,options={}):
     print "Building the ScannerGenerator"
     self.file = None
-    self.filename = filename
+    self.tokens = [ ]
+    self.c_filename = "test.c"
+    self.h_filename = "test.h"
+    lst = [ ]
+    for n in list_of_tokens:
+      nfa = n[0]
+      tok = "tk_%s"%n[1]
+      sem = n[2]
+      if not semanthic_values.has_key(sem) and sem != None and sem != "void":
+        raise ValueError(sem)
+      self.tokens.append(tok)
+      lst.append(NFA.clone(nfa,[tok,sem]))
+    nfa = NFA.alternative(lst)
+    dfa = DFA(nfa)
+    dfa.visit(self)
+  
+  def __generate_header__(self):
+    f = open(self.h_filename,"w")
+    f.write("""/* automatically generated */\n""")
+
+    f.write("""
+typedef struct sbs_token_s sbs_token_t;
+struct sbs_token_s {
+  int type;
+  union {
+""")
+    for name in semanthic_values:
+      type_ = semanthic_values[name][0]
+      f.write("    %s v_%s;\n"%(type_,name))
+
+    f.write("  } v;\n")
+    f.write("};\n")
+
+    for name in semanthic_values:
+      f.write("   void %s(const char * buffer, %s* returned_value);\n"%(semanthic_values[name][1],semanthic_values[name][0]))
+
+    f.write("enum {\n")
+    for tok in self.tokens:
+      f.write("  %s,\n"%tok)
+    f.write("};\n")
+
+    f.close()
 
   def init_visits(self,nfa):
-    self.file = open(self.filename,"w")
+    self.file = open(self.c_filename,"w")
     self.file.write("""/*
    Generated by sabine scanner generator
 */
 #include <stdio.h>
+#include "%s"
 #define CONSUME_INPUT sbs_input=fgetc(fin)
 #define UNCONSUME_INPUT ungetc(sbs_input,fin)
-const char * sbs_next_token(FILE * fin) {
+int sbs_next_token(FILE * fin, sbs_token_t * token) {
   int sbs_input;
+  char buffer[1024];
 
   CONSUME_INPUT;
-""")
+"""%self.h_filename)
     
   def deinit_visits(self,nfa):
     self.file.write("  return 0;\n")
     self.file.write("""l_error:
-  return "<ERROR>";
+  return -1;
 """)
     self.file.write("};\n")
     self.file.close()
+    self.__generate_header__()
 
 #def begin_visit(self,nfa,visit_n):
 #    self.file.write("//Visit: %d\n"%visit_n)
@@ -123,8 +199,6 @@ const char * sbs_next_token(FILE * fin) {
     idx = 1
     interval = [ lst[0] ]
 
-#self.file.write("// dest: %d inputs: %s\n"%(dest_state,lst))
-
     while idx < len(lst):
       assert(len(interval) > 0)
       if lst[idx] == interval[-1] + 1:
@@ -134,6 +208,24 @@ const char * sbs_next_token(FILE * fin) {
         interval = [ lst[idx] ]
       idx = idx + 1
     self.__emit_interval_of_inputs_for_branch__(dest_state,interval)
+
+  def __generate_accept_action__(self,action):
+    assert(len(action) == 2)
+    tok = action[0]
+    t_name = action[1]
+    if t_name == None:
+      self.file.write("  goto l_0;\n")
+    elif t_name != "void":
+      self.file.write("  UNCONSUME_INPUT;\n")
+      f_name = semanthic_values[t_name][1]
+      self.file.write("  token->type = %s;\n"%(tok))
+      self.file.write("  %s(buffer,&(token->v.v_%s));\n"%(f_name,t_name))
+    else: # void value
+      self.file.write("  token->type = %s;\n"%(tok))
+      self.file.write("  UNCONSUME_INPUT;\n")
+
+    self.file.write("  return %s;\n"%tok)
+
 
   def visit_state(self,nfa,state_n,state):
     self.file.write("l_%d:\n"%state_n)
@@ -152,16 +244,12 @@ const char * sbs_next_token(FILE * fin) {
     for dst_state in dest_states_table:
       self.__prepare_states_branches__(dst_state,dest_states_table[dst_state])
     if state.is_accepting:
-      self.file.write("  UNCONSUME_INPUT;\n return \"%s\";\n"%state.get_data())
+#self.file.write("  UNCONSUME_INPUT;\n return \"%s\";\n"%state.get_data())
+      self.__generate_accept_action__(state.get_data())
     else:
       self.file.write("  goto l_error;\n")
 
 if __name__ == "__main__":
-  generator = ScannerGenerator("test.c")
-  visitor = DescribingVisitor()
-  dfa = DFA(nfa)
-  dfa.visit(visitor)
-  print dfa.run("gianni")
-  dfa.visit(generator)
+  generator = ScannerGenerator("test.c",tokens)
 
 

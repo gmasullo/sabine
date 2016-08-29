@@ -1,13 +1,13 @@
 #include <stdio.h>
+#include <string.h>
+#include <stdlib.h>
 
-const char * sbs_next_token(FILE * fin);
 
-int main() {
-  printf ("This is collins\n");
-  while(!feof(stdin)) {
-    const char * token;
-
-    token = sbs_next_token(stdin);
-    printf("TOKEN: '%s'\n",token);
-  }
+void sbs_parse_string(const char * buffer, const char ** returned_value) {
+  *returned_value = strdup(buffer);
 }
+
+void sbs_parse_float(const char * buffer, float * returned_value) {
+  *returned_value = atof(buffer);
+}
+

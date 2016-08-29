@@ -329,6 +329,7 @@ class NFA:
         return cls.s(inp)
     if isinstance(inp,cls):
        return inp
+    print "---------------->",cls
     raise TypeError(inp)
 
   @classmethod
@@ -542,9 +543,21 @@ class NFA:
     return nfa
 
   @classmethod
+  def clone(cls,src,accept_action=None):
+    src = cls.__from_to_string_to_nfa__(src)
+    nfa = NFA("same")
+    states = src.get_states()
+    for ostate in states:
+      state = ostate.clone(0)
+      if state.is_accepting:
+        state.set_accepting(accept_action)
+      nfa.add_state(state)
+    return nfa
+
+  @classmethod
   def plus(cls,child,accept_action=None):
     child = cls.__from_to_string_to_nfa__(child)
-    nfa = NFA("star")
+    nfa = NFA("plus")
     states = child.get_states()
     sink_states =  []
     for org_states in states:
