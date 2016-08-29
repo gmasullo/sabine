@@ -1,6 +1,5 @@
 """
-  The ScanCompiler convert an NFA to a c source file that is parsing the 
-  tokens described in the NFA.
+  This is the scanner compiler "collins".
 """
 from nfa import NFA
 from dfa import DFA
@@ -55,6 +54,8 @@ nfa =   NFA.alternative([
    NFA.s("_Thread_local", "_Thread_local"),
    NFA.s("__func__", "__func__"),
    NFA.c_identifier("IDENTIF"),
+   NFA.c_identifier("IDENTIF"),
+   NFA.plus(NFA.space(),"BLANKS")
   ])
 
 class ScannerGenerator(Visitor):
@@ -71,14 +72,16 @@ class ScannerGenerator(Visitor):
 #include <stdio.h>
 #define CONSUME_INPUT sbs_input=fgetc(fin)
 #define UNCONSUME_INPUT ungetc(sbs_input,fin)
-const char * scanner(FILE * fin) {
+const char * sbs_next_token(FILE * fin) {
   int sbs_input;
+
+  CONSUME_INPUT;
 """)
     
   def deinit_visits(self,nfa):
     self.file.write("  return 0;\n")
     self.file.write("""l_error:
-  return 0;
+  return "<ERROR>";
 """)
     self.file.write("};\n")
     self.file.close()
@@ -95,12 +98,13 @@ const char * scanner(FILE * fin) {
     return "%d"%i
 
   def __emit_interval_of_inputs_for_branch__(self,dst_state,interval):
+#    self.file.write("/* dst:%d - %s */\n"%(dst_state,interval))
     if len(interval) == 0:
       return
     if len(interval) > 3:
       self.file.write("  if (sbs_input >= %s && sbs_input <= %s) "%
           (self.__encode_input_as_string__(interval[0]),
-          self.__encode_input_as_string__(interval[1])))
+          self.__encode_input_as_string__(interval[-1])))
     elif len(interval) == 3:
       self.file.write("  if (sbs_input == %s || sbs_input == %s || sbs_input == %s) "%
           (self.__encode_input_as_string__(interval[0]),
@@ -116,13 +120,14 @@ const char * scanner(FILE * fin) {
     self.file.write("  { CONSUME_INPUT; goto l_%d; }\n"%dst_state)
 
   def __prepare_states_branches__(self,dest_state,lst):
-    idx = 0
-    interval = [ ]
+    idx = 1
+    interval = [ lst[0] ]
+
+#self.file.write("// dest: %d inputs: %s\n"%(dest_state,lst))
 
     while idx < len(lst):
-      if len(interval) == 0:
-        interval.append(lst[idx])
-      elif lst[idx] == interval[-1] + 1:
+      assert(len(interval) > 0)
+      if lst[idx] == interval[-1] + 1:
         interval.append(lst[idx])
       else: 
         self.__emit_interval_of_inputs_for_branch__(dest_state,interval)
@@ -132,6 +137,7 @@ const char * scanner(FILE * fin) {
 
   def visit_state(self,nfa,state_n,state):
     self.file.write("l_%d:\n"%state_n)
+    self.file.write("""  printf("state_%d, next token: %%d\\n",sbs_input);\n"""%state_n)
     inputs = state.get_inputs()
     dest_states_table = { }
     for inp in inputs:
@@ -154,6 +160,8 @@ if __name__ == "__main__":
   generator = ScannerGenerator("test.c")
   visitor = DescribingVisitor()
   dfa = DFA(nfa)
+  dfa.visit(visitor)
+  print dfa.run("gianni")
   dfa.visit(generator)
 
 

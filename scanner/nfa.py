@@ -209,6 +209,7 @@ class NFA:
     idx = 0
     current_state = self.get_epsilon_closure(idx)
     done = False
+    matched_input = ""
 
     for ch_idx in range(len(input_string)):
       ch = input_string[ch_idx]
@@ -220,10 +221,15 @@ class NFA:
       if not destinations:
         if consume_all_input:#and len(input_string)-1 != ch_idx:
           return [False, []]
-        return self.are_accepting(current_state)
+        ret = self.are_accepting(current_state)
+        ret.append(matched_input)
+        return ret
       current_state = destinations
+      matched_input = matched_input + ch
 
-    return self.are_accepting(current_state)
+    ret = self.are_accepting(current_state)
+    ret.append(matched_input)
+    return ret
 
 
   def get_epsilon_closure(self,idx):

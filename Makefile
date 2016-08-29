@@ -1,8 +1,8 @@
 
 
 scanner:
-	python scanner/scan-compiler.py
-	gcc -c test.c
+	python scanner/scan-compiler-collins.py
+	gcc -o collins  test.c scanner/collins-runtime.c
 
 tests:
 	python scanner/test_nfa.py
@@ -10,5 +10,6 @@ tests:
 clean:
 	rm -f test.c
 	rm -f test.o
+	rm -f collins
 
 .PHONY: scanner
