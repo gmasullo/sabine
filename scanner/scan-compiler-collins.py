@@ -5,110 +5,122 @@ from nfa import NFA
 from dfa import DFA
 from nfa import Visitor
 from dfa import DescribingVisitor
+import NFAlib
 import sys,string
 
 semanthic_values = {
   "string": [ "const char *", "sbs_parse_string"],
-  "float_const": [ "float","sbs_parse_float"]
+  "float_const": [ "float","sbs_parse_float"],
+  "int_const": [ "long int","sbs_parse_int"]
 };
 
 
-# FLOAT!!!!
-
-
-float_suffix = NFA.alternative(["f","F","l","L"])
-
-## {D}+{E}{FS}?        { return F_CONSTANT; }
-float_const_1 = NFA.sequence([ 
-    NFA.plus(NFA.digit()),"E",float_suffix
-])
-
-## {D}*"."{D}+{E}?{FS}?      { return F_CONSTANT; }
-float_const_2 = NFA.sequence([ 
-    NFA.star(NFA.digit()),".",NFA.plus(NFA.digit()),NFA.optional("E"),NFA.optional(float_suffix)
-])
-
-## {D}+"."{E}?{FS}?      { return F_CONSTANT; }
-float_const_3 = NFA.sequence([ 
-    NFA.plus(NFA.digit()),".",NFA.optional("E"),NFA.optional(float_suffix)
-])
-
-float_constant = NFA.alternative([
-    float_const_1,
-    float_const_2,
-    float_const_3])
-
-
 tokens =   [
-  [ "auto", "auto","void" ],
-  [ "break", "break","void" ],
-  [ "case", "case","void" ],
-  [ "char", "char","void" ],
-  [ "const", "const","void" ],
-  [ "continue", "continue","void" ],
-  [ "default", "default","void" ],
-  [ "do", "do","void" ],
-  [ "double", "double","void" ],
-  [ "else", "else","void" ],
-  [ "enum", "enum","void" ],
-  [ "extern", "extern","void" ],
-  [ "float", "float","void" ],
-  [ "for", "for","void" ],
-  [ "goto", "goto","void" ],
-  [ "if", "if","void" ],
-  [ "inline", "inline","void" ],
-  [ "int", "int","void" ],
-  [ "long", "long","void" ],
+  [ "...","ELLIPSIS", "void" ],
+  [ ">>=","RIGHT_ASSIGN", "void" ],
+  [ "<<=","LEFT_ASSIGN", "void" ],
+  [ "+=","ADD_ASSIGN", "void" ],
+  [ "-=","SUB_ASSIGN", "void" ],
+  [ "*=","MUL_ASSIGN", "void" ],
+  [ "/=","DIV_ASSIGN", "void" ],
+  [ "%=","MOD_ASSIGN", "void" ],
+  [ "&=","AND_ASSIGN", "void" ],
+  [ "^=","XOR_ASSIGN", "void" ],
+  [ "|=","OR_ASSIGN", "void" ],
+  [ ">>","RIGHT_OP", "void" ],
+  [ "<<","LEFT_OP", "void" ],
+  [ "++","INC_OP", "void" ],
+  [ "--","DEC_OP", "void" ],
+  [ "->","PTR_OP", "void" ],
+  [ "&&","AND_OP", "void" ],
+  [ "||","OR_OP", "void" ],
+  [ "<=","LE_OP", "void" ],
+  [ ">=","GE_OP", "void" ],
+  [ "==","EQ_OP", "void" ],
+  [ "!=","NE_OP", "void" ],
+  [ ";", "SEMI_COLON", "void" ],
+  [ "{", "OPEN_CURLY", "void" ],
+  [ "}", "CLOSE_CURLY", "void" ],
+  [ ",", "COMMA", "void" ],
+  [ ":",  "COLON", "void" ],
+  [ "=", "EQUAL", "void" ],
+  [ "(", "OPEN_PAR", "void" ],
+  [ ")", "CLOSE_PAR", "void" ],
   [ "register", "register","void" ],
-  [ "restrict", "restrict","void" ],
-  [ "return", "return","void" ],
-  [ "short", "short","void" ],
-  [ "signed", "signed","void" ],
-  [ "sizeof", "sizeof","void" ],
-  [ "static", "static","void" ],
-  [ "struct", "struct","void" ],
-  [ "switch", "switch","void" ],
-  [ "typedef", "typedef","void" ],
-  [ "union", "union","void" ],
-  [ "unsigned", "unsigned","void" ],
-  [ "void", "void","void" ],
-  [ "volatile", "volatile","void" ],
-  [ "while", "while","void" ],
-  [ "_Alignas", "_Alignas","void" ],
-  [ "_Alignof", "_Alignof","void" ],
-  [ "_Atomic", "_Atomic","void" ],
-  [ "_Bool", "_Bool","void" ],
-  [ "_Complex", "_Complex","void" ],
-  [ "_Generic", "_Generic","void" ],
-  [ "_Imaginary", "_Imaginary","void" ],
-  [ "_Noreturn", "_Noreturn","void" ],
-  [ "_Static_assert", "_Static_assert","void" ],
-  [ "_Thread_local", "_Thread_local","void" ],
-  [ "__func__", "__func__","void" ],
-  [ NFA.c_identifier(), "indetifier", "string" ],
   [ NFA.plus(NFA.space()), "blanks", None ],
-  [ float_constant, "float_const", "float_const" ]
+  [ NFAlib.c_identifier(), "indetifier", "string" ],
+  [ NFAlib.float_const(), "float_const", "float_const" ],
+  [ NFAlib.int_const(), "int_const", "int_const" ]
 ]
 
 class ScannerGenerator(Visitor):
+  class __TokenType__:
+    __id_counter__ = 0
+
+    def __init__(self,nfa,token_label,semanthic_type):
+      if not semanthic_values.has_key(semanthic_type) and semanthic_type != None and semanthic_type != "void":
+        raise ValueError("Semanthic type '%s' not recognized"%semanthic_type)
+      self.nfa = nfa
+      self.type = semanthic_type
+      if type(nfa) == type("") and len(nfa) == 1:
+        self.label = "tttt_%02X"%ord(nfa)
+        self.token_id = ord(nfa)
+        self.query_string = nfa
+      else:
+        self.label = token_label
+        self.query_string = token_label
+        self.token_id = self.__class__.__id_counter__
+        self.__class__.__id_counter__ = self.__class__.__id_counter__  + 1
+
+    @classmethod
+    def reset_id_counter(cls):
+      cls.__id_counter__ = 256
+
+    def __str__(self):
+      return "[label: %s, type: %s]" % (self.label,self.type)
+
   def __init__(self,filename,list_of_tokens,options={}):
     print "Building the ScannerGenerator"
     self.file = None
     self.tokens = [ ]
+    self.token_database = { }
     self.c_filename = "test.c"
     self.h_filename = "test.h"
+
+
+    self.prefix = ""
+    self.token_prefix = ""
+
+    self.__handle_options__(options)
+
     lst = [ ]
+    self.__TokenType__.reset_id_counter()
     for n in list_of_tokens:
-      nfa = n[0]
-      tok = "tk_%s"%n[1]
-      sem = n[2]
-      if not semanthic_values.has_key(sem) and sem != None and sem != "void":
-        raise ValueError(sem)
-      self.tokens.append(tok)
-      lst.append(NFA.clone(nfa,[tok,sem]))
+      token_data = self.__TokenType__(nfa = n[0], token_label = "%s%s"%(self.token_prefix,n[1]), semanthic_type = n[2])
+      self.tokens.append(token_data)
+      lst.append(NFA.clone(n[0],token_data))
+      self.token_database[token_data.query_string] = token_data
     nfa = NFA.alternative(lst)
     dfa = DFA(nfa)
     dfa.visit(self)
+
+  def __handle_options__(self,options):
+    if options.has_key("token_prefix"):
+      self.token_prefix = options["token_prefix"]
+    if options.has_key("prefix"):
+      self.preifx = options["prefix"]
+
+  def __generate_token_enum__(self,f):
+    f.write("\n\n// token\n");
+    f.write("enum {\n")
+    for tok in self.tokens:
+      f.write("  %s=%d,\n"%(tok.label,tok.token_id))
+    f.write("};\n")
+
+  def query_token(self,string):
+    if self.token_database.has_key(string):
+      return True
+    return False
   
   def __generate_header__(self):
     f = open(self.h_filename,"w")
@@ -128,18 +140,23 @@ struct sbs_token_s {
     f.write("  } v;\n")
     f.write("};\n")
 
-    f.write("  enum {\n    tt_void,\n");
-    for name in semanthic_values:
-      f.write("    tt_%s,\n"%name)
-    f.write("  };\n")
 
+    # token types
+    f.write("\n\n// token types\n")
+    f.write("enum {\n  tt_void,\n");
     for name in semanthic_values:
-      f.write("   void %s(const char * buffer, %s* returned_value);\n"%(semanthic_values[name][1],semanthic_values[name][0]))
-
-    f.write("enum {\n")
-    for tok in self.tokens:
-      f.write("  %s,\n"%tok)
+      f.write("  tt_%s,\n"%name)
+    f.write("  tt_error\n");
     f.write("};\n")
+
+    # function prototypes
+    f.write("\n\n// function prototypes\n");
+    f.write("const char * sbs_get_token_id_string(int token_id);\n");
+    for name in semanthic_values:
+      f.write("void %s(const char * buffer, %s* returned_value);\n"%(semanthic_values[name][1],semanthic_values[name][0]))
+
+    # tokens 
+    self.__generate_token_enum__(f)
 
     f.close()
 
@@ -149,6 +166,7 @@ struct sbs_token_s {
    Generated by sabine scanner generator
 */
 #include <stdio.h>
+#include <stdlib.h>
 #include "%s"
 #define CONSUME_INPUT do { buffer[buffer_ptr++] = sbs_input; sbs_input=fgetc(fin); } while(0)
 #define UNCONSUME_INPUT ungetc(sbs_input,fin)
@@ -157,6 +175,8 @@ int sbs_next_token(FILE * fin, sbs_token_t * token) {
   int sbs_input;
   char buffer[1024];
   int  buffer_ptr;
+
+  token->type = tt_error;
 
   CONSUME_INPUT;
 """%self.h_filename)
@@ -216,10 +236,9 @@ int sbs_next_token(FILE * fin, sbs_token_t * token) {
       idx = idx + 1
     self.__emit_interval_of_inputs_for_branch__(dest_state,interval)
 
-  def __generate_accept_action__(self,action):
-    assert(len(action) == 2)
-    tok = action[0]
-    t_name = action[1]
+  def __generate_accept_action__(self,token_data):
+    tok = token_data.label
+    t_name = token_data.type
     if t_name == None:
       self.file.write("  goto l_0;\n")
     elif t_name != "void":
@@ -242,7 +261,7 @@ int sbs_next_token(FILE * fin, sbs_token_t * token) {
     self.file.write("l_%d:\n"%state_n)
     if state_n == 0:
       self.file.write("  buffer_ptr = 0;\n")
-#self.file.write("""  printf("state_%d, next token: %%d\\n",sbs_input);\n"""%state_n)
+    self.file.write("""  if(getenv("SBS_DEBUG")) printf("state_%d, next token: %%d\\n",sbs_input);\n"""%state_n)
     inputs = state.get_inputs()
     dest_states_table = { }
     for inp in inputs:
@@ -263,6 +282,6 @@ int sbs_next_token(FILE * fin, sbs_token_t * token) {
       self.file.write("  goto l_error;\n")
 
 if __name__ == "__main__":
-  generator = ScannerGenerator("test.c",tokens)
+  generator = ScannerGenerator("test.c",tokens, options = { "token_prefix": "tk_" })
 
 

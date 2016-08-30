@@ -1,6 +1,7 @@
 
 import sys
 from nfa import NFA
+import NFAlib
 from dfa import DFA
 from dfa import DescribingVisitor
 
@@ -11,6 +12,29 @@ string_tests = [
       [ "AB", True, 1234 ],
       [ "AC", False, None ] ,
       [ "ABCD", False, None ] 
+  ]
+]
+
+integer_const_tests = [
+  "Integer constant tests",
+  NFAlib.int_const("int const"),
+  [
+    ["1", True, "int const"],
+    ["12", True, "int const"],
+    ["123", True, "int const"],
+    ["123l", True, "int const"],
+    ["123ll", True, "int const"],
+    ["123L", True, "int const"],
+    ["123LL", True, "int const"],
+    ["123LL", True, "int const"],
+    ["123LLu", True, "int const"],
+    ["123LLU", True, "int const"],
+
+    ["123l", True, "int const"],
+    ["123Ull", True, "int const"],
+    ["123UL", True, "int const"],
+    ["123ull", True, "int const"],
+    ["123Ull", True, "int const"]
   ]
 ]
 
@@ -222,6 +246,7 @@ predefined_alnum_tests = [
 ]
 
 
+
 c_keywords_and_identifier_tests = [
   "C language keywords and idenfier",
   NFA.alternative([
@@ -302,7 +327,9 @@ all_groups = [
 
   c_identifier_tests,
   predefined_alnum_tests,
-  c_keywords_and_identifier_tests
+  c_keywords_and_identifier_tests,
+
+  integer_const_tests
 ]
 
 def __run_single_test__(nfa,cnt,test,trace_execution=False,additional_descr=""):

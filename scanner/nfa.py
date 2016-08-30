@@ -329,8 +329,7 @@ class NFA:
         return cls.s(inp)
     if isinstance(inp,cls):
        return inp
-    print "---------------->",cls
-    raise TypeError(inp)
+    raise TypeError("Supplied value is not an NFA either a string: '%s'"%inp)
 
   @classmethod
   def alpha(cls):

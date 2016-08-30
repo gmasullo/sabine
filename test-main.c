@@ -1,4 +1,5 @@
 #include <stdio.h>
+#include <stdlib.h>
 #include "test.h"
 
 int sbs_next_token(FILE * fin, sbs_token_t * token);
@@ -10,7 +11,7 @@ int main() {
     sbs_next_token(stdin,&token);
     switch(token.type) {
       case tt_void:
-        printf("void\n");
+        printf("void<%d>\n",token.token_id);
         break;
       case tt_string:
         printf("string: '%s'\n",token.v.v_string);
