@@ -38,6 +38,33 @@ integer_const_tests = [
   ]
 ]
 
+float_or_integer_const_tests = [
+  "Float or Integer constant tests",
+  NFA.alternative([
+  NFAlib.int_const("int const"),
+  NFAlib.float_const("float const")]),
+  [
+    ["1", True, "int const"],
+    ["12", True, "int const"],
+    ["123", True, "int const"],
+    ["123l", True, "int const"],
+    ["123ll", True, "int const"],
+    ["123L", True, "int const"],
+    ["123LL", True, "int const"],
+    ["123LL", True, "int const"],
+    ["123LLu", True, "int const"],
+    ["123LLU", True, "int const"],
+
+    ["123l", True, "int const"],
+    ["123Ull", True, "int const"],
+    ["123UL", True, "int const"],
+    ["123ull", True, "int const"],
+    ["123Ull", True, "int const"],
+    ["1.0", True, "float const"],
+    [".0", True, "float const"]
+  ]
+]
+
 single_input_tests = [
   "Single input tests",
   NFA.single_input("a",1234),
@@ -329,7 +356,8 @@ all_groups = [
   predefined_alnum_tests,
   c_keywords_and_identifier_tests,
 
-  integer_const_tests
+  integer_const_tests,
+  float_or_integer_const_tests
 ]
 
 def __run_single_test__(nfa,cnt,test,trace_execution=False,additional_descr=""):

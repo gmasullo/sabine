@@ -19,6 +19,9 @@ int main() {
       case tt_float_const:
         printf("float constant: %f\n",token.v.v_float_const);
         break;
+      case tt_int_const:
+        printf("int constant: %ld\n",token.v.v_int_const);
+        break;
       default:
         printf("ERROR\n");
         break;
