@@ -10,13 +10,17 @@ grammar = Grammar([
     [ "expr", [ "expr", "-", "addpart" ] ],
     [ "expr", [ "addpart" ] ],
     [ "addpart", [ "addpart", "*", "multpart" ] ],
-    [ "addpart", [ "eaddpart", "/", "multpart" ] ],
+    [ "addpart", [ "addpart", "/", "multpart" ] ],
     [ "addpart", [ "multpart" ] ],
     [ "multpart", [ "group", "^", "multpart" ] ],
     [ "multpart", [ "group" ] ],
     [ "group", [ "var" ] ],
-    [ "group", [ "expr" ] ]
+    [ "group", [ "expr" ] ],
+    [ "var", [ "X" ] ],
+    [ "var", [ "Y" ] ],
+    [ "var", [ "Z" ] ],
     ])
 
 
 grammar.describe()
+print grammar.get_first_set("expr")

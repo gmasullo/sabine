@@ -44,11 +44,28 @@ class Grammar:
       return ret
 
   class __NonTerminal__:
-    def __init__(self,name):
+    def __init__(self,owner,name):
       if type(name) != type(""):
         raise TypeError("name must be a string")
       self.name = name
       self.productions = [ ]
+      self.owner = owner
+      self.first_set = None
+
+    def reset_first_set(self):
+      self.first_set = None
+
+    def get_first_set(self,visited={}):
+      if self.first_set != None:
+        return self.first_set
+      first_set = []
+      for rule in self.productions:
+        assert(len(rule.RH) > 0)
+        s = self.owner.get_first_set(rule.RH[0])
+        first_set.extend(s)
+      self.first_set = first_set
+      return first_set
+        
 
     def append(self,production):
       #TODO: check that this is actually an 
@@ -67,10 +84,39 @@ class Grammar:
       raise TypeError("Passed productions is not an array")
 
     self.nonterminals = { }
+    self.terminals = { }
     self.productions = [  ]
 
     for prod in productions:
       self.add_production(prod)
+
+  def __scan_production__(self,prod):
+    if prod.LH in self.terminals:
+      del self.terminals[prod.LH]
+
+    for term in prod.RH:
+      if not term in self.nonterminals and not term in self.terminals:
+        self.terminals[term] = "YES"
+
+  def is_terminal(self,t):
+    if t in self.terminals:
+      return True
+    return False
+
+  def get_first_set(self,t,visited={}):
+    if type(t) != type(""):
+      raise TypeError("Symbol must be a string (it is '%s')"%t)
+    if t in self.terminals:
+      return [ t ]
+    if t in visited:
+      return []
+    if t not in self.nonterminals:
+      raise ValueError("'%s' is not a grammar symbol"%t)
+    visited[t] = "YES"
+    nonterm = self.nonterminals[t]
+    return nonterm.get_first_set(visited)
+
+      
 
   def add_production(self,prod):
     if type(prod) != type([]) or len(prod) != 2 or\
@@ -86,15 +132,20 @@ class Grammar:
     if self.nonterminals.has_key(LH):
       nonterm = self.nonterminals[LH]
     else:
-      nonterm = self.__NonTerminal__(LH)
+      nonterm = self.__NonTerminal__(self,LH)
       self.nonterminals[LH] = nonterm
 
     nonterm.append(prod)
 
+    self.__scan_production__(prod)
+
   def describe(self):
+    cnt = 1
     for nonterm_name in self.nonterminals:
       nonterm = self.nonterminals[nonterm_name]
+      print "Symbol: ",cnt
       nonterm.describe()
+      cnt = cnt + 1
     
 
  
