@@ -56,8 +56,10 @@ class Grammar:
       self.first_set = None
 
     def get_first_set(self,visited={}):
-      if self.first_set != None:
+      if self.first_set != None and not self.owner.must_recalculate_first_set():
         return self.first_set
+
+    def calculate_first_set(self):
       first_set = []
       for rule in self.productions:
         assert(len(rule.RH) > 0)
@@ -86,9 +88,17 @@ class Grammar:
     self.nonterminals = { }
     self.terminals = { }
     self.productions = [  ]
+    self.number_of_calculated_first_set = 0
 
     for prod in productions:
       self.add_production(prod)
+
+    
+    self.__recalculate_all_first_sets()
+
+  def __recalculate_all_first_sets(self):
+    for symb_name in self.nonterminals:
+      self.nonterminals.calculate_first_set()
 
   def __scan_production__(self,prod):
     if prod.LH in self.terminals:
@@ -103,6 +113,20 @@ class Grammar:
       return True
     return False
 
+  def get_follow_set(self,t,visited={}):
+    if type(t) != type(""):
+      raise TypeError("Symbol must be a string (it is '%s')"%t)
+    if t in self.terminals:
+      return [ t ]
+    if t in visited:
+      return []
+    if t not in self.nonterminals:
+      raise ValueError("'%s' is not a grammar symbol"%t)
+    visited[t] = "YES"
+    nonterm = self.nonterminals[t]
+    return nonterm.get_first_set(visited)
+
+    
   def get_first_set(self,t,visited={}):
     if type(t) != type(""):
       raise TypeError("Symbol must be a string (it is '%s')"%t)
