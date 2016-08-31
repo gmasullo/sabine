@@ -1,0 +1,22 @@
+from Grammar import Grammar
+
+#     <exp> ::= <exp> + <addpart> | <exp> - <addpart> | <addpart>
+# <addpart> ::= <addpart> * <mulpart> | <addpart> / <mulpart> | <mulpart>
+# <mulpart> ::= <group> ^ <mulpart> | <group>
+#   <group> ::= <var> | ( <exp> )
+#     <var> ::= X | Y | Z
+grammar = Grammar([
+    [ "expr", [ "expr", "+", "addpart" ] ],
+    [ "expr", [ "expr", "-", "addpart" ] ],
+    [ "expr", [ "addpart" ] ],
+    [ "addpart", [ "addpart", "*", "multpart" ] ],
+    [ "addpart", [ "eaddpart", "/", "multpart" ] ],
+    [ "addpart", [ "multpart" ] ],
+    [ "multpart", [ "group", "^", "multpart" ] ],
+    [ "multpart", [ "group" ] ],
+    [ "group", [ "var" ] ],
+    [ "group", [ "expr" ] ]
+    ])
+
+
+grammar.describe()
