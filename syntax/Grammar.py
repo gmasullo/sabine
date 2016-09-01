@@ -23,125 +23,102 @@
 
 """
 from copy import deepcopy
+import sys
 
 class Grammar:
-  class __Production__:
-    def __init__(self,LH,RH):
+  class Item:
+    def __init__(self,prod,pos):
+      if pos > len(prod.RH):
+        raise ValueError("Pos is too high %d, max is %d"%(pos,len(prod.RH)))
+      self.prod = prod
+      self.pos = pos
+
+    def __str__(self):
+      ret = self.prod.LH + " <="
+      for i in range(len(self.prod.RH)):
+        if i == self.pos:
+          ret = ret + " ."
+        ret = ret + " " + self.prod.RH[i]
+      if self.pos == len(self.prod.RH):
+        ret = ret + "."
+      return ret
+
+    def advance(self):
+      if self.pos >= len(self.prod.RH):
+        return None
+      return Item(self.prod,self.pos + 1)
+
+
+  class Production:
+    def __init__(self,idx,LH,RH):
       if type(LH) != type(""):
         raise TypeError("Left-hand production is malformed '%s'"%RH)
       if type(RH) != type([]):
         raise TypeError("Right-hand production is malformed '%s'"%RH)
       self.LH = LH
       self.RH = RH
+      self.idx = idx
 
-    def RH_as_string(self):
-      ret = ""
-      for term in self.RH:
-        if ret == "":
-          ret = term
-        else:
-          ret = ret + " " + term
+    def __str__(self):
+      ret = "[%02d] " % self.idx +  self.LH + " :="
+      for s in self.RH:
+        ret = ret + " " + s
       return ret
 
-  class __NonTerminal__:
-    def __init__(self,owner,name):
-      if type(name) != type(""):
-        raise TypeError("name must be a string")
+  class Symbol:
+    def __init__(self,name):
+      # rules in which the symbol appears in LH
+      # this is not empty only for no terminal
       self.name = name
-      self.productions = [ ]
-      self.owner = owner
-      self.first_set = None
+      self.defining_productions = { }
+      self.referring_productions = { }
 
-    def reset_first_set(self):
-      self.first_set = None
+    def add_defining_production(self,idx):
+      self.defining_productions[idx] = "YES"
 
-    def get_first_set(self,visited={}):
-      if self.first_set != None and not self.owner.must_recalculate_first_set():
-        return self.first_set
+    def add_referring_production(self,idx):
+      self.referring_productions[idx] = "YES"
 
-    def calculate_first_set(self):
-      first_set = []
-      for rule in self.productions:
-        assert(len(rule.RH) > 0)
-        s = self.owner.get_first_set(rule.RH[0])
-        first_set.extend(s)
-      self.first_set = first_set
-      return first_set
-        
+    def __str__(self):
+      if len(self.name) == 1:
+        ret = "'%s'" % self.name
+      else:
+        ret = "%s" % self.name
+      if self.defining_productions or \
+         self.referring_productions:
+        ret = ret + " ("
+        if self.defining_productions:
+          ret = ret + " LHs:" 
+          for l in self.defining_productions:
+            ret = ret + " %d" % l
+        if self.referring_productions:
+          ret = ret + " RHs: "
+          for l in self.referring_productions:
+            ret = ret + " %d" % l
+        ret = ret + " )"
+      return ret
 
-    def append(self,production):
-      #TODO: check that this is actually an 
-      #      instance of __Production__
-      self.productions.append(production)
-    
-    def describe(self):
-      assert(len(self.productions) > 0)
-      print "%s : %s"%(self.name,self.productions[0].RH_as_string())
-      for idx in range(1,len(self.productions)):
-        print "  | %s"%self.productions[idx].RH_as_string()
-      print "  ;"
 
   def __init__(self,productions):
     if type(productions) != type([]):
       raise TypeError("Passed productions is not an array")
 
-    self.nonterminals = { }
-    self.terminals = { }
+    self.symbols = { }
     self.productions = [  ]
     self.number_of_calculated_first_set = 0
 
     for prod in productions:
       self.add_production(prod)
 
-    
-    self.__recalculate_all_first_sets()
+  def get_symbol(self,name):
+    if name not in self.symbols:
+      symb = self.Symbol(name)
+      self.symbols[name] = symb
+    else:
+      symb = self.symbols[name]
+    return symb
 
-  def __recalculate_all_first_sets(self):
-    for symb_name in self.nonterminals:
-      self.nonterminals.calculate_first_set()
-
-  def __scan_production__(self,prod):
-    if prod.LH in self.terminals:
-      del self.terminals[prod.LH]
-
-    for term in prod.RH:
-      if not term in self.nonterminals and not term in self.terminals:
-        self.terminals[term] = "YES"
-
-  def is_terminal(self,t):
-    if t in self.terminals:
-      return True
-    return False
-
-  def get_follow_set(self,t,visited={}):
-    if type(t) != type(""):
-      raise TypeError("Symbol must be a string (it is '%s')"%t)
-    if t in self.terminals:
-      return [ t ]
-    if t in visited:
-      return []
-    if t not in self.nonterminals:
-      raise ValueError("'%s' is not a grammar symbol"%t)
-    visited[t] = "YES"
-    nonterm = self.nonterminals[t]
-    return nonterm.get_first_set(visited)
-
-    
-  def get_first_set(self,t,visited={}):
-    if type(t) != type(""):
-      raise TypeError("Symbol must be a string (it is '%s')"%t)
-    if t in self.terminals:
-      return [ t ]
-    if t in visited:
-      return []
-    if t not in self.nonterminals:
-      raise ValueError("'%s' is not a grammar symbol"%t)
-    visited[t] = "YES"
-    nonterm = self.nonterminals[t]
-    return nonterm.get_first_set(visited)
-
-      
-
+  
   def add_production(self,prod):
     if type(prod) != type([]) or len(prod) != 2 or\
        type(prod[1]) != type([]) or type(prod[0]) != type(""):
@@ -150,26 +127,30 @@ class Grammar:
     LH = prod[0]
     RH = prod[1]
 
-    prod = self.__Production__(LH,RH)
+    prod_idx = len(self.productions) + 1
+    prod = self.Production(prod_idx,LH,RH)
     self.productions.append(prod)
 
-    if self.nonterminals.has_key(LH):
-      nonterm = self.nonterminals[LH]
-    else:
-      nonterm = self.__NonTerminal__(self,LH)
-      self.nonterminals[LH] = nonterm
+    item = self.Item(prod,1)
+    print "-->>%s<<--"%item
 
-    nonterm.append(prod)
+    symb = self.get_symbol(LH)
+    symb.add_defining_production(prod_idx)
 
-    self.__scan_production__(prod)
+    for rh in RH:
+      symb = self.get_symbol(rh)
+      symb.add_referring_production(prod_idx)
+    
 
   def describe(self):
-    cnt = 1
-    for nonterm_name in self.nonterminals:
-      nonterm = self.nonterminals[nonterm_name]
-      print "Symbol: ",cnt
-      nonterm.describe()
-      cnt = cnt + 1
+    print "Symbols:" 
+    for symb_name in self.symbols:
+      symb = self.symbols[symb_name]
+      print "%s" % symb
+
+    print "Rules:"
+    for prod in self.productions:
+      print "%s"%(prod)
     
 
  

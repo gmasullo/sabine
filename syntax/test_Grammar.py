@@ -23,4 +23,3 @@ grammar = Grammar([
 
 
 grammar.describe()
-print grammar.get_first_set("expr")
