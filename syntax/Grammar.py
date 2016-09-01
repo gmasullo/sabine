@@ -48,6 +48,12 @@ class Grammar:
         return None
       return Item(self.prod,self.pos + 1)
 
+    def return_new_symbol(self):
+      if self.pos >= len(self.prod.RH):
+        return None
+      return self.prod.RH[self.pos]
+
+
 
   class Production:
     def __init__(self,idx,LH,RH):
@@ -72,6 +78,9 @@ class Grammar:
       self.name = name
       self.defining_productions = { }
       self.referring_productions = { }
+
+    def is_terminal(self):
+      return len(self.defining_productions) == 0
 
     def add_defining_production(self,idx):
       self.defining_productions[idx] = "YES"
@@ -118,6 +127,10 @@ class Grammar:
       symb = self.symbols[name]
     return symb
 
+  def is_terminal(self,name):
+    if name not in self.symbols:
+      raise ValueError("Symbol '%s' is not defined"%name)
+    return self.symbols[name].is_terminal()
   
   def add_production(self,prod):
     if type(prod) != type([]) or len(prod) != 2 or\
@@ -131,9 +144,6 @@ class Grammar:
     prod = self.Production(prod_idx,LH,RH)
     self.productions.append(prod)
 
-    item = self.Item(prod,1)
-    print "-->>%s<<--"%item
-
     symb = self.get_symbol(LH)
     symb.add_defining_production(prod_idx)
 
@@ -143,14 +153,21 @@ class Grammar:
     
 
   def describe(self):
-    print "Symbols:" 
+    print "Terminal Symbols:" 
     for symb_name in self.symbols:
       symb = self.symbols[symb_name]
-      print "%s" % symb
+      if symb.is_terminal():
+        print "  %s" % symb
+
+    print "Nonterminal Symbols:" 
+    for symb_name in self.symbols:
+      symb = self.symbols[symb_name]
+      if not symb.is_terminal():
+        print "  %s" % symb
 
     print "Rules:"
     for prod in self.productions:
-      print "%s"%(prod)
+      print "  %s"%(prod)
     
 
  
