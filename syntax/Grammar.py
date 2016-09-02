@@ -25,16 +25,42 @@
 from copy import deepcopy
 import sys
 
+class PDA:
+  class State:
+    def __init__(self,idx,items,grammar):
+      self.core = deepcopy(items)
+      self.closure = [ ]
+      for item in items:
+        print "--->",item
+        cl = grammar.item_closure(item)
+        self.closure.extend(cl)
+      for item in self.closure:
+        print item
+
+    def get_next_symbols(self):
+      ret = { }
+      for item in self.closure:
+        symb = item.get_next_symbol()
+        print "--->",symb
+      
+  def __init__(self,grammar):
+    starting_prod = grammar.productions[0]
+    item = grammar.Item(starting_prod,0)
+    print "State 0"
+
+    state = self.State(0,[item],grammar)
+    state.get_next_symbols()
+
 class Grammar:
   class Item:
-    def __init__(self,prod,pos):
+    def __init__(self,prod,pos=0):
       if pos > len(prod.RH):
         raise ValueError("Pos is too high %d, max is %d"%(pos,len(prod.RH)))
       self.prod = prod
       self.pos = pos
 
     def __str__(self):
-      ret = self.prod.LH + " <="
+      ret = "[%02d]"%self.prod.idx + self.prod.LH + " <="
       for i in range(len(self.prod.RH)):
         if i == self.pos:
           ret = ret + " ."
@@ -48,12 +74,10 @@ class Grammar:
         return None
       return Item(self.prod,self.pos + 1)
 
-    def return_new_symbol(self):
+    def get_next_symbol(self):
       if self.pos >= len(self.prod.RH):
         return None
       return self.prod.RH[self.pos]
-
-
 
   class Production:
     def __init__(self,idx,LH,RH):
@@ -121,6 +145,11 @@ class Grammar:
 
   def get_symbol(self,name):
     if name not in self.symbols:
+      return None
+    return self.symbols[name]
+
+  def add_symbol(self,name):
+    if name not in self.symbols:
       symb = self.Symbol(name)
       self.symbols[name] = symb
     else:
@@ -140,18 +169,45 @@ class Grammar:
     LH = prod[0]
     RH = prod[1]
 
-    prod_idx = len(self.productions) + 1
+    if len(self.productions) == 0:
+      prod = self.Production(0,"$accept",[ LH, "$end" ])
+      self.productions.append(prod)
+
+    prod_idx = len(self.productions)
     prod = self.Production(prod_idx,LH,RH)
     self.productions.append(prod)
 
-    symb = self.get_symbol(LH)
+    symb = self.add_symbol(LH)
     symb.add_defining_production(prod_idx)
 
     for rh in RH:
-      symb = self.get_symbol(rh)
+      symb = self.add_symbol(rh)
       symb.add_referring_production(prod_idx)
-    
+  
+  def get_production(self,prod_idx):
+    if prod_idx < 0 or prod_idx >= len(self.productions):
+      raise ValueError("Invalid production index: %d"%prod_idx)
+    return self.productions[prod_idx]
 
+    
+  def item_closure(self,item):
+    print "Getting closure of ",item
+    closure = [ item ]
+    visited = { }
+
+    idx = 0
+    while idx < len(closure):
+      item = closure[idx]
+      symbol = self.get_symbol(item.get_next_symbol())
+      if symbol not in visited:
+        visited[symbol] = "YES"
+        for prod_idx in symbol.defining_productions:
+          prod = self.get_production(prod_idx)
+          closure.append(self.Item(prod))
+      idx = idx + 1
+
+    return closure
+    
   def describe(self):
     print "Terminal Symbols:" 
     for symb_name in self.symbols:

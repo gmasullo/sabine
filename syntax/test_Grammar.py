@@ -1,4 +1,5 @@
 from Grammar import Grammar
+from Grammar import PDA
 
 #     <exp> ::= <exp> + <addpart> | <exp> - <addpart> | <addpart>
 # <addpart> ::= <addpart> * <mulpart> | <addpart> / <mulpart> | <mulpart>
@@ -15,7 +16,7 @@ grammar = Grammar([
     [ "multpart", [ "group", "^", "multpart" ] ],
     [ "multpart", [ "group" ] ],
     [ "group", [ "var" ] ],
-    [ "group", [ "expr" ] ],
+    [ "group", [ "(", "expr", ")" ] ],
     [ "var", [ "X" ] ],
     [ "var", [ "Y" ] ],
     [ "var", [ "Z" ] ],
@@ -23,3 +24,6 @@ grammar = Grammar([
 
 
 grammar.describe()
+#grammar.build_PDA()
+pda = PDA(grammar)
+
