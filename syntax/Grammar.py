@@ -27,29 +27,110 @@ import sys
 
 class PDA:
   class State:
+    class Shift:
+      def __init__(self,symb_name,dest_state_idx):
+        if type(dest_state_idx) != type(1):
+          raise TypeError("Expected integer but received %s"%dest_state_idx)
+        self.dest = dest_state_idx
+        self.symb = symb_name
+      def __str__(self):
+        return "%s - shift and go to state %d"%(self.symb,self.dest)
+
     def __init__(self,idx,items,grammar):
+      self.idx = idx
       self.core = deepcopy(items)
       self.closure = [ ]
+      self.shifts = [ ]
       for item in items:
-        print "--->",item
         cl = grammar.item_closure(item)
         self.closure.extend(cl)
-      for item in self.closure:
-        print item
 
     def get_next_symbols(self):
       ret = { }
       for item in self.closure:
         symb = item.get_next_symbol()
-        print "--->",symb
-      
+        if symb in ret:
+          ret[symb].append(item)
+        else:
+          ret[symb] = [ item ]
+      return ret
+
+    def add_shift(self,symb,next_state):
+      if type(symb) != type(""):
+        raise "Symbol should be a string, it is instead '%s'"%symb
+      if type(next_state) != type(1):
+        raise "next_state should be an integer, it is instead '%s'"%snext_state
+      shift = self.Shift(symb,next_state)
+      self.shifts.append(shift)
+
+    def describe(self,describe_closure=False):
+      print "State: ",self.idx
+      if describe_closure:
+        for item in self.closure:
+          print "  %s"%item
+      else:
+        for item in self.core:
+          print "  %s"%item
+
+      for shift in self.shifts:
+        print "  %s"%shift
+
+  def __hash_items__(self,items):
+    ret = ""
+    items = sorted(items)
+    for t in sorted(items):
+      ret = ret + "%d:%d_" % (t.prod.idx,t.pos)
+    return ret
+
   def __init__(self,grammar):
+    self.states = [ ]
+
     starting_prod = grammar.productions[0]
     item = grammar.Item(starting_prod,0)
-    print "State 0"
 
-    state = self.State(0,[item],grammar)
-    state.get_next_symbols()
+    state = self.new_state([item],grammar)
+    idx = 0
+
+    visited = {}
+
+    while idx < len(self.states):
+      state = self.states[idx]
+      state.describe()
+
+      n = state.get_next_symbols()
+      for symb in  n:
+        items = n[symb]
+        print "------1"
+        items_hash = self.__hash_items__(items)
+        print "------2"
+        if items_hash in visited:
+          continue
+        print "------3"
+        visited[items_hash] = "YES"
+        print "------4"
+        if grammar.is_terminal(symb):
+          new_items = [ ]
+          for it in items:
+            nit = it.advance()
+            print "------->%s"%nit
+            if nit == None:
+              print "GENERATE A REDUCE???"
+            else:
+              new_items.append(nit)
+          print "sokka"
+          new_state = self.new_state(new_items,grammar)
+
+      idx = idx + 1
+      if idx >= 3:
+        sys.exit(1)
+      print "-----------------------------------------------"
+
+  def new_state(self,core,grammar):
+    idx = len(self.states)
+    state = self.State(idx,core,grammar)
+    self.states.append(state)
+    return state
+
 
 class Grammar:
   class Item:
@@ -58,6 +139,17 @@ class Grammar:
         raise ValueError("Pos is too high %d, max is %d"%(pos,len(prod.RH)))
       self.prod = prod
       self.pos = pos
+
+    def __cmp__(self,other):
+      if self.prod < other.prod:
+        return -1
+      elif self.prod > other.prod:
+        return 1
+      elif self.pos < other.pos:
+        return -1
+      elif self.pos > other.pos:
+        return 1
+      return 0
 
     def __str__(self):
       ret = "[%02d]"%self.prod.idx + self.prod.LH + " <="
@@ -69,10 +161,13 @@ class Grammar:
         ret = ret + "."
       return ret
 
+    def __repr__(self):
+      return "%d:%d"%(self.prod.idx,self.pos)
+
     def advance(self):
       if self.pos >= len(self.prod.RH):
         return None
-      return Item(self.prod,self.pos + 1)
+      return self.__class__(self.prod,self.pos + 1)
 
     def get_next_symbol(self):
       if self.pos >= len(self.prod.RH):
@@ -191,7 +286,6 @@ class Grammar:
 
     
   def item_closure(self,item):
-    print "Getting closure of ",item
     closure = [ item ]
     visited = { }
 
