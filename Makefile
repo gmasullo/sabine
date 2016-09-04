@@ -1,11 +1,11 @@
 
 
 scanner:
-	python scanner/scan-compiler-collins.py
-	gcc -o collins  test.c scanner/collins-runtime.c test-main.c
+	python sabine/scan-compiler-collins.py
+	gcc -o collins  test.c sabine/collins-runtime.c test-main.c
 
 tests:
-	python scanner/test_nfa.py
+	python sabine/test_nfa.py
 
 clean:
 	rm -f test.c
