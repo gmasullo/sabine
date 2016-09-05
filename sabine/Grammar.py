@@ -36,11 +36,30 @@ class PDA:
       def __str__(self):
         return "%s - shift and go to state %d"%(self.symb,self.dest)
 
+    class Goto:
+      def __init__(self,symb_name,dest_state_idx):
+        if type(dest_state_idx) != type(1):
+          raise TypeError("Expected integer but received %s"%dest_state_idx)
+        self.dest = dest_state_idx
+        self.symb = symb_name
+      def __str__(self):
+        return "%s - go to state %d"%(self.symb,self.dest)
+
+    class Reduce:
+      def __init__(self,symb_name,rule_number):
+        if type(rule_number) != type(1):
+          raise TypeError("Expected integer but received %s"%dest_state_idx)
+        self.rule = rule_number
+        self.symb = symb_name
+      def __str__(self):
+        return "%s - reduce using rule %d"%(self.symb,self.rule)
+
     def __init__(self,idx,items,grammar):
       self.idx = idx
       self.core = deepcopy(items)
       self.closure = [ ]
       self.shifts = [ ]
+      self.gotos = [ ]
       for item in items:
         cl = grammar.item_closure(item)
         self.closure.extend(cl)
@@ -62,6 +81,16 @@ class PDA:
         raise "next_state should be an integer, it is instead '%s'"%snext_state
       shift = self.Shift(symb,next_state)
       self.shifts.append(shift)
+      return shift
+
+    def add_goto(self,symb,next_state):
+      if type(symb) != type(""):
+        raise "Symbol should be a string, it is instead '%s'"%symb
+      if type(next_state) != type(1):
+        raise "next_state should be an integer, it is instead '%s'"%snext_state
+      goto = self.Goto(symb,next_state)
+      self.gotos.append(goto)
+      return goto
 
     def describe(self,describe_closure=False):
       print "State: ",self.idx
@@ -78,9 +107,29 @@ class PDA:
   def __hash_items__(self,items):
     ret = ""
     items = sorted(items)
-    for t in sorted(items):
+    for t in items:
       ret = ret + "%d:%d_" % (t.prod.idx,t.pos)
     return ret
+
+
+  def __handle_symbol__(self,symbol,items,grammar):
+    if symbol == None:
+      return
+    print "  symbol: '%s'"%symbol, " items ",items
+
+    is_terminal = grammar.is_terminal(symbol)
+    new_items = [ ]
+    for item in items:
+      new_item = item.advance()
+      new_items.append(new_item)
+    new_state = self.new_state(new_items,grammar)
+    if is_terminal:
+      tr = new_state.add_shift(symbol,new_state.idx)
+    else:
+      tr = new_state.add_goto(symbol,new_state.idx)
+    print "    %s"%tr
+      
+      
 
   def __init__(self,grammar):
     self.states = [ ]
@@ -95,35 +144,32 @@ class PDA:
 
     while idx < len(self.states):
       state = self.states[idx]
-      state.describe()
+      state.describe(describe_closure=False)
 
       n = state.get_next_symbols()
       for symb in  n:
         items = n[symb]
-        print "------1"
         items_hash = self.__hash_items__(items)
-        print "------2"
         if items_hash in visited:
           continue
-        print "------3"
         visited[items_hash] = "YES"
-        print "------4"
-        if grammar.is_terminal(symb):
-          new_items = [ ]
-          for it in items:
-            nit = it.advance()
-            print "------->%s"%nit
-            if nit == None:
-              print "GENERATE A REDUCE???"
-            else:
-              new_items.append(nit)
-          print "sokka"
-          new_state = self.new_state(new_items,grammar)
+        self.__handle_symbol__(symb,items,grammar)
+#        if symb == None:
+#          continue
+#        new_items = [ ]
+#        for it in items:
+#          nit = it.advance()
+#          if nit is None:
+#            print "GENERATE A REDUCE???"
+#          else:
+#            new_items.append(nit)
+#        if len(new_items) > 0:
+#          new_state = self.new_state(new_items,grammar)
+#          print "   %s go to state %d"%(symb,new_state.idx)
 
       idx = idx + 1
-      if idx >= 3:
+      if idx >= 50:
         sys.exit(1)
-      print "-----------------------------------------------"
 
   def new_state(self,core,grammar):
     idx = len(self.states)
@@ -266,6 +312,10 @@ class Grammar:
 
     if len(self.productions) == 0:
       prod = self.Production(0,"$accept",[ LH, "$end" ])
+      symb = self.add_symbol("$accept")
+      symb.add_defining_production(0)
+      symb = self.add_symbol("$end")
+      symb.add_referring_production(0)
       self.productions.append(prod)
 
     prod_idx = len(self.productions)
@@ -293,11 +343,12 @@ class Grammar:
     while idx < len(closure):
       item = closure[idx]
       symbol = self.get_symbol(item.get_next_symbol())
-      if symbol not in visited:
-        visited[symbol] = "YES"
-        for prod_idx in symbol.defining_productions:
-          prod = self.get_production(prod_idx)
-          closure.append(self.Item(prod))
+      if symbol is not None:
+        if symbol not in visited:
+          visited[symbol] = "YES"
+          for prod_idx in symbol.defining_productions:
+            prod = self.get_production(prod_idx)
+            closure.append(self.Item(prod))
       idx = idx + 1
 
     return closure
