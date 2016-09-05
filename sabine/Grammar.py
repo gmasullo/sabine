@@ -256,6 +256,20 @@ class Grammar:
       self.first_set[symb] = "YES"
       return True
 
+    def add_symbols_to_follow_set(self,symbols):
+      if type(symbols) == type({}):
+        cl = False
+        for symbol in symbols:
+          cl = cl or self.add_symbols_to_follow_set(symbol)
+        return cl
+      symb = symbols
+      if type(symb) != type(""):
+        raise TypeError("Symbol passed is not a string, it is '%s'"%(symb))
+      if symb in self.follow_set:
+        return False
+      self.follow_set[symb] = "YES"
+      return True
+
     def is_terminal(self):
       return len(self.defining_productions) == 0
 
@@ -365,9 +379,19 @@ class Grammar:
         need_to_iterate = need_to_iterate or \
           self.symbols[lsymb].add_symbols_to_first_set(r_first_set)
 
+    for prod in self.productions:
+      if len(prod.RH) <= 1:
+        continue
+      for idx in range(len(prod.RH)-1):
+        symb = prod.RH[idx]
+        if self.is_terminal(symb):
+          continue
+        nsymb = prod.RH[idx+1]
+        self.symbols[symb].add_symbols_to_follow_set(self.symbols[nsymb].first_set)
+
 
     for symb in self.symbols:
-      print "Symbol: '%s' first_set: "%(symb),self.symbols[symb].first_set
+      print "Symbol: '%s' first_set: "%(symb),self.symbols[symb].first_set, " follow_set ",self.symbols[symb].follow_set
         
 
     sys.exit()
