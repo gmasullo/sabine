@@ -26,4 +26,5 @@ grammar = Grammar([
 #grammar.describe()
 #grammar.build_PDA()
 pda = PDA(grammar)
+pda.describe()
 

@@ -60,6 +60,9 @@ class PDA:
       self.closure = [ ]
       self.shifts = [ ]
       self.gotos = [ ]
+
+      grammar.calculate_first_and_follow_sets()
+
       for item in items:
         cl = grammar.item_closure(item)
         self.closure.extend(cl)
@@ -93,7 +96,7 @@ class PDA:
       return goto
 
     def describe(self,describe_closure=False):
-      print "State: ",self.idx
+      print "\nState: %d"%self.idx
       if describe_closure:
         for item in self.closure:
           print "  %s"%item
@@ -101,8 +104,15 @@ class PDA:
         for item in self.core:
           print "  %s"%item
 
+      if self.shifts:
+         print 
       for shift in self.shifts:
         print "  %s"%shift
+
+      if self.gotos:
+         print 
+      for goto in self.gotos:
+        print "  %s"%goto
 
   def __hash_items__(self,items):
     ret = ""
@@ -111,11 +121,9 @@ class PDA:
       ret = ret + "%d:%d_" % (t.prod.idx,t.pos)
     return ret
 
-
-  def __handle_symbol__(self,symbol,items,grammar):
+  def __handle_symbol__(self,state,symbol,items,grammar):
     if symbol == None:
       return
-    print "  symbol: '%s'"%symbol, " items ",items
 
     is_terminal = grammar.is_terminal(symbol)
     new_items = [ ]
@@ -124,13 +132,10 @@ class PDA:
       new_items.append(new_item)
     new_state = self.new_state(new_items,grammar)
     if is_terminal:
-      tr = new_state.add_shift(symbol,new_state.idx)
+      tr = state.add_shift(symbol,new_state.idx)
     else:
-      tr = new_state.add_goto(symbol,new_state.idx)
-    print "    %s"%tr
+      tr = state.add_goto(symbol,new_state.idx)
       
-      
-
   def __init__(self,grammar):
     self.states = [ ]
 
@@ -144,7 +149,7 @@ class PDA:
 
     while idx < len(self.states):
       state = self.states[idx]
-      state.describe(describe_closure=False)
+#state.describe(describe_closure=False)
 
       n = state.get_next_symbols()
       for symb in  n:
@@ -153,23 +158,14 @@ class PDA:
         if items_hash in visited:
           continue
         visited[items_hash] = "YES"
-        self.__handle_symbol__(symb,items,grammar)
-#        if symb == None:
-#          continue
-#        new_items = [ ]
-#        for it in items:
-#          nit = it.advance()
-#          if nit is None:
-#            print "GENERATE A REDUCE???"
-#          else:
-#            new_items.append(nit)
-#        if len(new_items) > 0:
-#          new_state = self.new_state(new_items,grammar)
-#          print "   %s go to state %d"%(symb,new_state.idx)
-
+        self.__handle_symbol__(state,symb,items,grammar)
       idx = idx + 1
       if idx >= 50:
         sys.exit(1)
+
+  def describe(self):
+    for state in self.states:
+      state.describe()
 
   def new_state(self,core,grammar):
     idx = len(self.states)
@@ -243,6 +239,22 @@ class Grammar:
       self.name = name
       self.defining_productions = { }
       self.referring_productions = { }
+      self.first_set = { }
+      self.follow_set = { }
+
+    def add_symbols_to_first_set(self,symbols):
+      if type(symbols) == type({}):
+        cl = False
+        for symbol in symbols:
+          cl = cl or self.add_symbols_to_first_set(symbol)
+        return cl
+      symb = symbols
+      if type(symb) != type(""):
+        raise TypeError("Symbol passed is not a string, it is '%s'"%(symb))
+      if symb in self.first_set:
+        return False
+      self.first_set[symb] = "YES"
+      return True
 
     def is_terminal(self):
       return len(self.defining_productions) == 0
@@ -279,7 +291,6 @@ class Grammar:
 
     self.symbols = { }
     self.productions = [  ]
-    self.number_of_calculated_first_set = 0
 
     for prod in productions:
       self.add_production(prod)
@@ -334,7 +345,33 @@ class Grammar:
       raise ValueError("Invalid production index: %d"%prod_idx)
     return self.productions[prod_idx]
 
-    
+  def calculate_first_and_follow_sets(self):
+
+    for symb in self.symbols:
+      if self.is_terminal(symb):
+        self.symbols[symb].add_symbols_to_first_set(symb)
+
+    need_to_iterate = True
+    while need_to_iterate:
+      need_to_iterate = False
+      for prod in self.productions:
+        if len(prod.RH) == 0:
+          continue
+        lsymb = prod.LH
+        rsymb = prod.RH[0]
+        if lsymb == rsymb:
+          continue
+        r_first_set = self.symbols[rsymb].first_set
+        need_to_iterate = need_to_iterate or \
+          self.symbols[lsymb].add_symbols_to_first_set(r_first_set)
+
+
+    for symb in self.symbols:
+      print "Symbol: '%s' first_set: "%(symb),self.symbols[symb].first_set
+        
+
+    sys.exit()
+
   def item_closure(self,item):
     closure = [ item ]
     visited = { }
