@@ -391,6 +391,8 @@ class Grammar:
 
 
     for symb in self.symbols:
+      if self.is_terminal(symb):
+        continue
       print "Symbol: '%s' first_set: "%(symb),self.symbols[symb].first_set, " follow_set ",self.symbols[symb].follow_set
         
 
