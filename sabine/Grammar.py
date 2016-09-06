@@ -378,22 +378,30 @@ class Grammar:
         r_first_set = self.symbols[rsymb].first_set
         need_to_iterate = need_to_iterate or \
           self.symbols[lsymb].add_symbols_to_first_set(r_first_set)
-
-    for prod in self.productions:
-      if len(prod.RH) <= 1:
-        continue
-      for idx in range(len(prod.RH)-1):
-        symb = prod.RH[idx]
-        if self.is_terminal(symb):
+    need_to_iterate = True
+    while need_to_iterate:
+      need_to_iterate = False
+      for prod in self.productions:
+        if len(prod.RH) == 0: # TODO: handle empty rules!!!
           continue
-        nsymb = prod.RH[idx+1]
-        self.symbols[symb].add_symbols_to_follow_set(self.symbols[nsymb].first_set)
+        symb = prod.RH[-1]
+        need_to_iterate = need_to_iterate or \
+            self.symbols[symb].add_symbols_to_follow_set(self.symbols[prod.LH].follow_set)
+        if len(prod.RH) <= 1:
+          continue
+        for idx in range(len(prod.RH)-1):
+          symb = prod.RH[idx]
+          if self.is_terminal(symb):
+            continue
+          nsymb = prod.RH[idx+1]
+          need_to_iterate = need_to_iterate or \
+            self.symbols[symb].add_symbols_to_follow_set(self.symbols[nsymb].first_set)
 
 
     for symb in self.symbols:
       if self.is_terminal(symb):
         continue
-      print "Symbol: '%s' first_set: "%(symb),self.symbols[symb].first_set, " follow_set ",self.symbols[symb].follow_set
+      print "Symbol: '%s' first_set: "%(symb),self.symbols[symb].first_set.keys(), " follow_set ",self.symbols[symb].follow_set.keys()
         
 
     sys.exit()
