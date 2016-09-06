@@ -35,6 +35,8 @@ class PDA:
         self.symb = symb_name
       def __str__(self):
         return "if %s then shift and go to state %d"%(self.symb,self.dest)
+      def get_action_name(self):
+        return "shift"
 
     class Goto:
       def __init__(self,symb_name,dest_state_idx):
@@ -44,6 +46,8 @@ class PDA:
         self.symb = symb_name
       def __str__(self):
         return "if %s, then go to state %d"%(self.symb,self.dest)
+      def get_action_name(self):
+        return "goto"
 
     class Reduce:
       def __init__(self,symb_name,rule_number):
@@ -53,6 +57,8 @@ class PDA:
         self.symb = symb_name
       def __str__(self):
         return "if %s then reduce using rule %d"%(self.symb,self.rule)
+      def get_action_name(self):
+        return "reduce"
 
     def __init__(self,idx,items,grammar):
       self.idx = idx
@@ -170,7 +176,7 @@ class PDA:
     else:
       tr = state.add_goto(symbol,new_state.idx)
       
-  def __init__(self,grammar):
+  def __init__(self,grammar,max_number_of_states=50):
     self.states = [ ]
 
     starting_prod = grammar.productions[0]
@@ -180,7 +186,6 @@ class PDA:
     state = self.new_state([item],visited,grammar)
     idx = 0
 
-
     while idx < len(self.states):
       state = self.states[idx]
       n = state.get_next_symbols()
@@ -188,8 +193,21 @@ class PDA:
         items = n[symb]
         self.__handle_symbol__(state,symb,items,visited,grammar)
       idx = idx + 1
-      if idx >= 50:
-        sys.exit(1)
+      if idx >= max_number_of_states:
+        raise TypeError("Grammar too complex (max number of states reached %d)"%max_number_of_states)
+
+    # resolve conflicts
+    for state in self.states:
+      for symbol in state.actions:
+        action = state.actions[symbol]
+        if len(action) == 2:
+          print "%s/%s conflict on state %d: '%s' against '%s'"%(
+              action[0].get_action_name(),action[1].get_action_name(),
+              state.idx,
+              action[0],action[1])
+        elif len(action) > 1:
+          assert("Internal incosistency" and False)
+
 
   def describe(self):
     for state in self.states:
