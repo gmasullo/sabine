@@ -1,5 +1,8 @@
 
 
+grammar:
+	python sabine/test_Grammar.py
+
 scanner:
 	python sabine/scan-compiler-collins.py
 	gcc -o collins  test.c sabine/collins-runtime.c test-main.c
@@ -13,4 +16,4 @@ clean:
 	rm -f test.o
 	rm -f collins
 
-.PHONY: scanner
+.PHONY: scanner grammar

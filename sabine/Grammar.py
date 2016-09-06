@@ -34,7 +34,7 @@ class PDA:
         self.dest = dest_state_idx
         self.symb = symb_name
       def __str__(self):
-        return "%s - shift and go to state %d"%(self.symb,self.dest)
+        return "if %s then shift and go to state %d"%(self.symb,self.dest)
 
     class Goto:
       def __init__(self,symb_name,dest_state_idx):
@@ -43,7 +43,7 @@ class PDA:
         self.dest = dest_state_idx
         self.symb = symb_name
       def __str__(self):
-        return "%s - go to state %d"%(self.symb,self.dest)
+        return "if %s, then go to state %d"%(self.symb,self.dest)
 
     class Reduce:
       def __init__(self,symb_name,rule_number):
@@ -52,7 +52,7 @@ class PDA:
         self.rule = rule_number
         self.symb = symb_name
       def __str__(self):
-        return "%s - reduce using rule %d"%(self.symb,self.rule)
+        return "if %s, then  reduce using rule %d"%(self.symb,self.rule)
 
     def __init__(self,idx,items,grammar):
       self.idx = idx
@@ -60,6 +60,8 @@ class PDA:
       self.closure = [ ]
       self.shifts = [ ]
       self.gotos = [ ]
+      # actions contains shifts, gotos and reduces. indexed by symbol
+      self.actions = { }
 
       grammar.calculate_first_and_follow_sets()
 
@@ -77,6 +79,25 @@ class PDA:
           ret[symb] = [ item ]
       return ret
 
+
+    def __append_to_actions__(self,symb,what):
+      if symb in self.actions:
+        self.actions[symb].append(what)
+      else:
+        self.actions[symb] = [ what ]
+
+
+    def add_reduce(self,symb,reducing_rule):
+      if type(symb) != type(""):
+        raise "Symbol should be a string, it is instead '%s'"%symb
+      if type(next_state) != type(1):
+        raise "next_state should be an integer, it is instead '%s'"%snext_state
+      rdce = self.Reduce(symb,reducing_rule)
+      self.reduces.append(rdce)
+      self.__append_to_actions__(symb,rdce)
+      return rdce
+
+
     def add_shift(self,symb,next_state):
       if type(symb) != type(""):
         raise "Symbol should be a string, it is instead '%s'"%symb
@@ -84,6 +105,7 @@ class PDA:
         raise "next_state should be an integer, it is instead '%s'"%snext_state
       shift = self.Shift(symb,next_state)
       self.shifts.append(shift)
+      self.__append_to_actions__(symb,shift)
       return shift
 
     def add_goto(self,symb,next_state):
@@ -93,6 +115,7 @@ class PDA:
         raise "next_state should be an integer, it is instead '%s'"%snext_state
       goto = self.Goto(symb,next_state)
       self.gotos.append(goto)
+      self.__append_to_actions__(symb,goto)
       return goto
 
     def describe(self,describe_closure=False):
@@ -104,15 +127,17 @@ class PDA:
         for item in self.core:
           print "  %s"%item
 
-      if self.shifts:
-         print 
       for shift in self.shifts:
         print "  %s"%shift
 
-      if self.gotos:
-         print 
       for goto in self.gotos:
         print "  %s"%goto
+
+      if False:
+        for symb in self.actions:
+          print "  symb :%s"%symb
+          for act in self.actions[symb]:
+            print "     -> %s"%act
 
   def __hash_items__(self,items):
     ret = ""
@@ -121,7 +146,7 @@ class PDA:
       ret = ret + "%d:%d_" % (t.prod.idx,t.pos)
     return ret
 
-  def __handle_symbol__(self,state,symbol,items,grammar):
+  def __handle_symbol__(self,state,symbol,items,visited_cores,grammar):
     if symbol == None:
       return
 
@@ -130,7 +155,7 @@ class PDA:
     for item in items:
       new_item = item.advance()
       new_items.append(new_item)
-    new_state = self.new_state(new_items,grammar)
+    new_state = self.new_state(new_items,visited_cores,grammar)
     if is_terminal:
       tr = state.add_shift(symbol,new_state.idx)
     else:
@@ -142,23 +167,17 @@ class PDA:
     starting_prod = grammar.productions[0]
     item = grammar.Item(starting_prod,0)
 
-    state = self.new_state([item],grammar)
+    visited = {}
+    state = self.new_state([item],visited,grammar)
     idx = 0
 
-    visited = {}
 
     while idx < len(self.states):
       state = self.states[idx]
-#state.describe(describe_closure=False)
-
       n = state.get_next_symbols()
       for symb in  n:
         items = n[symb]
-        items_hash = self.__hash_items__(items)
-        if items_hash in visited:
-          continue
-        visited[items_hash] = "YES"
-        self.__handle_symbol__(state,symb,items,grammar)
+        self.__handle_symbol__(state,symb,items,visited,grammar)
       idx = idx + 1
       if idx >= 50:
         sys.exit(1)
@@ -167,9 +186,13 @@ class PDA:
     for state in self.states:
       state.describe()
 
-  def new_state(self,core,grammar):
+  def new_state(self,core,visited_cores,grammar):
+    core_hash = self.__hash_items__(core)
+    if core_hash in visited_cores:
+      return visited_cores[core_hash]
     idx = len(self.states)
     state = self.State(idx,core,grammar)
+    visited_cores[core_hash] = state
     self.states.append(state)
     return state
 
@@ -360,7 +383,6 @@ class Grammar:
     return self.productions[prod_idx]
 
   def calculate_first_and_follow_sets(self):
-
     for symb in self.symbols:
       if self.is_terminal(symb):
         self.symbols[symb].add_symbols_to_first_set(symb)
@@ -397,15 +419,6 @@ class Grammar:
           need_to_iterate = need_to_iterate or \
             self.symbols[symb].add_symbols_to_follow_set(self.symbols[nsymb].first_set)
 
-
-    for symb in self.symbols:
-      if self.is_terminal(symb):
-        continue
-      print "Symbol: '%s' first_set: "%(symb),self.symbols[symb].first_set.keys(), " follow_set ",self.symbols[symb].follow_set.keys()
-        
-
-    sys.exit()
-
   def item_closure(self,item):
     closure = [ item ]
     visited = { }
@@ -440,6 +453,6 @@ class Grammar:
     print "Rules:"
     for prod in self.productions:
       print "  %s"%(prod)
-    
+
 
  
