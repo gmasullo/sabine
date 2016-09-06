@@ -52,7 +52,7 @@ class PDA:
         self.rule = rule_number
         self.symb = symb_name
       def __str__(self):
-        return "if %s, then  reduce using rule %d"%(self.symb,self.rule)
+        return "if %s then reduce using rule %d"%(self.symb,self.rule)
 
     def __init__(self,idx,items,grammar):
       self.idx = idx
@@ -60,6 +60,7 @@ class PDA:
       self.closure = [ ]
       self.shifts = [ ]
       self.gotos = [ ]
+      self.reduces = [ ]
       # actions contains shifts, gotos and reduces. indexed by symbol
       self.actions = { }
 
@@ -90,8 +91,8 @@ class PDA:
     def add_reduce(self,symb,reducing_rule):
       if type(symb) != type(""):
         raise "Symbol should be a string, it is instead '%s'"%symb
-      if type(next_state) != type(1):
-        raise "next_state should be an integer, it is instead '%s'"%snext_state
+      if type(reducing_rule) != type(1):
+        raise "reducing_rule should be an integer, it is instead '%s'"%snext_state
       rdce = self.Reduce(symb,reducing_rule)
       self.reduces.append(rdce)
       self.__append_to_actions__(symb,rdce)
@@ -133,6 +134,9 @@ class PDA:
       for goto in self.gotos:
         print "  %s"%goto
 
+      for reduce in self.reduces:
+        print "  %s"%reduce
+
       if False:
         for symb in self.actions:
           print "  symb :%s"%symb
@@ -148,6 +152,11 @@ class PDA:
 
   def __handle_symbol__(self,state,symbol,items,visited_cores,grammar):
     if symbol == None:
+      print "on state %d reduces: "%state.idx
+      for item in items:
+        follow_set = item.get_follow_set(grammar)
+        for symb in follow_set:
+          reduce = state.add_reduce(symb,item.idx)
       return
 
     is_terminal = grammar.is_terminal(symbol)
@@ -204,6 +213,7 @@ class Grammar:
         raise ValueError("Pos is too high %d, max is %d"%(pos,len(prod.RH)))
       self.prod = prod
       self.pos = pos
+      self.idx = prod.idx
 
     def __cmp__(self,other):
       if self.prod < other.prod:
@@ -229,6 +239,9 @@ class Grammar:
     def __repr__(self):
       return "%d:%d"%(self.prod.idx,self.pos)
 
+    def get_follow_set(self,grammar):
+      return self.prod.get_follow_set(grammar)
+
     def advance(self):
       if self.pos >= len(self.prod.RH):
         return None
@@ -248,6 +261,10 @@ class Grammar:
       self.LH = LH
       self.RH = RH
       self.idx = idx
+
+    def get_follow_set(self,grammar):
+      last_symbol = self.RH[-1]
+      return grammar.symbols[last_symbol].follow_set
 
     def __str__(self):
       ret = "[%02d] " % self.idx +  self.LH + " :="
