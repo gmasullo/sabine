@@ -22,16 +22,15 @@ grammar = Grammar([
     [ "var", [ "Z" ] ],
     ])
 
-grammar = Grammar([
-    [ "expr", [ "expr", "+", "expr" ] ],
-    [ "expr", [ "expr", "-", "expr" ] ],
-    [ "expr", [ "NUM" ] ],
-    ])
+#grammar = Grammar([
+#    [ "expr", [ "expr", "+", "expr" ] ],
+#    [ "expr", [ "expr", "-", "expr" ] ],
+#    [ "expr", [ "NUM" ] ],
+#    ])
 
 
 
-#grammar.describe()
-#grammar.build_PDA()
+grammar.describe()
 pda = PDA(grammar)
 pda.describe()
 

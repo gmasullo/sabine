@@ -60,6 +60,7 @@ class PDA:
       def get_action_name(self):
         return "reduce"
 
+
     def __init__(self,idx,items,grammar):
       self.idx = idx
       self.core = deepcopy(items)
@@ -69,12 +70,11 @@ class PDA:
       self.reduces = [ ]
       # actions contains shifts, gotos and reduces. indexed by symbol
       self.actions = { }
-
       grammar.calculate_first_and_follow_sets()
-
       for item in items:
         cl = grammar.item_closure(item)
         self.closure.extend(cl)
+
 
     def get_next_symbols(self):
       ret = { }
@@ -156,13 +156,14 @@ class PDA:
       ret = ret + "%d:%d_" % (t.prod.idx,t.pos)
     return ret
 
-  def __handle_symbol__(self,state,symbol,items,visited_cores,grammar):
+  def __handle_symbol__(self,state,symbol,items,visited_cores,grammar,verbose=False):
     if symbol == None:
-      print "on state %d reduces: "%state.idx
       for item in items:
         follow_set = item.get_follow_set(grammar)
         for symb in follow_set:
           reduce = state.add_reduce(symb,item.idx)
+          if verbose:
+            print "   %s"%reduce
       return
 
     is_terminal = grammar.is_terminal(symbol)
@@ -175,8 +176,20 @@ class PDA:
       tr = state.add_shift(symbol,new_state.idx)
     else:
       tr = state.add_goto(symbol,new_state.idx)
+    if verbose:
+      print "  %s"%tr
+
+  # TODO: should be this moved as State method???
+  def __handle_conflicts__(self,state,symb,actions):
+    if len(actions) == 2:
+      print "%s/%s conflict on state %d: '%s' against '%s'"%(
+          actions[0].get_action_name(),actions[1].get_action_name(),
+          state.idx,
+          actions[0],actions[1])
+    elif len(actions) > 1:
+      assert("Internal incosistency" and False)
       
-  def __init__(self,grammar,max_number_of_states=50):
+  def __init__(self,grammar,max_number_of_states=50,trace_creation=False):
     self.states = [ ]
 
     starting_prod = grammar.productions[0]
@@ -189,9 +202,14 @@ class PDA:
     while idx < len(self.states):
       state = self.states[idx]
       n = state.get_next_symbols()
+      if trace_creation:
+        state.describe(describe_closure=True)
+
       for symb in  n:
+        if trace_creation:
+          print "  symb: ",symb
         items = n[symb]
-        self.__handle_symbol__(state,symb,items,visited,grammar)
+        self.__handle_symbol__(state,symb,items,visited,grammar,trace_creation)
       idx = idx + 1
       if idx >= max_number_of_states:
         raise TypeError("Grammar too complex (max number of states reached %d)"%max_number_of_states)
@@ -199,14 +217,8 @@ class PDA:
     # resolve conflicts
     for state in self.states:
       for symbol in state.actions:
-        action = state.actions[symbol]
-        if len(action) == 2:
-          print "%s/%s conflict on state %d: '%s' against '%s'"%(
-              action[0].get_action_name(),action[1].get_action_name(),
-              state.idx,
-              action[0],action[1])
-        elif len(action) > 1:
-          assert("Internal incosistency" and False)
+        actions = state.actions[symbol]
+        self.__handle_conflicts__(state,symbol,actions)
 
 
   def describe(self):
