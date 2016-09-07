@@ -35,6 +35,8 @@ class PDA:
         self.symb = symb_name
       def __str__(self):
         return "if %s then shift and go to state %d"%(self.symb,self.dest)
+      def __repr__(self):
+        return "if %s then shift and go to state %d"%(self.symb,self.dest)
       def get_action_name(self):
         return "shift"
 
@@ -44,6 +46,8 @@ class PDA:
           raise TypeError("Expected integer but received %s"%dest_state_idx)
         self.dest = dest_state_idx
         self.symb = symb_name
+      def __repr__(self):
+        return "if %s, then go to state %d"%(self.symb,self.dest)
       def __str__(self):
         return "if %s, then go to state %d"%(self.symb,self.dest)
       def get_action_name(self):
@@ -56,6 +60,8 @@ class PDA:
         self.rule = rule_number
         self.symb = symb_name
       def __str__(self):
+        return "if %s then reduce using rule %d"%(self.symb,self.rule)
+      def __repr__(self):
         return "if %s then reduce using rule %d"%(self.symb,self.rule)
       def get_action_name(self):
         return "reduce"
@@ -134,20 +140,22 @@ class PDA:
         for item in self.core:
           print "  %s"%item
 
-      for shift in self.shifts:
-        print "  %s"%shift
+#      for shift in self.shifts:
+#        print "  %s"%shift
+#
+#      for goto in self.gotos:
+#        print "  %s"%goto
+#
+#      for reduce in self.reduces:
+#        print "  %s"%reduce
 
-      for goto in self.gotos:
-        print "  %s"%goto
-
-      for reduce in self.reduces:
-        print "  %s"%reduce
-
-      if False:
-        for symb in self.actions:
-          print "  symb :%s"%symb
-          for act in self.actions[symb]:
-            print "     -> %s"%act
+      for symb in self.actions:
+        for act_idx in range(len(self.actions[symb])):
+          act = self.actions[symb][act_idx]
+          if act_idx == 0:
+            print "     %s"%act
+          else:
+            print "     [%s]"%act
 
   def __hash_items__(self,items):
     ret = ""
@@ -179,15 +187,42 @@ class PDA:
     if verbose:
       print "  %s"%tr
 
+
+  ###################################################################
+  # Some note about conflict resolution:
+  #
+  # - these Grammar and PDA  will be able only to resolve conflict
+  #   where for a given symbol there a two actions
+  # - if more than two actions are given for a symbol
+  #   an exception is throw. not even sure this can happen for
+  #   some grammar
+  # - resolving a conflict simply means a reordering of
+  #   of the list of actions. this imply that the choosen
+  #   action after resolution will the first in the list
   # TODO: should be this moved as State method???
+  def __resolve_shift_reduce__(self,state,symb,shift,reduce):
+    assert(shift.get_action_name() == "shift")
+    assert(reduce.get_action_name() == "reduce")
+    # first version always prefer reduce
+    return [ reduce, shift ]
+
+   
   def __handle_conflicts__(self,state,symb,actions):
     if len(actions) == 2:
       print "%s/%s conflict on state %d: '%s' against '%s'"%(
           actions[0].get_action_name(),actions[1].get_action_name(),
           state.idx,
           actions[0],actions[1])
+      if actions[0].get_action_name() == "shift" and\
+         actions[1].get_action_name() == "reduce":
+        return self.__resolve_shift_reduce__(state,symb,actions[0], actions[1])
+      if actions[0].get_action_name() == "reduce" and\
+         actions[1].get_action_name() == "shift":
+        return self.__resolve_shift_reduce__(state,symb,actions[1], actions[0])
+        
     elif len(actions) > 1:
       assert("Internal incosistency" and False)
+    return actions
       
   def __init__(self,grammar,max_number_of_states=50,trace_creation=False):
     self.states = [ ]
@@ -218,7 +253,7 @@ class PDA:
     for state in self.states:
       for symbol in state.actions:
         actions = state.actions[symbol]
-        self.__handle_conflicts__(state,symbol,actions)
+        self.actions = self.__handle_conflicts__(state,symbol,actions)
 
 
   def describe(self):
