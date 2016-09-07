@@ -28,11 +28,12 @@ import sys
 class PDA:
   class State:
     class Shift:
-      def __init__(self,symb_name,dest_state_idx):
+      def __init__(self,symb_name,dest_state_idx,generating_item):
         if type(dest_state_idx) != type(1):
           raise TypeError("Expected integer but received %s"%dest_state_idx)
         self.dest = dest_state_idx
         self.symb = symb_name
+        self.generating_item = generating_item
       def __str__(self):
         return "if %s then shift and go to state %d"%(self.symb,self.dest)
       def __repr__(self):
@@ -41,11 +42,12 @@ class PDA:
         return "shift"
 
     class Goto:
-      def __init__(self,symb_name,dest_state_idx):
+      def __init__(self,symb_name,dest_state_idx,generating_item):
         if type(dest_state_idx) != type(1):
           raise TypeError("Expected integer but received %s"%dest_state_idx)
         self.dest = dest_state_idx
         self.symb = symb_name
+        self.generating_item = generating_item
       def __repr__(self):
         return "if %s, then go to state %d"%(self.symb,self.dest)
       def __str__(self):
@@ -54,11 +56,12 @@ class PDA:
         return "goto"
 
     class Reduce:
-      def __init__(self,symb_name,rule_number):
+      def __init__(self,symb_name,rule_number,generating_item):
         if type(rule_number) != type(1):
           raise TypeError("Expected integer but received %s"%dest_state_idx)
         self.rule = rule_number
         self.symb = symb_name
+        self.generating_item = generating_item
       def __str__(self):
         return "if %s then reduce using rule %d"%(self.symb,self.rule)
       def __repr__(self):
@@ -100,33 +103,33 @@ class PDA:
         self.actions[symb] = [ what ]
 
 
-    def add_reduce(self,symb,reducing_rule):
+    def add_reduce(self,symb,reducing_rule,generating_item):
       if type(symb) != type(""):
         raise "Symbol should be a string, it is instead '%s'"%symb
       if type(reducing_rule) != type(1):
         raise "reducing_rule should be an integer, it is instead '%s'"%snext_state
-      rdce = self.Reduce(symb,reducing_rule)
+      rdce = self.Reduce(symb,reducing_rule,generating_item)
       self.reduces.append(rdce)
       self.__append_to_actions__(symb,rdce)
       return rdce
 
 
-    def add_shift(self,symb,next_state):
+    def add_shift(self,symb,next_state,generating_item):
       if type(symb) != type(""):
         raise "Symbol should be a string, it is instead '%s'"%symb
       if type(next_state) != type(1):
         raise "next_state should be an integer, it is instead '%s'"%snext_state
-      shift = self.Shift(symb,next_state)
+      shift = self.Shift(symb,next_state,generating_item)
       self.shifts.append(shift)
       self.__append_to_actions__(symb,shift)
       return shift
 
-    def add_goto(self,symb,next_state):
+    def add_goto(self,symb,next_state,generating_item):
       if type(symb) != type(""):
         raise "Symbol should be a string, it is instead '%s'"%symb
       if type(next_state) != type(1):
         raise "next_state should be an integer, it is instead '%s'"%snext_state
-      goto = self.Goto(symb,next_state)
+      goto = self.Goto(symb,next_state,generating_item)
       self.gotos.append(goto)
       self.__append_to_actions__(symb,goto)
       return goto
@@ -169,7 +172,7 @@ class PDA:
       for item in items:
         follow_set = item.get_follow_set(grammar)
         for symb in follow_set:
-          reduce = state.add_reduce(symb,item.idx)
+          reduce = state.add_reduce(symb,item.idx,item)
           if verbose:
             print "   %s"%reduce
       return
@@ -181,9 +184,9 @@ class PDA:
       new_items.append(new_item)
     new_state = self.new_state(new_items,visited_cores,grammar)
     if is_terminal:
-      tr = state.add_shift(symbol,new_state.idx)
+      tr = state.add_shift(symbol,new_state.idx,None)
     else:
-      tr = state.add_goto(symbol,new_state.idx)
+      tr = state.add_goto(symbol,new_state.idx,None)
     if verbose:
       print "  %s"%tr
 
@@ -203,23 +206,35 @@ class PDA:
   def __resolve_shift_reduce__(self,state,symb,shift,reduce):
     assert(shift.get_action_name() == "shift")
     assert(reduce.get_action_name() == "reduce")
+
+    # this is something i see in the bison
+    # produced grammar.
+    # actually i don't understand fully why
+    # bison is not complaining about this
+    # kind of conflicts. they may even not be
+    # real conflicts (and they are coming from 
+    # a wrong implementation of the algorithm)
+    # so the following could be only an 'approsimation
+    # of the real fix'
+    if len(reduce.generating_item.prod.RH) == 1:
+      return [ shift, reduce ]
+    
     # first version always prefer reduce
     return [ reduce, shift ]
 
    
-  def __handle_conflicts__(self,state,symb,actions):
+  def __handle_conflicts__(self,state,symb,actions,grammar):
     if len(actions) == 2:
-      print "%s/%s conflict on state %d: '%s' against '%s'"%(
-          actions[0].get_action_name(),actions[1].get_action_name(),
-          state.idx,
-          actions[0],actions[1])
       if actions[0].get_action_name() == "shift" and\
          actions[1].get_action_name() == "reduce":
         return self.__resolve_shift_reduce__(state,symb,actions[0], actions[1])
       if actions[0].get_action_name() == "reduce" and\
          actions[1].get_action_name() == "shift":
         return self.__resolve_shift_reduce__(state,symb,actions[1], actions[0])
-        
+      print "%s/%s conflict on state %d: '%s' against '%s'"%(
+          actions[0].get_action_name(),actions[1].get_action_name(),
+          state.idx,
+          actions[0],actions[1])
     elif len(actions) > 1:
       assert("Internal incosistency" and False)
     return actions
@@ -253,7 +268,7 @@ class PDA:
     for state in self.states:
       for symbol in state.actions:
         actions = state.actions[symbol]
-        self.actions = self.__handle_conflicts__(state,symbol,actions)
+        self.actions = self.__handle_conflicts__(state,symbol,actions,grammar)
 
 
   def describe(self):
@@ -346,6 +361,12 @@ class Grammar:
       self.referring_productions = { }
       self.first_set = { }
       self.follow_set = { }
+
+      self.ASSOC_RITE = 0
+      self.ASSOC_LEFT = 1
+
+      self.nonterminal_associativity = { }
+
 
     def add_symbols_to_first_set(self,symbols):
       if type(symbols) == type({}):
