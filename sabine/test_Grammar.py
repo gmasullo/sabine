@@ -1,11 +1,17 @@
 from Grammar import Grammar
 from Grammar import PDA
 
+
+
+
+
 #     <exp> ::= <exp> + <addpart> | <exp> - <addpart> | <addpart>
 # <addpart> ::= <addpart> * <mulpart> | <addpart> / <mulpart> | <mulpart>
 # <mulpart> ::= <group> ^ <mulpart> | <group>
 #   <group> ::= <var> | ( <exp> )
 #     <var> ::= X | Y | Z
+
+
 grammar = Grammar([
     [ "expr", [ "expr", "+", "addpart" ] ],
     [ "expr", [ "expr", "-", "addpart" ] ],
@@ -22,11 +28,11 @@ grammar = Grammar([
     [ "var", [ "Z" ] ],
     ])
 
-#grammar = Grammar([
-#    [ "expr", [ "expr", "+", "expr" ] ],
-#    [ "expr", [ "expr", "-", "expr" ] ],
-#    [ "expr", [ "NUM" ] ],
-#    ])
+grammar = Grammar([
+    [ "expr", [ "expr", "+", "expr" ] ],
+    [ "expr", [ "expr", "-", "expr" ] ],
+    [ "expr", [ "NUM" ] ],
+    ])
 
 
 

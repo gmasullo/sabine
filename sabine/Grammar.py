@@ -184,9 +184,9 @@ class PDA:
       new_items.append(new_item)
     new_state = self.new_state(new_items,visited_cores,grammar)
     if is_terminal:
-      tr = state.add_shift(symbol,new_state.idx,None)
+      tr = state.add_shift(symbol,new_state.idx,items)
     else:
-      tr = state.add_goto(symbol,new_state.idx,None)
+      tr = state.add_goto(symbol,new_state.idx,items)
     if verbose:
       print "  %s"%tr
 
@@ -216,8 +216,14 @@ class PDA:
     # a wrong implementation of the algorithm)
     # so the following could be only an 'approsimation
     # of the real fix'
-    if len(reduce.generating_item.prod.RH) == 1:
-      return [ shift, reduce ]
+    if len(shift.generating_item) == 1:
+      if shift.generating_item[0].prod.idx != reduce.generating_item.prod.idx:
+        return [ shift ]
+
+    print "%s/%s conflict on state %d: '%s' against '%s'"%(
+          shift.get_action_name(),reduce.get_action_name(),
+          state.idx,
+          shift,reduce)
     
     # first version always prefer reduce
     return [ reduce, shift ]
@@ -332,6 +338,16 @@ class Grammar:
         return None
       return self.prod.RH[self.pos]
 
+    def get_prev_symbol(self):
+      if self.pos == 0:
+        return None
+      return self.prod.RH[self.pos-1]
+
+
+    def get_last_symbol(self):
+      return self.prod.RH[-1]
+
+
   class Production:
     def __init__(self,idx,LH,RH):
       if type(LH) != type(""):
@@ -361,11 +377,6 @@ class Grammar:
       self.referring_productions = { }
       self.first_set = { }
       self.follow_set = { }
-
-      self.ASSOC_RITE = 0
-      self.ASSOC_LEFT = 1
-
-      self.nonterminal_associativity = { }
 
 
     def add_symbols_to_first_set(self,symbols):
@@ -429,11 +440,59 @@ class Grammar:
     if type(productions) != type([]):
       raise TypeError("Passed productions is not an array")
 
+    self.ASSOC_RITE = 0
+    self.ASSOC_LEFT = 1
+
     self.symbols = { }
     self.productions = [  ]
 
     for prod in productions:
       self.add_production(prod)
+
+    self.terminal_associativity = { }
+    self.production_associatity = [ ]
+
+  def assign_associativity(self,list_of_assoc):
+   """
+     Associativity of terminals can be given as array of the following tuples:
+
+     [ <ASSOC_TYPE>, [ symbol, symbol, ...., symbol ] ]
+
+     ASSOC_TYPE can be ASSOC_RITE either ASSOC_LEFT
+
+     symbol can only be a terminal symbol
+   """
+   if type(list_of_assoc) != type([]):
+     raise TypeError("list_of_assoc must an array")
+
+   for element_idx in range(len(list_of_assoc)):
+     element = list_of_assoc[element_idx]
+     if type(element) != type([]):
+       raise TypeError("elements in list_of_assoc must an array")
+     if  len(element) != 2:
+       raise TypeError("len of elements must be 2")
+     if element[0] != self.ASSOC_RITE and element[0] != self.ASSOC_LEFT:
+       raise TypeError("First element can be only ASSOC_RITE either ASSOC_LEFT")
+     tpe = element[0]
+     level = len(list_of_assoc) - element_idx
+     for symbol in element[1]:
+       if not self.is_terminal(symbol):
+         raise ValueError("Symbol must terminal (%s)"%symbol)
+       if symbol in self.terminal_associativity:
+         raise ValueError("Symbol has already an associativity set (%s)"%symbol)
+       self.terminal_associativity[symbol] = [level, tpe]
+     
+      # now calc productions associativity level
+     for prod_idx in range(len(self.productions)):
+       prod = self.productions[prod_idx]
+       level = None
+       for symb in prod.RH:
+         if self.is_terminal(symb):
+           level = self.get_symbol_associativity(symb)
+       self.production_associatity.append(level)
+
+         
+
 
   def get_symbol(self,name):
     if name not in self.symbols:
