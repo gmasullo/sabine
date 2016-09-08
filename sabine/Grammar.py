@@ -26,6 +26,30 @@ from copy import deepcopy
 import sys
 
 class PDA:
+  class ShiftReduceConflict:
+    def __init__(self,state,shift,reduce):
+      self.state = state
+      self.shift = shift
+      self.reduce = reduce
+
+    def __str__(self):
+      return "shift/reduce conflict on state %d: '%s'/'%s'"%(
+           self.state.idx,
+           self.shift,
+           self.reduce)
+
+  class ReduceReduceConflict:
+    def __init__(self,state,reduce_1,reduce_2):
+      self.state = state
+      self.reduce_1 = reduce_1
+      self.reduce_2 = reduce_2
+
+    def __str__(self):
+      return "reduce/reduce conflict on state %d: '%s'/'%s'"%(
+           self.state.idx,
+           self.reduce_1,
+           self.reduce_2)
+
   class State:
     class Shift:
       def __init__(self,symb_name,dest_state_idx,generating_item):
@@ -70,6 +94,8 @@ class PDA:
         return "reduce"
 
 
+
+
     def __init__(self,idx,items,grammar):
       self.idx = idx
       self.core = deepcopy(items)
@@ -83,7 +109,6 @@ class PDA:
       for item in items:
         cl = grammar.item_closure(item)
         self.closure.extend(cl)
-
 
     def get_next_symbols(self):
       ret = { }
@@ -142,15 +167,6 @@ class PDA:
       else:
         for item in self.core:
           print "  %s"%item
-
-#      for shift in self.shifts:
-#        print "  %s"%shift
-#
-#      for goto in self.gotos:
-#        print "  %s"%goto
-#
-#      for reduce in self.reduces:
-#        print "  %s"%reduce
 
       for symb in self.actions:
         for act_idx in range(len(self.actions[symb])):
@@ -220,13 +236,15 @@ class PDA:
       if shift.generating_item[0].prod.idx != reduce.generating_item.prod.idx:
         return [ shift ]
 
-    print "%s/%s conflict on state %d: '%s' against '%s'"%(
-          shift.get_action_name(),reduce.get_action_name(),
-          state.idx,
-          shift,reduce)
+#    print "%s/%s conflict on state %d: '%s' against '%s'"%(
+#          shift.get_action_name(),reduce.get_action_name(),
+#          state.idx,
+#          shift,reduce)
+
+    self.__add_shift_reduce_conflict__(state,shift,reduce)
     
     # first version always prefer reduce
-    return [ reduce, shift ]
+    return [ reduce ]
 
    
   def __handle_conflicts__(self,state,symb,actions,grammar):
@@ -247,6 +265,7 @@ class PDA:
       
   def __init__(self,grammar,max_number_of_states=50,trace_creation=False):
     self.states = [ ]
+    self.conflicts = [ ]
 
     starting_prod = grammar.productions[0]
     item = grammar.Item(starting_prod,0)
@@ -276,10 +295,25 @@ class PDA:
         actions = state.actions[symbol]
         self.actions = self.__handle_conflicts__(state,symbol,actions,grammar)
 
+  def __add_shift_reduce_conflict__(self,state,shift,reduce):
+      conflict = self.ShiftReduceConflict(state,shift,reduce)
+      self.conflicts.append(conflict)
+      return conflict
+
+  def __add_reduce_reduce_conflict__(self,reduce_1,reduce_2):
+      conflict = self.ReduceReduceConflict(reduce_1,reduce_2)
+      self.conflicts.append(conflict)
+      return conflict
+
 
   def describe(self):
+    print "This grammar has %d conflicts"%len(self.conflicts)
+    for conflict in self.conflicts:
+      print "  %s"%conflict
     for state in self.states:
       state.describe()
+
+
 
   def new_state(self,core,visited_cores,grammar):
     core_hash = self.__hash_items__(core)
