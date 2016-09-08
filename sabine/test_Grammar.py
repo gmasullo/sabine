@@ -34,8 +34,14 @@ grammar = Grammar([
     [ "expr", [ "NUM" ] ],
     ])
 
+assoc = [
+  [ Grammar.ASSOC_LEFT, [ "+", "-" ] ]
+]
 
 
+
+
+grammar.assign_associativity(assoc)
 grammar.describe()
 pda = PDA(grammar)
 pda.describe()

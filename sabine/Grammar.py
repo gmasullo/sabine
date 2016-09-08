@@ -219,12 +219,12 @@ class PDA:
   #   of the list of actions. this imply that the choosen
   #   action after resolution will the first in the list
   # TODO: should be this moved as State method???
-  def __resolve_shift_reduce__(self,state,symb,shift,reduce):
+  def __resolve_shift_reduce__(self,state,symb,shift,reduce,grammar):
     assert(shift.get_action_name() == "shift")
     assert(reduce.get_action_name() == "reduce")
 
     # this is something i see in the bison
-    # produced grammar.
+    # produced grammars.
     # actually i don't understand fully why
     # bison is not complaining about this
     # kind of conflicts. they may even not be
@@ -236,10 +236,26 @@ class PDA:
       if shift.generating_item[0].prod.idx != reduce.generating_item.prod.idx:
         return [ shift ]
 
-#    print "%s/%s conflict on state %d: '%s' against '%s'"%(
-#          shift.get_action_name(),reduce.get_action_name(),
-#          state.idx,
-#          shift,reduce)
+    shift_assoc = grammar.get_symbol_associativity(shift.symb)
+    reduce_assoc = grammar.get_production_associativity(reduce.rule)
+
+    if shift_assoc != None and reduce_assoc != None:
+      print "State %d fixed conflict"%(state.idx)
+      assert(type(shift_assoc) == type([]) and len(shift_assoc)==2) 
+      assert(type(reduce_assoc) == type([]) and len(shift_assoc)==2) 
+      shift_level = shift_assoc[1]
+      reduce_level = reduce_assoc[1]
+      if shift_level < reduce_level:
+        return [ reduce ]
+      if shift_level > reduce_level:
+        return [ shift ]
+      shift_kind = shift_assoc[0]
+      reduce_kind = reduce_assoc[0]
+      assert(shift_kind == reduce_kind)
+      assert(shift_kind == grammar.ASSOC_RITE or shift_kind == grammar.ASSOC_LEFT)
+      if shift_kind == grammar.ASSOC_RITE:
+        return [ shift ]
+      return [ reduce ]
 
     self.__add_shift_reduce_conflict__(state,shift,reduce)
     
@@ -251,10 +267,10 @@ class PDA:
     if len(actions) == 2:
       if actions[0].get_action_name() == "shift" and\
          actions[1].get_action_name() == "reduce":
-        return self.__resolve_shift_reduce__(state,symb,actions[0], actions[1])
+        return self.__resolve_shift_reduce__(state,symb,actions[0], actions[1],grammar)
       if actions[0].get_action_name() == "reduce" and\
          actions[1].get_action_name() == "shift":
-        return self.__resolve_shift_reduce__(state,symb,actions[1], actions[0])
+        return self.__resolve_shift_reduce__(state,symb,actions[1], actions[0],grammar)
       print "%s/%s conflict on state %d: '%s' against '%s'"%(
           actions[0].get_action_name(),actions[1].get_action_name(),
           state.idx,
@@ -293,7 +309,8 @@ class PDA:
     for state in self.states:
       for symbol in state.actions:
         actions = state.actions[symbol]
-        self.actions = self.__handle_conflicts__(state,symbol,actions,grammar)
+#self.actions = self.__handle_conflicts__(state,symbol,actions,grammar)
+        state.actions[symbol] = self.__handle_conflicts__(state,symbol,actions,grammar)
 
   def __add_shift_reduce_conflict__(self,state,shift,reduce):
       conflict = self.ShiftReduceConflict(state,shift,reduce)
@@ -327,6 +344,8 @@ class PDA:
 
 
 class Grammar:
+  ASSOC_RITE = 0
+  ASSOC_LEFT = 1
   class Item:
     def __init__(self,prod,pos=0):
       if pos > len(prod.RH):
@@ -474,8 +493,6 @@ class Grammar:
     if type(productions) != type([]):
       raise TypeError("Passed productions is not an array")
 
-    self.ASSOC_RITE = 0
-    self.ASSOC_LEFT = 1
 
     self.symbols = { }
     self.productions = [  ]
@@ -484,7 +501,7 @@ class Grammar:
       self.add_production(prod)
 
     self.terminal_associativity = { }
-    self.production_associatity = [ ]
+    self.production_associativity = [ ]
 
   def assign_associativity(self,list_of_assoc):
    """
@@ -523,10 +540,23 @@ class Grammar:
        for symb in prod.RH:
          if self.is_terminal(symb):
            level = self.get_symbol_associativity(symb)
-       self.production_associatity.append(level)
+       self.production_associativity.append(level)
 
-         
+  def get_symbol_associativity(self,symb):
+    if type(symb) != type(""):
+      raise TypeError("Symbol  must be a string")
+    if symb in self.terminal_associativity:
+      return self.terminal_associativity[symb]
+    return None
 
+  def get_production_associativity(self,prod_id):
+    if type(prod_id) != type(1):
+      raise TypeError("Production id must be an integer")
+    if len(self.production_associativity) == 0:
+      return None
+    if prod_id < 0 or prod_id >= len(self.production_associativity):
+      raise TypeError("Invalid production id (%d)"%prod_id)
+    return self.production_associativity[prod_id]
 
   def get_symbol(self,name):
     if name not in self.symbols:
