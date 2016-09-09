@@ -1,21 +1,14 @@
 from Grammar import Grammar
 from Grammar import PDA
 
-grammar = Grammar([
+grammar_1 = Grammar([
     [ "expr", [ "expr", "+", "expr" ] ],
     [ "expr", [ "expr", "-", "expr" ] ],
     [ "expr", [ "NUM" ] ],
     ])
 
 
-#     <exp> ::= <exp> + <addpart> | <exp> - <addpart> | <addpart>
-# <addpart> ::= <addpart> * <mulpart> | <addpart> / <mulpart> | <mulpart>
-# <mulpart> ::= <group> ^ <mulpart> | <group>
-#   <group> ::= <var> | ( <exp> )
-#     <var> ::= X | Y | Z
-
-
-grammar = Grammar([
+grammar_2 = Grammar([
     [ "expr", [ "expr", "+", "addpart" ] ],
     [ "expr", [ "expr", "-", "addpart" ] ],
     [ "expr", [ "addpart" ] ],
@@ -30,22 +23,57 @@ grammar = Grammar([
     [ "var", [ "X" ] ],
     [ "var", [ "Y" ] ],
     [ "var", [ "Z" ] ],
+    ],
+    [
+      [ Grammar.ASSOC_LEFT, [ "+", "-" ] ]
+    ]
+)
+
+
+grammar_3 = Grammar([
+    [ "input",  [ "line" ] ],
+    [ "input",  [ "input", "line" ] ],
+    [ "line",   [ "exp" ] ],
+    [ "exp",    [ "NUM" ] ],
+    [ "exp",    [ "exp", "+", "exp"] ],
+    [ "exp",    [ "exp", "-", "exp"] ],
+    [ "exp",    [ "exp", "*", "exp"] ],
+    [ "exp",    [ "exp", "/", "exp"] ],
+    [ "exp",    [ "-", "exp"] ],
+    [ "exp",    [ "exp", "^", "exp"] ],
+    [ "exp",    [ "(", "exp" , ")"] ]
     ])
 
 
-assoc = [
-  [ Grammar.ASSOC_LEFT, [ "+", "-" ] ]
-]
+
+def test_grammar(test_name,
+    grammar,
+    inputs,
+    accept_expected,
+    number_of_conflicts=0):
+  print "Running test '%s'..."%test_name,
+  pda = PDA(grammar)
+  conflicts = pda.get_conflicts()
+  if len(conflicts) != number_of_conflicts:
+    ret = [ False, "different number of exepected conflicts (%d instead of %d)"%(len(conflicts),number_of_conflicts) ]
+    print ret
+    return ret 
+
+  result =  pda.run(inputs) 
+  if result[0] != accept_expected:
+    print "Failed"
+    if accept_expected:
+      ret = [ False, "expected to accept, but rejected" ]
+    else:
+      ret = [ False, "expected to reject, but accepted" ]
+  else:
+    ret = [True,"success"]
+  print ret
+  return ret
 
 
 
-def test_pda(pda,inputs):
-  print "PDA"
-  print pda.run(inputs)
-
-
-grammar.assign_associativity(assoc)
-pda = PDA(grammar)
-test_pda(pda,[ "NUM", "+", "X" ])
-test_pda(pda,[ "NUM", "+", "+", "X" ])
+test_grammar("test 1",grammar_2, [ "NUM", "+", "X" ], True)
+test_grammar("test 2",grammar_2, [ "NUM", "+", "+", "X"], False)
+test_grammar("test 2",grammar_3, [ "NUM", "+", "NUM" ], True)
 

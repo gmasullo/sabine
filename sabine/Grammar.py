@@ -351,6 +351,8 @@ class PDA:
       self.conflicts.append(conflict)
       return conflict
 
+  def get_conflicts(self):
+    return self.conflicts
 
   def describe(self):
     print "This grammar has %d conflicts"%len(self.conflicts)
@@ -407,13 +409,11 @@ class PDA:
           #       is nonterminal!
           action = state.actions[symbol_on_stack][0]
         else:
-          print "Unexpected '%s'"%lookahead
-          return False
+          return [False,"Unexpected '%s' after %d symbols"%(lookahead, input_index)]
       action_name = action.get_action_name()
 
       if trace_run:
         print "  action: '%s'"%action
-
 
       if action_name == "shift":
         assert(lookahead == action.symb)
@@ -426,13 +426,13 @@ class PDA:
         symb_to_push = action.reduced_symb
         assert(len(input_stack) >= n_symb_to_pull)
         del input_stack[-n_symb_to_pull:]
-        input_stack.append(symb_to_push)
         del state_stack[-n_symb_to_pull:]
-#state_stack.pop()
+        input_stack.append(symb_to_push)
       elif action_name == "goto":
         state_stack.append(self.states[action.dest])
       elif action_name == "accept":
-        return True
+        assert(len(input_stack)==1)
+        return [True,"Accepted symbol '%s'"%input_stack[0]]
       else:
         assert(False)
 
@@ -440,7 +440,7 @@ class PDA:
       n_iterations = n_iterations + 1
       if n_iterations >= max_iterations:
         print "Something gone wrong with the grammar: too much iterations (%s)"%n_iterations
-        return False
+        return [ False, "Internal limit reached: %d iterations reached (limit is %d)"%(n_iterations,max_iterations) ]
         
 
   def new_state(self,core,visited_cores,grammar):
@@ -601,7 +601,7 @@ class Grammar:
       return ret
 
 
-  def __init__(self,productions):
+  def __init__(self,productions,associativity=None):
     if type(productions) != type([]):
       raise TypeError("Passed productions is not an array")
 
@@ -615,8 +615,11 @@ class Grammar:
     self.terminal_associativity = { }
     self.production_associativity = [ ]
     self.calculate_first_and_follow_sets()
+    
+    if associativity != None:
+      self.__assign_associativity__(associativity)
 
-  def assign_associativity(self,list_of_assoc):
+  def __assign_associativity__(self,list_of_assoc):
    """
      Associativity of terminals can be given as array of the following tuples:
 
