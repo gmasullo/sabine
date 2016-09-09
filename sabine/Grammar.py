@@ -80,11 +80,14 @@ class PDA:
         return "goto"
 
     class Reduce:
-      def __init__(self,symb_name,rule_number,generating_item):
+      def __init__(self,symb_name,rule_number,rule_size,reduced_symbol,generating_item,rule_data):
         if type(rule_number) != type(1):
           raise TypeError("Expected integer but received %s"%dest_state_idx)
         self.rule = rule_number
         self.symb = symb_name
+        self.reduced_symb = reduced_symbol
+        self.rule_size = rule_size
+        self.rule_data = rule_data
         self.generating_item = generating_item
       def __str__(self):
         return "if %s then reduce using rule %d"%(self.symb,self.rule)
@@ -93,8 +96,18 @@ class PDA:
       def get_action_name(self):
         return "reduce"
 
+    class Accept:
+      def __init__(self,rule_number):
+        self.rule_idx = rule_number
+      def __str__(self):
+        return "accept rule %d"%self.rule_idx
+      def __repr__(self):
+        return "accept rule %d"%self.rule_idx
+      def get_action_name(self):
+        return "accept"
 
-
+    def __repr__(self):
+      return "S:%d"%self.idx
 
     def __init__(self,idx,items,grammar):
       self.idx = idx
@@ -128,12 +141,15 @@ class PDA:
         self.actions[symb] = [ what ]
 
 
-    def add_reduce(self,symb,reducing_rule,generating_item):
+    def add_accept(self,symb,rule_number):
+      self.__append_to_actions__(symb,self.Accept(rule_number))
+
+    def add_reduce(self,symb,reducing_rule,rule_size,reduced_symbol,generating_item,rule_data):
       if type(symb) != type(""):
         raise "Symbol should be a string, it is instead '%s'"%symb
       if type(reducing_rule) != type(1):
         raise "reducing_rule should be an integer, it is instead '%s'"%snext_state
-      rdce = self.Reduce(symb,reducing_rule,generating_item)
+      rdce = self.Reduce(symb,reducing_rule,rule_size,reduced_symbol,generating_item,rule_data)
       self.reduces.append(rdce)
       self.__append_to_actions__(symb,rdce)
       return rdce
@@ -188,9 +204,13 @@ class PDA:
       for item in items:
         follow_set = item.get_follow_set(grammar)
         for symb in follow_set:
-          reduce = state.add_reduce(symb,item.idx,item)
+          reduce = state.add_reduce(symb,item.idx,len(item.prod.RH),item.prod.LH,item,item.prod.data)
           if verbose:
             print "   %s"%reduce
+      return
+
+    if symbol == "$end" and len(items) == 1 and items[0].prod.LH == "$accept":
+      state.add_accept(symbol,items[0].prod.idx)
       return
 
     is_terminal = grammar.is_terminal(symbol)
@@ -240,7 +260,6 @@ class PDA:
     reduce_assoc = grammar.get_production_associativity(reduce.rule)
 
     if shift_assoc != None and reduce_assoc != None:
-      print "State %d fixed conflict"%(state.idx)
       assert(type(shift_assoc) == type([]) and len(shift_assoc)==2) 
       assert(type(reduce_assoc) == type([]) and len(shift_assoc)==2) 
       shift_level = shift_assoc[1]
@@ -254,7 +273,9 @@ class PDA:
       assert(shift_kind == reduce_kind)
       assert(shift_kind == grammar.ASSOC_RITE or shift_kind == grammar.ASSOC_LEFT)
       if shift_kind == grammar.ASSOC_RITE:
+        print "State %d fixed conflict: preferred '%s' against '%s'"%(state.idx,shift,reduce)
         return [ shift ]
+      print "State %d fixed conflict: preferred '%s' against '%s'"%(state.idx,reduce,shift)
       return [ reduce ]
 
     self.__add_shift_reduce_conflict__(state,shift,reduce)
@@ -283,6 +304,15 @@ class PDA:
     self.states = [ ]
     self.conflicts = [ ]
 
+    self.terminals = { }
+    self.nonterminals = { }
+
+    for symbol in grammar.symbols:
+      if grammar.is_terminal(symbol):
+        self.terminals[symbol] = "YES"
+      else:
+        self.nonterminals[symbol] = "YES"
+
     starting_prod = grammar.productions[0]
     item = grammar.Item(starting_prod,0)
 
@@ -309,7 +339,6 @@ class PDA:
     for state in self.states:
       for symbol in state.actions:
         actions = state.actions[symbol]
-#self.actions = self.__handle_conflicts__(state,symbol,actions,grammar)
         state.actions[symbol] = self.__handle_conflicts__(state,symbol,actions,grammar)
 
   def __add_shift_reduce_conflict__(self,state,shift,reduce):
@@ -331,6 +360,88 @@ class PDA:
       state.describe()
 
 
+  def __print_input_stack__(self,stack,max_symbols=5):
+    print "[ ",
+    start = len(stack)-1
+    stop = len(stack) - max_symbols
+    if stop < -1:
+      stop = -1
+    for i in range(len(stack)-1, stop, -1):
+     print "%s "%stack[i],
+
+    print "]"
+
+  def run(self,inputs,max_iterations=1000,trace_run=False):
+    if type(inputs) != type([]):
+      raise TypeError("Inputs must be an array")
+    # validate inputs
+    for input in inputs:
+      if type(input) != type(""):
+        raise TypeError("Each input must be a string")
+      if input not in self.terminals:
+        raise ValueError("Input '%s' is not a terminal symbol"%input)
+
+    state_stack = [ self.states[0]  ]
+    input_stack = [  ]
+    input_index = 0
+    max_input_index = len(inputs)
+    n_iterations = 0
+    while True:
+      assert(len(state_stack) > 0)
+      if input_index >= max_input_index:
+        lookahead = "$end"
+      else:
+        lookahead = inputs[input_index]
+      state = state_stack[-1]
+      if trace_run:
+        print "[it:%04d] state %d - Lookhaed: '%s'"%(n_iterations,state.idx, lookahead)
+        print "  state stack : ",state_stack
+        print "  symbol stack: ",
+        self.__print_input_stack__(input_stack)
+      if lookahead in state.actions:
+        action = state.actions[lookahead][0]
+      else:
+        symbol_on_stack = input_stack[-1]
+        if symbol_on_stack in state.actions and symbol_on_stack in self.nonterminals:
+          # TODO: should verify that symbol on top of stack
+          #       is nonterminal!
+          action = state.actions[symbol_on_stack][0]
+        else:
+          print "Unexpected '%s'"%lookahead
+          return False
+      action_name = action.get_action_name()
+
+      if trace_run:
+        print "  action: '%s'"%action
+
+
+      if action_name == "shift":
+        assert(lookahead == action.symb)
+        input_stack.append(lookahead)
+        # TODO: assert that destination is a valid state
+        state_stack.append(self.states[action.dest])
+        input_index = input_index + 1
+      elif action_name == "reduce":
+        n_symb_to_pull = action.rule_size
+        symb_to_push = action.reduced_symb
+        assert(len(input_stack) >= n_symb_to_pull)
+        del input_stack[-n_symb_to_pull:]
+        input_stack.append(symb_to_push)
+        del state_stack[-n_symb_to_pull:]
+#state_stack.pop()
+      elif action_name == "goto":
+        state_stack.append(self.states[action.dest])
+      elif action_name == "accept":
+        return True
+      else:
+        assert(False)
+
+
+      n_iterations = n_iterations + 1
+      if n_iterations >= max_iterations:
+        print "Something gone wrong with the grammar: too much iterations (%s)"%n_iterations
+        return False
+        
 
   def new_state(self,core,visited_cores,grammar):
     core_hash = self.__hash_items__(core)
@@ -402,7 +513,7 @@ class Grammar:
 
 
   class Production:
-    def __init__(self,idx,LH,RH):
+    def __init__(self,idx,LH,RH,data=None):
       if type(LH) != type(""):
         raise TypeError("Left-hand production is malformed '%s'"%RH)
       if type(RH) != type([]):
@@ -410,6 +521,7 @@ class Grammar:
       self.LH = LH
       self.RH = RH
       self.idx = idx
+      self.data = data
 
     def get_follow_set(self,grammar):
       last_symbol = self.RH[-1]
@@ -502,6 +614,7 @@ class Grammar:
 
     self.terminal_associativity = { }
     self.production_associativity = [ ]
+    self.calculate_first_and_follow_sets()
 
   def assign_associativity(self,list_of_assoc):
    """
@@ -670,11 +783,13 @@ class Grammar:
       if symb.is_terminal():
         print "  %s" % symb
 
+
     print "Nonterminal Symbols:" 
     for symb_name in self.symbols:
       symb = self.symbols[symb_name]
       if not symb.is_terminal():
-        print "  %s" % symb
+        print "  %s" % symb,
+        print " follow set: ",symb.follow_set
 
     print "Rules:"
     for prod in self.productions:

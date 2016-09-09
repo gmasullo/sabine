@@ -1,8 +1,11 @@
 from Grammar import Grammar
 from Grammar import PDA
 
-
-
+grammar = Grammar([
+    [ "expr", [ "expr", "+", "expr" ] ],
+    [ "expr", [ "expr", "-", "expr" ] ],
+    [ "expr", [ "NUM" ] ],
+    ])
 
 
 #     <exp> ::= <exp> + <addpart> | <exp> - <addpart> | <addpart>
@@ -22,17 +25,13 @@ grammar = Grammar([
     [ "multpart", [ "group", "^", "multpart" ] ],
     [ "multpart", [ "group" ] ],
     [ "group", [ "var" ] ],
+    [ "group", [ "NUM" ] ],
     [ "group", [ "(", "expr", ")" ] ],
     [ "var", [ "X" ] ],
     [ "var", [ "Y" ] ],
     [ "var", [ "Z" ] ],
     ])
 
-grammar = Grammar([
-    [ "expr", [ "expr", "+", "expr" ] ],
-    [ "expr", [ "expr", "-", "expr" ] ],
-    [ "expr", [ "NUM" ] ],
-    ])
 
 assoc = [
   [ Grammar.ASSOC_LEFT, [ "+", "-" ] ]
@@ -40,9 +39,13 @@ assoc = [
 
 
 
+def test_pda(pda,inputs):
+  print "PDA"
+  print pda.run(inputs)
+
 
 grammar.assign_associativity(assoc)
-grammar.describe()
 pda = PDA(grammar)
-pda.describe()
+test_pda(pda,[ "NUM", "+", "X" ])
+test_pda(pda,[ "NUM", "+", "+", "X" ])
 
