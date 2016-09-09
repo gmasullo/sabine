@@ -25,6 +25,41 @@
 from copy import deepcopy
 import sys
 
+class Visitor:
+  """ 
+    This is the interface to visit a PDA.
+
+    When visited the PDA will call the following
+    methods of the visitor (argument noted):
+
+    - start_visit 
+      - visit_terminals(list_of_terminals)
+      - visit_nonterminals(list_of_nonterminals)
+      - start_states_visit(n_of_states)
+        - visit_state(state)
+      - end_states_visit()
+    - end_visit
+   """
+  def __init__(self):
+     pass
+  def start_visit(self):
+     pass
+  def visit_terminals(self,list_of_terminals):
+     pass
+  def visit_nonterminals(self,list_of_nonterminals):
+     pass
+  def start_states_visit(self,n_of_states):
+     pass
+  def visit_state(self,state):
+     pass
+  def end_states_visit(self):
+     pass
+  def end_visit(self):
+     pass
+
+
+
+
 class PDA:
   class ShiftReduceConflict:
     def __init__(self,state,shift,reduce):
