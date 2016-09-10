@@ -1,6 +1,7 @@
 from Grammar import Grammar
 from Grammar import PDA
 from GrammarDescribingVisitor import GrammarDescribingVisitor 
+from GrammarBisonVisitor import GrammarBisonVisitor 
 
 
 
@@ -49,6 +50,15 @@ grammar_3 = Grammar([
 
 
 
+def test_grammar_against_bison(test_name,
+    grammar,
+    inputs,
+    accept_expected,
+    number_of_conflicts=0):
+  generator =  GrammarBisonVisitor("prova.y")
+  grammar.visit(generator)
+
+
 def test_grammar(test_name,
     grammar,
     inputs,
@@ -76,7 +86,7 @@ def test_grammar(test_name,
 
 test_grammar("test 1",grammar_2, [ "NUM", "+", "X" ], True)
 test_grammar("test 2",grammar_2, [ "NUM", "+", "+", "X"], False)
-test_grammar("test 2",grammar_3, [ "NUM", "+", "NUM" ], True)
+test_grammar_against_bison("test 2",grammar_2, [ "NUM", "+", "NUM" ], True)
 
 visitor = GrammarDescribingVisitor()
 grammar_2.visit(visitor)

@@ -475,6 +475,7 @@ class PDA:
       if n_iterations >= max_iterations:
         print "Something gone wrong with the grammar: too much iterations (%s)"%n_iterations
         return [ False, "Internal limit reached: %d iterations reached (limit is %d)"%(n_iterations,max_iterations) ]
+
         
   def visit(self,visitor):
     visitor.begin_visit()
@@ -486,8 +487,6 @@ class PDA:
       visitor.visit_state(state_idx,state)
     visitor.end_states_visit(len(self.states))
     visitor.end_visit()
-
-
 
 
   def new_state(self,core,visited_cores,grammar):
@@ -505,6 +504,9 @@ class Grammar:
   ASSOC_RITE = 0
   ASSOC_LEFT = 1
 
+  AUGMENT_START_LABEL = "$start"
+  AUGMENT_END_LABEL = "$end"
+
   class Visitor:
     """ 
       This is the interface to visit a Grammar.
@@ -517,6 +519,8 @@ class Grammar:
        pass
     def visit_nonterminals(self,list_of_nonterminals):
        pass
+    def visit_precedence(self,prec_list):
+      pass
     def begin_production_visit(self,n_of_productions):
        pass
     def visit_production(self,symb,prods):
@@ -525,6 +529,7 @@ class Grammar:
        pass
     def end_visit(self):
        pass
+
   class Item:
     def __init__(self,prod,pos=0):
       if pos > len(prod.RH):
@@ -675,12 +680,14 @@ class Grammar:
     self.symbols = { }
     self.productions = [  ]
 
-    # main symbol table is "self.symbols"
-    # the following two are only for
-    # "browsing purposes"
+    # the following structures are only for
+    # "browsing purposes".
+    # terminals won't never have "$end" and nonterminals "$start" neither
+    # prods_per_symb won't contain the production $start : start_symbol $end
     self.terminals = { }
     self.nonterminals = { }
     self.prods_per_symb = { }
+    self.associativity = deepcopy(associativity)
 
     for prod in productions:
       self.add_production(prod)
@@ -698,7 +705,10 @@ class Grammar:
   def __populate_symbol_indices__(self):
     for symb_label in self.symbols:
       symbol = self.symbols[symb_label]
-      if symbol.is_terminal():
+      if symb_label == Grammar.AUGMENT_START_LABEL or\
+         symb_label == Grammar.AUGMENT_END_LABEL:
+        pass
+      elif symbol.is_terminal():
         self.terminals[symb_label] = symbol
       else:
         self.nonterminals[symb_label] = symbol
@@ -733,7 +743,7 @@ class Grammar:
          raise ValueError("Symbol has already an associativity set (%s)"%symbol)
        self.terminal_associativity[symbol] = [level, tpe]
      
-      # now calc productions associativity level
+     # now calc productions associativity level
      for prod_idx in range(len(self.productions)):
        prod = self.productions[prod_idx]
        level = None
@@ -742,11 +752,13 @@ class Grammar:
            level = self.get_symbol_associativity(symb)
        self.production_associativity.append(level)
 
+
   def visit(self,visitor):
     visitor.begin_visit()
 
     visitor.visit_terminals(self.terminals.values())
     visitor.visit_nonterminals(self.nonterminals.values())
+    visitor.visit_precedence(self.associativity)
 
     visitor.begin_production_visit(len(self.productions))
 
