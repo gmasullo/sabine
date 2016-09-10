@@ -1,5 +1,8 @@
 from Grammar import Grammar
 from Grammar import PDA
+from GrammarDescribingVisitor import GrammarDescribingVisitor 
+
+
 
 grammar_1 = Grammar([
     [ "expr", [ "expr", "+", "expr" ] ],
@@ -71,9 +74,9 @@ def test_grammar(test_name,
   print ret
   return ret
 
-
-
 test_grammar("test 1",grammar_2, [ "NUM", "+", "X" ], True)
 test_grammar("test 2",grammar_2, [ "NUM", "+", "+", "X"], False)
 test_grammar("test 2",grammar_3, [ "NUM", "+", "NUM" ], True)
 
+visitor = GrammarDescribingVisitor()
+grammar_2.visit(visitor)

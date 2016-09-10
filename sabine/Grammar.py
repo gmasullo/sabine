@@ -25,42 +25,41 @@
 from copy import deepcopy
 import sys
 
-class Visitor:
-  """ 
-    This is the interface to visit a PDA.
-
-    When visited the PDA will call the following
-    methods of the visitor (argument noted):
-
-    - start_visit 
-      - visit_terminals(list_of_terminals)
-      - visit_nonterminals(list_of_nonterminals)
-      - start_states_visit(n_of_states)
-        - visit_state(state)
-      - end_states_visit()
-    - end_visit
-   """
-  def __init__(self):
-     pass
-  def start_visit(self):
-     pass
-  def visit_terminals(self,list_of_terminals):
-     pass
-  def visit_nonterminals(self,list_of_nonterminals):
-     pass
-  def start_states_visit(self,n_of_states):
-     pass
-  def visit_state(self,state):
-     pass
-  def end_states_visit(self):
-     pass
-  def end_visit(self):
-     pass
-
-
-
 
 class PDA:
+  class Visitor:
+    """ 
+      This is the interface to visit a PDA.
+
+      When visited the PDA will call the following
+      methods of the visitor (argument noted):
+
+      - start_visit 
+        - visit_terminals(list_of_terminals)
+        - visit_nonterminals(list_of_nonterminals)
+        - start_states_visit(n_of_states)
+          - visit_state(state)
+        - end_states_visit()
+      - end_visit
+     """
+    def __init__(self):
+       pass
+    def begin_visit(self):
+       pass
+    def visit_terminals(self,list_of_terminals):
+       pass
+    def visit_nonterminals(self,list_of_nonterminals):
+       pass
+    def begin_states_visit(self,n_of_states):
+       pass
+    def visit_state(self,state_n,state):
+       pass
+    def end_states_visit(self):
+       pass
+    def end_visit(self):
+       pass
+
+
   class ShiftReduceConflict:
     def __init__(self,state,shift,reduce):
       self.state = state
@@ -477,6 +476,19 @@ class PDA:
         print "Something gone wrong with the grammar: too much iterations (%s)"%n_iterations
         return [ False, "Internal limit reached: %d iterations reached (limit is %d)"%(n_iterations,max_iterations) ]
         
+  def visit(self,visitor):
+    visitor.begin_visit()
+    visitor.visit_terminals(self.terminals.keys())
+    visitor.visit_nonterminals(self.nonterminals.keys())
+    visitor.begin_states_visit(len(self.states))
+    for state_idx in range(len(self.states)):
+      state = self.states[state_idx]
+      visitor.visit_state(state_idx,state)
+    visitor.end_states_visit(len(self.states))
+    visitor.end_visit()
+
+
+
 
   def new_state(self,core,visited_cores,grammar):
     core_hash = self.__hash_items__(core)
@@ -492,6 +504,27 @@ class PDA:
 class Grammar:
   ASSOC_RITE = 0
   ASSOC_LEFT = 1
+
+  class Visitor:
+    """ 
+      This is the interface to visit a Grammar.
+     """
+    def __init__(self):
+       pass
+    def begin_visit(self):
+       pass
+    def visit_terminals(self,list_of_terminals):
+       pass
+    def visit_nonterminals(self,list_of_nonterminals):
+       pass
+    def begin_production_visit(self,n_of_productions):
+       pass
+    def visit_production(self,symb,prods):
+       pass
+    def end_production_visit(self):
+       pass
+    def end_visit(self):
+       pass
   class Item:
     def __init__(self,prod,pos=0):
       if pos > len(prod.RH):
@@ -635,17 +668,25 @@ class Grammar:
         ret = ret + " )"
       return ret
 
-
   def __init__(self,productions,associativity=None):
     if type(productions) != type([]):
       raise TypeError("Passed productions is not an array")
 
-
     self.symbols = { }
     self.productions = [  ]
 
+    # main symbol table is "self.symbols"
+    # the following two are only for
+    # "browsing purposes"
+    self.terminals = { }
+    self.nonterminals = { }
+    self.prods_per_symb = { }
+
     for prod in productions:
       self.add_production(prod)
+
+
+    self.__populate_symbol_indices__()
 
     self.terminal_associativity = { }
     self.production_associativity = [ ]
@@ -653,6 +694,14 @@ class Grammar:
     
     if associativity != None:
       self.__assign_associativity__(associativity)
+
+  def __populate_symbol_indices__(self):
+    for symb_label in self.symbols:
+      symbol = self.symbols[symb_label]
+      if symbol.is_terminal():
+        self.terminals[symb_label] = symbol
+      else:
+        self.nonterminals[symb_label] = symbol
 
   def __assign_associativity__(self,list_of_assoc):
    """
@@ -692,6 +741,22 @@ class Grammar:
          if self.is_terminal(symb):
            level = self.get_symbol_associativity(symb)
        self.production_associativity.append(level)
+
+  def visit(self,visitor):
+    visitor.begin_visit()
+
+    visitor.visit_terminals(self.terminals.values())
+    visitor.visit_nonterminals(self.nonterminals.values())
+
+    visitor.begin_production_visit(len(self.productions))
+
+    for symb in self.prods_per_symb:
+      prod = self.prods_per_symb[symb]
+      visitor.visit_production(symb,prod)
+
+    visitor.end_production_visit()
+
+    visitor.end_visit()
 
   def get_symbol_associativity(self,symb):
     if type(symb) != type(""):
@@ -749,6 +814,11 @@ class Grammar:
 
     symb = self.add_symbol(LH)
     symb.add_defining_production(prod_idx)
+
+    if symb in self.prods_per_symb:
+      self.prods_per_symb[symb].append(prod)
+    else:
+      self.prods_per_symb[symb] = [prod]
 
     for rh in RH:
       symb = self.add_symbol(rh)

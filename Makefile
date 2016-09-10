@@ -15,5 +15,7 @@ clean:
 	rm -f test.h
 	rm -f test.o
 	rm -f collins
+	rm -f sabine/*.pyc
+ 
 
 .PHONY: scanner grammar
