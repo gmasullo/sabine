@@ -388,6 +388,9 @@ class PDA:
   def get_conflicts(self):
     return self.conflicts
 
+  def get_n_states(self):
+    return len(self.states)
+
   def describe(self):
     print "This grammar has %d conflicts"%len(self.conflicts)
     for conflict in self.conflicts:
@@ -758,7 +761,10 @@ class Grammar:
 
     visitor.visit_terminals(self.terminals.values())
     visitor.visit_nonterminals(self.nonterminals.values())
-    visitor.visit_precedence(self.associativity)
+    if self.associativity != None:
+      visitor.visit_precedence(self.associativity)
+    else:
+      visitor.visit_precedence([])
 
     visitor.begin_production_visit(len(self.productions))
 

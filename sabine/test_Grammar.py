@@ -2,6 +2,7 @@ from Grammar import Grammar
 from Grammar import PDA
 from GrammarDescribingVisitor import GrammarDescribingVisitor 
 from GrammarBisonVisitor import GrammarBisonVisitor 
+import subprocess
 
 
 
@@ -49,14 +50,47 @@ grammar_3 = Grammar([
     ])
 
 
-
 def test_grammar_against_bison(test_name,
     grammar,
     inputs,
     accept_expected,
     number_of_conflicts=0):
-  generator =  GrammarBisonVisitor("prova.y")
+
+  print "Running bison test '%s'..."%test_name,
+
+  bsource = "/tmp/prova.y"
+  csource = "/tmp/prova.tab.c"
+  boutput = "/tmp/prova.output"
+
+  generator = GrammarBisonVisitor(bsource)
   grammar.visit(generator)
+
+  subprocess.check_output(["bison", "-v", bsource, "-o", csource],stderr=subprocess.STDOUT)
+
+  p1=subprocess.Popen(["grep", "^state", boutput, ], stdout=subprocess.PIPE)
+  p2=subprocess.Popen([ "wc", "-l"], stdin=p1.stdout, stdout=subprocess.PIPE)
+  p1.stdout.close()  # Allow p1 to receive a SIGPIPE if p2 exits.
+  n_bison_state = int(p2.communicate()[0])
+
+  try:
+    p1=subprocess.check_output("grep conflicts %s"%boutput,shell=True )
+  except subprocess.CalledProcessError as e:
+    p1 = ""
+
+  subprocess.call(["rm" , bsource])
+  subprocess.call(["rm" , csource])
+  
+  pda = PDA(grammar)
+
+  if pda.get_n_states() != n_bison_state:
+    ret =  [ False, "bison crated %d states, sabine created %d (have a look to '%s')"%(n_bison_state,pda.get_n_states(),boutput)]
+  else:
+    ret = [True, "success"]
+    subprocess.call(["rm" , boutput])
+
+  print ret
+  return ret
+
 
 
 def test_grammar(test_name,
@@ -86,7 +120,5 @@ def test_grammar(test_name,
 
 test_grammar("test 1",grammar_2, [ "NUM", "+", "X" ], True)
 test_grammar("test 2",grammar_2, [ "NUM", "+", "+", "X"], False)
-test_grammar_against_bison("test 2",grammar_2, [ "NUM", "+", "NUM" ], True)
+test_grammar_against_bison("test 2",grammar_3, [ "NUM", "+", "NUM" ], True)
 
-visitor = GrammarDescribingVisitor()
-grammar_2.visit(visitor)
