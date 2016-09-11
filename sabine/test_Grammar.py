@@ -83,7 +83,7 @@ def test_grammar_against_bison(test_name,
   pda = PDA(grammar)
 
   if pda.get_n_states() != n_bison_state:
-    ret =  [ False, "bison crated %d states, sabine created %d (have a look to '%s')"%(n_bison_state,pda.get_n_states(),boutput)]
+    ret =  [ False, "bison created %d states, sabine created %d (have a look to '%s')"%(n_bison_state,pda.get_n_states(),boutput)]
   else:
     ret = [True, "success"]
     subprocess.call(["rm" , boutput])
