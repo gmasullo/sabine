@@ -14,12 +14,10 @@ class DFA(NFA):
   def __init__(self,nfa,trace_execution=False):
     NFA.__init__(self,"dfa")
 
-
     state = DFA.State()
     self.add_state(state)
     state_indices = nfa.get_epsilon_closure(0)
     descr_string = __create_string_from_states__(state_indices)
-
 
     visited_states = { descr_string: 0 }
     states_to_visit = [ [ state, state_indices ] ]
@@ -34,7 +32,6 @@ class DFA(NFA):
 
       if trace_execution:
         print "Visiting state %s"%(current_state_indices)
-
 
       accpt = nfa.are_accepting(current_state_indices)
       assert(type(accpt) == type([]) and len(accpt) == 3 and type(accpt[0]) == type(True))
