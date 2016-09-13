@@ -12,7 +12,6 @@ grammar_1 = Grammar([
     [ "expr", [ "NUM" ] ],
     ])
 
-
 grammar_2 = Grammar([
     [ "expr", [ "expr", "+", "addpart" ] ],
     [ "expr", [ "expr", "-", "addpart" ] ],
@@ -33,7 +32,6 @@ grammar_2 = Grammar([
       [ Grammar.ASSOC_LEFT, [ "+", "-" ] ]
     ]
 )
-
 
 grammar_3 = Grammar([
     [ "input",  [ "line" ] ],
@@ -77,7 +75,6 @@ def test_grammar_against_bison(test_name,
   except subprocess.CalledProcessError as e:
     p1 = ""
 
-  subprocess.call(["rm" , bsource])
   subprocess.call(["rm" , csource])
   
   pda = PDA(grammar)
@@ -89,9 +86,12 @@ def test_grammar_against_bison(test_name,
     subprocess.call(["rm" , boutput])
 
   print ret
+  if ret[0] != True:
+    pda.describe()
+  else:
+    subprocess.call(["rm" , bsource])
+    subprocess.call(["rm" , boutput])
   return ret
-
-
 
 def test_grammar(test_name,
     grammar,

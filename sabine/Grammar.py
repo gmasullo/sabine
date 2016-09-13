@@ -333,6 +333,7 @@ class PDA:
     elif len(actions) > 1:
       assert("Internal incosistency" and False)
     return actions
+
       
   def __init__(self,grammar,max_number_of_states=50,trace_creation=False):
     self.states = [ ]
@@ -397,7 +398,6 @@ class PDA:
       print "  %s"%conflict
     for state in self.states:
       state.describe()
-
 
   def __print_input_stack__(self,stack,max_symbols=5):
     print "[ ",
@@ -524,7 +524,7 @@ class Grammar:
        pass
     def visit_precedence(self,prec_list):
       pass
-    def begin_production_visit(self,n_of_productions):
+    def begin_production_visit(self,n_of_productions,start_symbol):
        pass
     def visit_production(self,symb,prods):
        pass
@@ -676,12 +676,13 @@ class Grammar:
         ret = ret + " )"
       return ret
 
-  def __init__(self,productions,associativity=None):
+  def __init__(self,productions,associativity=None,start_symbol=None):
     if type(productions) != type([]):
       raise TypeError("Passed productions is not an array")
 
     self.symbols = { }
     self.productions = [  ]
+    self.start_symbol = start_symbol
 
     # the following structures are only for
     # "browsing purposes".
@@ -695,7 +696,6 @@ class Grammar:
     for prod in productions:
       self.add_production(prod)
 
-
     self.__populate_symbol_indices__()
 
     self.terminal_associativity = { }
@@ -704,6 +704,12 @@ class Grammar:
     
     if associativity != None:
       self.__assign_associativity__(associativity)
+
+    if self.start_symbol != None and \
+       not self.is_terminal(self.start_symbol):
+        prod = self.Production(0,"$accept",[ self.start_symbol, "$end" ])
+        self.productions[0] = prod
+    self.start_symbol = self.productions[0].RH[0]
 
   def __populate_symbol_indices__(self):
     for symb_label in self.symbols:
@@ -766,7 +772,7 @@ class Grammar:
     else:
       visitor.visit_precedence([])
 
-    visitor.begin_production_visit(len(self.productions))
+    visitor.begin_production_visit(len(self.productions),self.start_symbol)
 
     for symb in self.prods_per_symb:
       prod = self.prods_per_symb[symb]

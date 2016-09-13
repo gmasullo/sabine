@@ -24,7 +24,8 @@ class GrammarBisonVisitor(Grammar.Visitor):
        else:
          self.file.write("%%token %s\n"%t.name)
 
-  def begin_production_visit(self,n_of_productions):
+  def begin_production_visit(self,n_of_productions,start_symbol):
+    self.file.write("%%start %s\n"%start_symbol)
     self.file.write("%%\n")
 
   def visit_precedence(self,prec_list):
