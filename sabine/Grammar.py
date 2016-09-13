@@ -124,9 +124,9 @@ class PDA:
         self.rule_data = rule_data
         self.generating_item = generating_item
       def __str__(self):
-        return "if %s then reduce using rule %d"%(self.symb,self.rule)
+        return "if '%s' then reduce using rule %d"%(self.symb,self.rule)
       def __repr__(self):
-        return "if %s then reduce using rule %d"%(self.symb,self.rule)
+        return "if '%s' then reduce using rule %d"%(self.symb,self.rule)
       def get_action_name(self):
         return "reduce"
 
@@ -153,9 +153,12 @@ class PDA:
       # actions contains shifts, gotos and reduces. indexed by symbol
       self.actions = { }
       grammar.calculate_first_and_follow_sets()
+      print "        creating state idx: %d Item: "%idx,items
+      visited = {}
       for item in items:
-        cl = grammar.item_closure(item)
+        cl = grammar.item_closure(item,visited)
         self.closure.extend(cl)
+      print "             with closure--> closure ",self.closure
 
     def get_next_symbols(self):
       ret = { }
@@ -240,7 +243,7 @@ class PDA:
         for symb in follow_set:
           reduce = state.add_reduce(symb,item.idx,len(item.prod.RH),item.prod.LH,item,item.prod.data)
           if verbose:
-            print "   %s"%reduce
+            print "      %s"%reduce
       return
 
     if symbol == "$end" and len(items) == 1 and items[0].prod.LH == "$accept":
@@ -258,7 +261,7 @@ class PDA:
     else:
       tr = state.add_goto(symbol,new_state.idx,items)
     if verbose:
-      print "  %s"%tr
+      print "      %s"%tr
 
 
   ###################################################################
@@ -331,7 +334,9 @@ class PDA:
           state.idx,
           actions[0],actions[1])
     elif len(actions) > 1:
-      assert("Internal incosistency" and False)
+      print "Internal incosistency while handling conflicts on state %d"%state.idx 
+      print "Actions: ",actions
+      assert(False)
     return actions
 
       
@@ -606,7 +611,10 @@ class Grammar:
     def __str__(self):
       ret = "[%02d] " % self.idx +  self.LH + " :="
       for s in self.RH:
-        ret = ret + " " + s
+        if len(s) > 1:
+          ret = ret + " " + s
+        else:
+          ret = ret + " '" + s + "'"
       return ret
 
   class Symbol:
@@ -890,9 +898,9 @@ class Grammar:
           need_to_iterate = need_to_iterate or \
             self.symbols[symb].add_symbols_to_follow_set(self.symbols[nsymb].first_set)
 
-  def item_closure(self,item):
+  def item_closure(self,item,visited):
     closure = [ item ]
-    visited = { }
+#visited = { }
 
     idx = 0
     while idx < len(closure):
