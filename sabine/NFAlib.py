@@ -9,13 +9,6 @@ from nfa import NFA
 
 
 
-"""
-
-{HP}{H}+{IS}?       { return I_CONSTANT; }
-"0"{O}*{IS}?        { return I_CONSTANT; }
-{CP}?"'"([^'\\\n]|{ES})+"'"   { return I_CONSTANT; }
-"""
-
 def int_const(accepting_action=None):
   """
     Return a NFA macthing a base 10 integer constant (as recognized by c)
@@ -30,6 +23,9 @@ def int_const(accepting_action=None):
   IS = NFA.alternative([IS_1,IS_2])
   return NFA.sequence([NZ, NFA.star(D), NFA.optional(IS)],accepting_action)
 
+
+def space(accept_data=None):
+  return NFA.chars_set([" ","\t","\n","\v","\f","\r"],accept_data)
 
 def c_identifier(accepting_action=None):
   """ 

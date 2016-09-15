@@ -1,7 +1,10 @@
 
 
+
+
 grammar:
-	python sabine/test_Grammar.py
+	@python sabine/HacketGenerator.py
+
 
 scanner:
 	python sabine/scan-compiler-collins.py
@@ -9,6 +12,7 @@ scanner:
 
 tests:
 	python sabine/test_nfa.py
+	python sabine/test_Grammar.py
 
 clean:
 	rm -f test.c

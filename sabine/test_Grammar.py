@@ -6,13 +6,13 @@ import subprocess
 
 
 
-grammar_1 = Grammar([
+grammar_1 = Grammar("grammar_1",[
     [ "expr", [ "expr", "+", "expr" ] ],
     [ "expr", [ "expr", "-", "expr" ] ],
     [ "expr", [ "NUM" ] ],
     ])
 
-grammar_2 = Grammar([
+grammar_2 = Grammar("grammar_2",[
     [ "expr", [ "expr", "+", "addpart" ] ],
     [ "expr", [ "expr", "-", "addpart" ] ],
     [ "expr", [ "addpart" ] ],
@@ -33,7 +33,7 @@ grammar_2 = Grammar([
     ]
 )
 
-grammar_3 = Grammar([
+grammar_3 = Grammar("grammar_3",[
     [ "input",  [ "line" ] ],
     [ "input",  [ "input", "line" ] ],
     [ "line",   [ "exp" ] ],

@@ -143,7 +143,7 @@ class PDA:
     def __repr__(self):
       return "S:%d"%self.idx
 
-    def __init__(self,idx,items,grammar):
+    def __init__(self,idx,items,grammar,trace_creation=False):
       self.idx = idx
       self.core = deepcopy(items)
       self.closure = [ ]
@@ -153,12 +153,14 @@ class PDA:
       # actions contains shifts, gotos and reduces. indexed by symbol
       self.actions = { }
       grammar.calculate_first_and_follow_sets()
-      print "        creating state idx: %d Item: "%idx,items
+      if trace_creation:
+        print "        creating state idx: %d Item: "%idx,items
       visited = {}
       for item in items:
         cl = grammar.item_closure(item,visited)
         self.closure.extend(cl)
-      print "             with closure--> closure ",self.closure
+      if trace_creation:
+        print "             with closure--> closure ",self.closure
 
     def get_next_symbols(self):
       ret = { }
@@ -255,7 +257,7 @@ class PDA:
     for item in items:
       new_item = item.advance()
       new_items.append(new_item)
-    new_state = self.new_state(new_items,visited_cores,grammar)
+    new_state = self.new_state(new_items,visited_cores,grammar,verbose)
     if is_terminal:
       tr = state.add_shift(symbol,new_state.idx,items)
     else:
@@ -357,7 +359,7 @@ class PDA:
     item = grammar.Item(starting_prod,0)
 
     visited = {}
-    state = self.new_state([item],visited,grammar)
+    state = self.new_state([item],visited,grammar,trace_creation)
     idx = 0
 
     while idx < len(self.states):
@@ -497,12 +499,12 @@ class PDA:
     visitor.end_visit()
 
 
-  def new_state(self,core,visited_cores,grammar):
+  def new_state(self,core,visited_cores,grammar,trace_creation=False):
     core_hash = self.__hash_items__(core)
     if core_hash in visited_cores:
       return visited_cores[core_hash]
     idx = len(self.states)
-    state = self.State(idx,core,grammar)
+    state = self.State(idx,core,grammar,trace_creation)
     visited_cores[core_hash] = state
     self.states.append(state)
     return state
@@ -684,10 +686,11 @@ class Grammar:
         ret = ret + " )"
       return ret
 
-  def __init__(self,productions,associativity=None,start_symbol=None):
+  def __init__(self,name,productions,associativity=None,start_symbol=None):
     if type(productions) != type([]):
       raise TypeError("Passed productions is not an array")
 
+    self.name = name
     self.symbols = { }
     self.productions = [  ]
     self.start_symbol = start_symbol
