@@ -2,6 +2,7 @@ from Grammar import Grammar
 from Grammar import PDA
 from nfa import NFA
 import nfa
+import sys
 from dfa import DFA
 from copy import copy
 from copy import deepcopy
@@ -83,6 +84,7 @@ class HacketGenerator:
     def __init__(self):
       self.line = 1
       self.col = 1
+
     def __str__(self):
       return "line:%d, col:%d"%(self.line,self.col)
 
@@ -92,6 +94,12 @@ class HacketGenerator:
         self.col = 1
       else:
         self.col = self.col + 1
+
+    def copy(self):
+      cp = HacketGenerator.ParsingLocation()
+      cp.line = self.line
+      cp.col = self.col
+      return cp
 
   class HacketParser:
     def __init__(self,pda,dfa):
@@ -110,17 +118,18 @@ class HacketGenerator:
     def __next_token__(self,stream,loc):
       state_idx = 0
       buf = ""
+      start_loc = loc.copy()
       while True:
         assert(state_idx < len(self.token_state_transitions))
         state = self.token_state_transitions[state_idx]
         ch = stream.getc()
-        loc.countChar(ch)
         if ch == None:
-          return False, "$error", buf
+          return True, "$end", buf, start_loc
         ch_idx = ord(ch) 
         if ch_idx in state:
           state_idx = state[ch_idx]
           buf = buf + ch
+          loc.countChar(ch)
         else:
           stream.ungetc(ch)
           acc_couple = self.token_accepting_states[state_idx]
@@ -130,19 +139,22 @@ class HacketGenerator:
             if data.type == HacketGenerator.Ignore:
               state_idx = 0
               buf = ""
+              start_loc = loc.copy()
             else:
               # implement a function call for semathic data
-              return True, data.label,buf
+              return True, data.label,buf, start_loc
           else:
-            print "SOOKA"
-            sys.exti(1)
+            print "Unexpected char at %s: "%loc,ord(ch)
+            sys.exit(1)
 
     def __parse__(self,stream):
       loc = HacketGenerator.ParsingLocation()
       cnt = 0
       while True:
-        acc, label, str = self.__next_token__(stream,loc)
-        print "@at %s -->"%loc,acc,str
+        acc, label, str, token_loc = self.__next_token__(stream,loc)
+        if label == "$end":
+          break
+        print "@at %s -->"%token_loc,acc,label
         cnt = cnt + 1
         if cnt > 10000:
           break
@@ -238,6 +250,7 @@ def generate_hacket_parser():
           ["|",         NFA.i("|"),               None ],
           [";",         NFA.i(";"),               None ],
           [":",         NFA.i(":"),               None ],
+          ["'",         NFA.i("'"),               None ],
           ["tk_token",  NFA.s("%token"),          None ],
           ["blanks",    NFA.plus(NFAlib.space()), HacketGenerator.Ignore ]
         ],
