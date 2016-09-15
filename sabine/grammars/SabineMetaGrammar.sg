@@ -1,0 +1,22 @@
+
+
+input :  element
+      |  element  input 
+      ;
+
+element : token_def 
+        | production_def
+        ;
+
+token_def : tk_token ident 
+          ;
+
+production_def : ident ':' prod other_productions ';' 
+               | ident ':' prod ';'
+               ;
+other_productions : '|' prod 
+                  | '|' prod other_productions
+                  ;
+prod : ident 
+     | ident prod
+     ;
