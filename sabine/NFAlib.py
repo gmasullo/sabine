@@ -27,6 +27,16 @@ def int_const(accepting_action=None):
 def space(accept_data=None):
   return NFA.chars_set([" ","\t","\n","\v","\f","\r"],accept_data)
 
+def escape_seq(accept_data=None):
+  return NFA.sequence(
+      [NFA.i('\\'), NFA.alternative(["\\","t","n","v","f","r"])],accept_data)
+
+def char_const(accept_data=None):
+  return NFA.sequence(
+      [NFA.i("'"),
+      NFA.alternative([escape_seq(),NFA._print()]),
+      NFA.i("'")],accept_data)
+
 def c_identifier(accepting_action=None):
   """ 
       Return a NFA matching a c identifier.

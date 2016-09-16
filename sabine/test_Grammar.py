@@ -5,6 +5,9 @@ from GrammarBisonVisitor import GrammarBisonVisitor
 import subprocess
 
 
+grammar_0 = Grammar("very_simple",[
+    [ "input", [ "line" ] ],
+    ])
 
 grammar_1 = Grammar("grammar_1",[
     [ "expr", [ "expr", "+", "expr" ] ],
@@ -47,6 +50,20 @@ grammar_3 = Grammar("grammar_3",[
     [ "exp",    [ "(", "exp" , ")"] ]
     ])
 
+grammar_4 = Grammar("sabine",[
+          [ "input",                [ "element" ] ],
+          [ "input",                [ "element" , "input" ] ],
+          [ "element",              [ "token_def" ] ],
+          [ "element",              [ "production_def" ] ],
+          [ "token_def",            [ "tk_token", "ident" ] ],
+          [ "production_def",       [ "ident", ":", "prod", "other_productions", ";" ] ],
+          [ "production_def",       [ "ident", ":", "prod", ";" ]],
+          [ "other_productions" ,   [ "|", "prod" ]],
+          [ "other_productions" ,   [ "|", "prod", "other_productions"]],
+          [ "prod" ,                [ "ident" ]],
+          [ "prod" ,                [ "ident", "prod" ]]
+         ])
+
 
 def test_grammar_against_bison(test_name,
     grammar,
@@ -79,15 +96,17 @@ def test_grammar_against_bison(test_name,
   
   pda = PDA(grammar)
 
-  if pda.get_n_states() != n_bison_state:
+  # sabine is always creating a PDA one less
+  # state on accept.
+  if pda.get_n_states()+1 != n_bison_state:
     ret =  [ False, "bison created %d states, sabine created %d (have a look to '%s')"%(n_bison_state,pda.get_n_states(),boutput)]
   else:
     ret = [True, "success"]
-    subprocess.call(["rm" , boutput])
 
   print ret
   if ret[0] != True:
     pda.describe()
+    pass
   else:
     subprocess.call(["rm" , bsource])
     subprocess.call(["rm" , boutput])
@@ -118,7 +137,10 @@ def test_grammar(test_name,
   print ret
   return ret
 
-test_grammar("test 1",grammar_2, [ "NUM", "+", "X" ], True)
-test_grammar("test 2",grammar_2, [ "NUM", "+", "+", "X"], False)
+test_grammar_against_bison("test 1",grammar_2, [ "NUM", "+", "X" ], True)
+test_grammar_against_bison("test 2",grammar_2, [ "NUM", "+", "+", "X"], False)
 test_grammar_against_bison("test 2",grammar_3, [ "NUM", "+", "NUM" ], True)
+test_grammar_against_bison("test 4",grammar_4, [ "NUM", "+", "NUM" ], True)
+test_grammar_against_bison("test 5",grammar_4, [ "NUM", "+", "NUM" ], True)
+test_grammar_against_bison("test 6",grammar_0, [ "line" ], True)
 

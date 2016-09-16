@@ -449,8 +449,6 @@ class PDA:
       else:
         symbol_on_stack = input_stack[-1]
         if symbol_on_stack in state.actions and symbol_on_stack in self.nonterminals:
-          # TODO: should verify that symbol on top of stack
-          #       is nonterminal!
           action = state.actions[symbol_on_stack][0]
         else:
           return [False,"Unexpected '%s' after %d symbols"%(lookahead, input_index)]

@@ -26,7 +26,6 @@ class HacketGenerator:
       [ <PRODUCTION>, <FUNCTION_TO_REDUCE> ]
       
   """
-
   class Ignore:
     def __init__(self):
       pass
@@ -102,6 +101,12 @@ class HacketGenerator:
       return cp
 
   class HacketParser:
+    __SHIFT__   = 0
+    __REDUCE__  = 1
+    __ACCEPT__  = 2
+    __GOTO__    = 3
+    __LOOKAHEAD__ = 4
+    __STACK__ = 5
     def __init__(self,pda,dfa):
       self.token_state_transitions = [ ]
       self.token_accepting_states = [ ]
@@ -113,7 +118,43 @@ class HacketGenerator:
         dfa_state = dfa.states[i]
         self.token_state_transitions.append(state)
         self.token_accepting_states.append([dfa_state.is_accepting,dfa_state.data])
+ 
+      print dir(pda)
+      self.syntax_states = [ ]
+      for pda_state in pda.states:
+        state = { }
+        for symb in pda_state.actions:
+          assert(len(pda_state.actions[symb]) == 1)
+          pda_action = pda_state.actions[symb][0]
+          pda_action_name = pda_action.get_action_name()
+          is_terminal = symb in pda.terminals
+          if symb in pda.terminals:
+            kind = self.__LOOKAHEAD__ 
+          else:
+            kind = self.__STACK__
+          if pda_action_name == "shift":
+            action = [ kind, self.__SHIFT__, pda_action.dest ]
+          elif pda_action_name == "reduce":
+            action = [ kind, self.__REDUCE__, pda_action.reduced_symb, pda_action.rule_size, None ]
+          elif pda_action_name == "goto":
+            action = [ kind, self.__GOTO__, pda_action.dest ]
+          elif pda_action_name == "accept":
+            action = [ kind, self.__ACCEPT__ ]
+          else:
+            raise AssertionError("Invalid action name: '%s'"%pda_action_name)
+          state[symb] = action
+        self.syntax_states.append(state)
 
+    def __print_input_stack__(self,stack,max_symbols=5):
+      print "[ ",
+      start = len(stack)-1
+      stop = len(stack) - max_symbols
+      if stop < -1:
+        stop = -1
+      for i in range(len(stack)-1, stop, -1):
+       print "%s "%stack[i],
+
+      print "]"
 
     def __next_token__(self,stream,loc):
       state_idx = 0
@@ -147,16 +188,63 @@ class HacketGenerator:
             print "Unexpected char at %s: "%loc,ord(ch)
             sys.exit(1)
 
-    def __parse__(self,stream):
+    def __parse__(self,stream,max_iterations=1000,trace_run=True):
       loc = HacketGenerator.ParsingLocation()
-      cnt = 0
+      state_stack = [ 0 ]
+      input_stack = [  ]
+      n_iterations = 0
+      acc, lookahead, str, token_loc = self.__next_token__(stream,loc)
       while True:
-        acc, label, str, token_loc = self.__next_token__(stream,loc)
-        if label == "$end":
-          break
-        print "@at %s -->"%token_loc,acc,label
-        cnt = cnt + 1
-        if cnt > 10000:
+        current_state_idx = state_stack[-1]
+        if input_stack:
+          symbol_on_stack = input_stack[-1]
+        else:
+          symbol_on_stack = None
+        assert(current_state_idx < len(self.syntax_states))
+        current_state = self.syntax_states[current_state_idx]
+        if trace_run:
+          print "[it:%04d] state %d - Lookhaed: '%s'"%(n_iterations,current_state_idx, lookahead)
+        if lookahead in current_state and current_state[lookahead][0] == self.__LOOKAHEAD__:
+          action = current_state[lookahead]
+        elif symbol_on_stack in current_state:
+          action = current_state[symbol_on_stack]
+        else:
+          print "ERROR at %s --> %s <%s>"%(token_loc,str,lookahead)
+          sys.exit(1)
+
+        if trace_run:
+          print "  state stack : ",state_stack
+          print "  symbol stack: ",
+          self.__print_input_stack__(input_stack)
+
+
+        if action[1] == self.__SHIFT__:
+          input_stack.append(lookahead)
+          state_stack.append(action[2])
+          acc, lookahead, str, token_loc = self.__next_token__(stream,loc)
+          if trace_run:
+            print "  shift and go to %d"%state_stack[-1]
+        elif action[1] == self.__GOTO__:
+          state_stack.append(action[2])
+          if trace_run:
+            print "  go to %d"%state_stack[-1]
+        elif action[1] == self.__REDUCE__:
+          n_symb_to_pull = action[3]
+          symb_to_push = action[2]
+          if trace_run:
+            print "  reduing to '%s' and pulling %d"%(symb_to_push,n_symb_to_pull)
+          assert(len(input_stack) >= n_symb_to_pull)
+          del input_stack[-n_symb_to_pull:]
+          del state_stack[-n_symb_to_pull:]
+          input_stack.append(symb_to_push)
+        elif action[1] == self.__ACCEPT__:
+          print "ACCEPTED!!!"
+          sys.exit(1)
+        else:
+          raise AssertionError("Internal incosinstency")
+
+        n_iterations = n_iterations + 1
+        if n_iterations > max_iterations:
           break
         
 
@@ -188,6 +276,7 @@ class HacketGenerator:
     self.nfa = tokenizer
 
   def generate(self):
+    self.pda.describe()
     return self.HacketParser(self.pda,self.nfa)
 
   def __pda__(self,name,productions):
@@ -246,13 +335,14 @@ def generate_hacket_parser():
   generator = HacketGenerator(
       "test",
       tokens = [
-          ["ident",     NFAlib.c_identifier(),    "string"],
-          ["|",         NFA.i("|"),               None ],
-          [";",         NFA.i(";"),               None ],
-          [":",         NFA.i(":"),               None ],
-          ["'",         NFA.i("'"),               None ],
-          ["tk_token",  NFA.s("%token"),          None ],
-          ["blanks",    NFA.plus(NFAlib.space()), HacketGenerator.Ignore ]
+          ["ident",       NFAlib.c_identifier(),    "string"],
+          ["|",           NFA.i("|"),               None ],
+          [";",           NFA.i(";"),               None ],
+          [":",           NFA.i(":"),               None ],
+          ["'",           NFA.i("'"),               None ],
+          ["tk_token",    NFA.s("%token"),          None ],
+          ["blanks",      NFA.plus(NFAlib.space()), HacketGenerator.Ignore ],
+          ["char_const",  NFAlib.char_const(),      "string" ]
         ],
       grammar = [
           [ "input",                [ "element" ] ],
@@ -262,10 +352,12 @@ def generate_hacket_parser():
           [ "token_def",            [ "tk_token", "ident" ] ],
           [ "production_def",       [ "ident", ":", "prod", "other_productions", ";" ] ],
           [ "production_def",       [ "ident", ":", "prod", ";" ]],
-          [ "other_productions" ,   [ "|", "prod" ]],
-          [ "other_productions" ,   [ "|", "prod", "other_productions"]],
-          [ "prod" ,                [ "ident" ]],
-          [ "prod" ,                [ "ident", "prod" ]]
+          [ "other_productions",   [ "|", "prod" ]],
+          [ "other_productions",   [ "|", "prod", "other_productions"]],
+          [ "prod",                [ "prod_el", "prod" ]],
+          [ "prod",                [ "prod_el" ]],
+          [ "prod_el",             [ "ident" ]],
+          [ "prod_el",             [ "char_const" ]]
          ]
     )
 
