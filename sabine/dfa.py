@@ -24,7 +24,6 @@ class DFA(NFA):
 
     while states_to_visit:
 
-      
       el = states_to_visit.pop()
       current_state = el[0]
       current_state_indices = el[1]

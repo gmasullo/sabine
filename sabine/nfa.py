@@ -591,7 +591,6 @@ class NFA:
 
   @classmethod
   def alternative(cls,list_of_choices,accept_action=None):
-    print "--->",list_of_choices
     nfa = NFA("alternative")
     state_0 = NFA.State()
     nfa.add_state(state_0)

@@ -1,0 +1,67 @@
+
+
+def __float_const__(str):
+  return float(str)
+
+def __int_const__(str):
+  return int(str)
+
+def __string__(str):
+  return (str)
+
+def __string_literal__(str):
+  raise AssertionError("Not implemented yet")
+
+def __char_const__(str):
+  # TODO: decode escape chars and hex
+  return str[1]
+
+class SemanticValuesManager:
+  """
+    SemanticValuesManager
+
+    This is an helper class that offers functions to convert
+    string data (coming for example from a tokenizer) to 
+    types.
+
+    After being instantiated, you can register your semantic type
+    as 
+
+        register_semantic_type( <semantic_type_name>, <converter_function> )
+
+
+    converter_function is a function taking a string and returning the
+    related value.
+
+    After, you can access those informations with:
+      
+        get_converter_function( <semantic_type_name> )
+
+    This function will return None if the semantic type name is not
+    known.
+
+    The class comes with the following predefined semantic values, all of them
+    have the semantic as in c programming language:
+
+        - "float_const"
+        - "int_const"
+        - "string_literal"
+        - "char_const"
+     
+  """
+  def __init__(self):
+    self.database = { 
+      "float_const"      : __float_const__,
+      "int_const"        : __int_const__,
+      "string_literal"   : __string_literal__,
+      "char_const"       : __char_const__,
+      "string"           : __string__
+    }
+
+  def register_semantic_type(type_name,func):
+    self.database[type_name] = func
+
+  def get_converter_function(self,type_name):
+    if self.database.has_key(type_name):
+      return  self.database[type_name]
+    return None

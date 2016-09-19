@@ -826,12 +826,17 @@ class Grammar:
     return self.symbols[name].is_terminal()
   
   def add_production(self,prod):
-    if type(prod) != type([]) or len(prod) != 2 or\
+    if type(prod) != type([]) or (len(prod) != 2 and len(prod) != 3) or\
        type(prod[1]) != type([]) or type(prod[0]) != type(""):
       raise TypeError("Production is not wellformed: %s"%prod)
 
     LH = prod[0]
     RH = prod[1]
+    if len(prod) == 3:
+      rule_data = prod[2]
+    else:
+      rule_data = None
+
 
     if len(self.productions) == 0:
       prod = self.Production(0,"$accept",[ LH, "$end" ])
@@ -842,7 +847,7 @@ class Grammar:
       self.productions.append(prod)
 
     prod_idx = len(self.productions)
-    prod = self.Production(prod_idx,LH,RH)
+    prod = self.Production(prod_idx,LH,RH,rule_data)
     self.productions.append(prod)
 
     symb = self.add_symbol(LH)
