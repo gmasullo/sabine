@@ -164,7 +164,7 @@ class HacketGenerator:
         print "]"
 
 
-    def __next_token__(self,stream,loc):
+    def __next_token(self,stream,loc):
       state_idx = 0
       buf = ""
       start_loc = loc.copy()
@@ -174,13 +174,17 @@ class HacketGenerator:
         ch = stream.getc()
         if ch == None:
           return True, "$end", buf, start_loc, None
-        ch_idx = ord(ch) 
+        if ch != None:
+          ch_idx = ord(ch) 
+        else:
+          ch_idx = -1
         if ch_idx in state:
           state_idx = state[ch_idx]
           buf = buf + ch
           loc.countChar(ch)
         else:
-          stream.ungetc(ch)
+          if ch != "$end":
+            stream.ungetc(ch)
           acc_couple = self.token_accepting_states[state_idx]
           accepting = acc_couple[0]
           data = acc_couple[1]
@@ -199,13 +203,14 @@ class HacketGenerator:
             print "Unexpected char at %s: "%loc,ord(ch)
             sys.exit(1)
 
-    def __parse(self,stream,max_iterations=1000,trace_run=True):
+    def __parse(self,stream,max_iterations=1000,trace_run=False):
       loc = HacketGenerator.ParsingLocation()
       state_stack = [ 0 ]
       input_stack = [  ]
       sem_stack = []
       n_iterations = 0
-      acc, lookahead, str, token_loc, sem_value = self.__next_token__(stream,loc)
+      acc, lookahead, str, token_loc, sem_value = self.__next_token(stream,loc)
+      print "--->",sem_value
       while True:
         current_state_idx = state_stack[-1]
         if input_stack:
@@ -233,8 +238,10 @@ class HacketGenerator:
         if action[1] == self.__SHIFT__:
           input_stack.append(lookahead)
           sem_stack.append(sem_value)
+          print "AFTER SHIFT: ",sem_stack,sem_value
           state_stack.append(action[2])
-          acc, lookahead, str, token_loc,sem_value = self.__next_token__(stream,loc)
+          acc, lookahead, str, token_loc,sem_value = self.__next_token(stream,loc)
+          print "--->",sem_value
           if trace_run:
             print "  shift and go to %d"%state_stack[-1]
         elif action[1] == self.__GOTO__:
@@ -246,23 +253,24 @@ class HacketGenerator:
           symb_to_push = action[2]
           reduce_data = action[4]
 
+          print "BEFORE",sem_stack
+
           if trace_run:
             print "  reducing to '%s' and pulling %d"%(symb_to_push,n_symb_to_pull)
 
           assert(len(input_stack) >= n_symb_to_pull)
 
-          print "BEFORE:",sem_stack
           if reduce_data:
-            sem_value = reduce_data(symb_to_push,sem_stack[-n_symb_to_pull:])
+            sem = reduce_data(symb_to_push,sem_stack[-n_symb_to_pull:])
           else:
-            sem_value = None
+            sem = None
 
           del state_stack[-n_symb_to_pull:]
           del input_stack[-n_symb_to_pull:]
           del sem_stack[-n_symb_to_pull:]
           input_stack.append(symb_to_push)
-          sem_stack.append(sem_value)
-          print "AFTER:",sem_stack
+          sem_stack.append(sem)
+          print "AFTER",sem_stack
         elif action[1] == self.__ACCEPT__:
           print "ACCEPTED!!!"
           sys.exit(1)
@@ -309,14 +317,11 @@ class HacketGenerator:
     self.type_manager = type_manager
     self.reducer = reducer
 
-    self.pda.describe()
-
   def generate(self):
     return self.HacketParser(self.pda,self.nfa,self.type_manager,self.reducer)
 
   def __pda__(self,name,productions):
     grammar = Grammar(name,productions)
-    grammar.describe()
     pda = PDA(grammar,trace_creation=False)
     return pda
 
@@ -374,72 +379,40 @@ def generate_hacket_parser():
     def __init__(self):
       pass
 
-    def reduce_prod_def(self,symbol,values):
-      assert(len(values) == 4 or len(value) == 5)
-      print "Reducing symbol: '%s' <- "%symbol,
-      for v in values:
-        print " '%s'"%(v),
-      print ""
-
-    def reduce_print(self,symbol,values):
-      print "PRINT<<%s>>"%values[1]
-      return "printed_%s"%values[1]
-
-    def reduce_prod_el(self,symbol,values):
+    def reduce_el_sequence_1(self,symbol,values):
       assert(len(values) == 1)
-      print "OO Reducing prod element: '%s'\n"%values[0]
+      print "1---->",values
+      return [values[0]]
+
+    def reduce_el_sequence_2(self,symbol,values):
+      assert(len(values) == 2)
+      print "2---->",values
+      values[0].append(values[1])
+      return values[0]
 
     def reduce(self,symbol,values):
       pass
     
-#  generator = HacketGenerator(
-#      "test",
-#      tokens = [
-#          ["ident",       NFAlib.c_identifier(),    "string"],
-#          ["|",           NFA.i("|"),               None ],
-#          [";",           NFA.i(";"),               None ],
-#          [":",           NFA.i(":"),               None ],
-#          ["'",           NFA.i("'"),               None ],
-#          ["tk_token",    NFA.s("%token"),          None ],
-#          ["blanks",      NFA.plus(NFAlib.space()), HacketGenerator.Ignore ],
-#          ["char_const",  NFAlib.char_const(),      "char_const" ]
-#        ],
-#      grammar = [
-#          [ "input",                [ "element" ], "reduce"],
-#          [ "input",                [ "element" , "input" ], "reduce" ],
-#          [ "element",              [ "token_def" ] ],
-#          [ "element",              [ "production_def" ] , "reduce"],
-#          [ "token_def",            [ "tk_token", "ident" ], "reduce" ],
-#          [ "production_def",       [ "ident", ":", "prod", "other_productions", ";" ], "reduce_prod_def" ],
-#          [ "production_def",       [ "ident", ":", "prod", ";" ], "reduce_prod_def"],
-#          [ "other_productions",    [ "|", "prod" ], "reduce"],
-#          [ "other_productions",    [ "|", "prod", "other_productions"], "reduce"],
-#
-#          [ "prod",                 [ "prod_el", "prod" ], "reduce"],
-#          [ "prod",                 [ "prod_el" ], "reduce"],
-#
-#          [ "prod_el",              [ "ident" ], "reduce_prod_el"],
-#          [ "prod_el",              [ "char_const" ], "reduce_prod_el"]
-#         ],
-#       type_manager = SemanticValuesManager(),
-#       reducer = Reducer()
-#    )
-
   generator = HacketGenerator(
       "test",
-      tokens = [ 
-        [ "tk_print", NFA.s("print"), "string" ],
-        [ "VAR",      NFAlib.c_identifier(), "string" ],
-        [ ";",        NFA.i(";"),  "string"],
-        [ "blanks",   NFA.plus(NFAlib.space()), HacketGenerator.Ignore ]
-      ],
+      tokens = [
+          ["ident",       NFAlib.c_identifier(),    "string"],
+          ["|",           NFA.i("|"),               None ],
+          [";",           NFA.i(";"),               None ],
+          [":",           NFA.i(":"),               None ],
+          ["'",           NFA.i("'"),               None ],
+          ["tk_token",    NFA.s("%token"),          None ],
+          ["blanks",      NFA.plus(NFAlib.space()), HacketGenerator.Ignore ],
+          ["char_const",  NFAlib.char_const(),      "char_const" ]
+        ],
       grammar = [
-        [ "statement", [ "tk_print", "VAR", ";" ], "reduce_print" ],
-        [ "statement", [ "statement", "tk_print", "VAR", ";" ], "reduce_print" ]
-      ],
-      type_manager = SemanticValuesManager(),
-      reducer = Reducer()
+          [ "el_sequence",[ "ident" ],               "reduce_el_sequence_1"],
+          [ "el_sequence",[ "el_sequence", "ident" ], "reduce_el_sequence_2"]
+         ],
+       type_manager = SemanticValuesManager(),
+       reducer = Reducer()
     )
+
   return generator.generate()
 
 
@@ -447,5 +420,5 @@ if __name__ == "__main__":
   parser = generate_hacket_parser()
 #parser.parseFile("sabine/grammars/SabineMetaGrammar.sg")
 #  parser.parseFile("sabine/grammars/InfixCalculator.sg")
-  parser.parseString("print var; print gianni; okkk")
+  parser.parseString("lallo fuffo  ");
 
