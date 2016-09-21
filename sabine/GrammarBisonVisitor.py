@@ -6,9 +6,11 @@ class GrammarBisonVisitor(Grammar.Visitor):
     of the visited grammar that is compatible with the language
     used by Bison.. 
   """
-  def __init__(self,filename):
+  def __init__(self,filename,precode=None,postcode=None):
     self.filename = filename
     self.file = None
+    self.precode = precode
+    self.postcode = postcode
 
   def set_file_name(self,filename):
     self.filename = filename
@@ -26,6 +28,10 @@ class GrammarBisonVisitor(Grammar.Visitor):
 
   def begin_production_visit(self,n_of_productions,start_symbol):
     self.file.write("%%start %s\n"%start_symbol)
+    if self.precode != None:
+      self.file.write("%{\n");
+      self.file.write(self.precode);
+      self.file.write("%}\n");
     self.file.write("%%\n")
 
   def visit_precedence(self,prec_list):
@@ -60,4 +66,7 @@ class GrammarBisonVisitor(Grammar.Visitor):
     self.file.write(" " * n +  ";\n")
 
   def end_visit(self):
-     self.file.close()
+    if self.postcode != None:  
+      self.file.write("%%")
+      self.file.write(self.postcode)
+    self.file.close()

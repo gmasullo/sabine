@@ -1,7 +1,8 @@
 from Grammar import Grammar
 from Grammar import PDA
 from GrammarDescribingVisitor import GrammarDescribingVisitor 
-import subprocess
+from GrammarBisonVisitor import GrammarBisonVisitor 
+import subprocess,sys
 
 
 grammar_0 = Grammar("very_simple",[
@@ -13,6 +14,18 @@ grammar_1 = Grammar("grammar_1",[
     [ "expr", [ "expr", "-", "expr" ] ],
     [ "expr", [ "NUM" ] ],
     ])
+
+grammar_5 = Grammar("grammar_5",
+    [
+          [ "production_def",       [ "ident", "prod_def_head", ";" ],                  "reduce_prod_def_1" ],
+          [ "production_def",       [ "ident", "prod_def_head", "prod_def_tail", ";" ], "reduce_prod_def_2" ],
+          [ "prod_def_head",        [ ':', "el_sequence" ],                             "reduce_prod_list"  ],
+          [ "prod_def_tail",        [ '|', "el_sequence" ],                             "reduce_prod_list"  ],
+          [ "prod_def_tail",        [ '|', "el_sequence", "prod_def_tail" ],            "reduce_prod_tail"  ],
+
+          [ "el_sequence",          [ "ident" ],                                        "reduce_el_sequence_1"],
+          [ "el_sequence",          [ "el_sequence", "ident" ],                         "reduce_el_sequence_2"]
+         ])
 
 grammar_2 = Grammar("grammar_2",[
     [ "expr", [ "expr", "+", "addpart" ] ],
@@ -68,15 +81,66 @@ def test_grammar_against_bison(test_name,
     grammar,
     inputs,
     accept_expected,
-    number_of_conflicts=0):
+    number_of_conflicts=0,
+    delete_outputs=True):
 
   print "Running bison test '%s'..."%test_name,
+
+  for inp in inputs:
+    if inp not in grammar.terminals:
+      ret =  [ False, "Input '%s' is not a terminal"%inp ]
+      print ret
+      return ret
+
 
   bsource = "/tmp/prova.y"
   csource = "/tmp/prova.tab.c"
   boutput = "/tmp/prova.output"
 
-  generator = GrammarBisonVisitor(bsource)
+  precode = """
+#define YYDEBUG 1
+  // this is the precode
+void yyerror (char const *s);
+int yylex();
+
+static int tokens[] = {
+"""
+  for i in inputs:
+    if len(i) == 1:
+      precode = precode + "'%s', " % i
+    else:
+      precode = precode + "%s, " % i
+
+  precode = precode + "\n};\n"
+  precode = precode + "static int tokens_count = sizeof(tokens)/sizeof(tokens[0]);\n"
+
+  postcode = """
+// this is the postcode
+void
+yyerror (char const *s)
+{
+//    fprintf (stderr, "%s\\n", s);
+}
+int yylex() {
+  static int cnt = 0;
+  if(cnt >= tokens_count)
+    return 0;
+  return tokens[cnt++];
+}
+int main()
+{
+  int ret;
+  yydebug = 1;
+  ret = yyparse();
+  if(ret == 0) 
+    fprintf(stderr,"Accepted\\n");
+  else
+    fprintf(stderr,"Rejected\\n");
+  return ret;
+}
+"""
+
+  generator = GrammarBisonVisitor(bsource,precode,postcode)
   grammar.visit(generator)
 
   subprocess.check_output(["bison", "-v", bsource, "-o", csource],stderr=subprocess.STDOUT)
@@ -91,7 +155,8 @@ def test_grammar_against_bison(test_name,
   except subprocess.CalledProcessError as e:
     p1 = ""
 
-  subprocess.call(["rm" , csource])
+  if delete_outputs:
+    subprocess.call(["rm" , csource])
   
   pda = PDA(grammar)
 
@@ -107,8 +172,15 @@ def test_grammar_against_bison(test_name,
     pda.describe()
     pass
   else:
-    subprocess.call(["rm" , bsource])
-    subprocess.call(["rm" , boutput])
+    if delete_outputs:
+      subprocess.call(["rm" , bsource])
+      subprocess.call(["rm" , boutput])
+
+  if not delete_outputs:
+      print "Please find the following output files:"
+      print " --",bsource
+      print " --",boutput
+      print " --",csource
   return ret
 
 def test_grammar(test_name,
@@ -139,7 +211,8 @@ def test_grammar(test_name,
 test_grammar_against_bison("test 1",grammar_2, [ "NUM", "+", "X" ], True)
 test_grammar_against_bison("test 2",grammar_2, [ "NUM", "+", "+", "X"], False)
 test_grammar_against_bison("test 2",grammar_3, [ "NUM", "+", "NUM" ], True)
-test_grammar_against_bison("test 4",grammar_4, [ "NUM", "+", "NUM" ], True)
-test_grammar_against_bison("test 5",grammar_4, [ "NUM", "+", "NUM" ], True)
-test_grammar_against_bison("test 6",grammar_0, [ "line" ], True)
+test_grammar_against_bison("test 4",grammar_4, [  ], True)
+test_grammar_against_bison("test 5",grammar_4, [  ], True)
+test_grammar_against_bison("test 6",grammar_0, [  ], True)
+test_grammar_against_bison("test 5",grammar_5, [ "ident", ":", "ident", ";" ], True, delete_outputs=False)
 

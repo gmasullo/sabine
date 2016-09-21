@@ -238,7 +238,7 @@ class PDA:
       ret = ret + "%d:%d_" % (t.prod.idx,t.pos)
     return ret
 
-  def __handle_symbol__(self,state,symbol,items,visited_cores,grammar,verbose=False):
+  def __handle_symbol(self,state,symbol,items,visited_cores,grammar,verbose=False):
     if symbol == None:
       for item in items:
         follow_set = item.get_follow_set(grammar)
@@ -323,7 +323,7 @@ class PDA:
     return [ reduce ]
 
    
-  def __handle_conflicts__(self,state,symb,actions,grammar):
+  def __handle_conflicts(self,state,symb,actions,grammar):
     if len(actions) == 2:
       if actions[0].get_action_name() == "shift" and\
          actions[1].get_action_name() == "reduce":
@@ -372,7 +372,7 @@ class PDA:
         if trace_creation:
           print "  symb: ",symb
         items = n[symb]
-        self.__handle_symbol__(state,symb,items,visited,grammar,trace_creation)
+        self.__handle_symbol(state,symb,items,visited,grammar,trace_creation)
       idx = idx + 1
       if idx >= max_number_of_states:
         raise TypeError("Grammar too complex (max number of states reached %d)"%max_number_of_states)
@@ -381,7 +381,7 @@ class PDA:
     for state in self.states:
       for symbol in state.actions:
         actions = state.actions[symbol]
-        state.actions[symbol] = self.__handle_conflicts__(state,symbol,actions,grammar)
+        state.actions[symbol] = self.__handle_conflicts(state,symbol,actions,grammar)
 
   def __add_shift_reduce_conflict__(self,state,shift,reduce):
       conflict = self.ShiftReduceConflict(state,shift,reduce)
