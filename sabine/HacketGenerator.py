@@ -103,7 +103,7 @@ class HacketGenerator:
 
   class HacketParser:
     __SHIFT__   = 0
-    __REDUCE__  = 1
+    __REDUCE= 1
     __ACCEPT__  = 2
     __GOTO__    = 3
     __LOOKAHEAD__ = 4
@@ -140,7 +140,7 @@ class HacketGenerator:
             rule_data = pda_action.rule_data
             if rule_data == None:
               rule_data = self.__default_reduce_action__
-            action = [ kind, self.__REDUCE__, pda_action.reduced_symb, pda_action.rule_size, rule_data ]
+            action = [ kind, self.__REDUCE, pda_action.reduced_symb, pda_action.rule_size, rule_data, pda_action.rule ]
           elif pda_action_name == "goto":
             action = [ kind, self.__GOTO__, pda_action.dest ]
           elif pda_action_name == "accept":
@@ -245,13 +245,13 @@ class HacketGenerator:
           state_stack.append(action[2])
           if trace_run:
             print "  go to %d"%state_stack[-1]
-        elif action[1] == self.__REDUCE__:
+        elif action[1] == self.__REDUCE:
           n_symb_to_pull = action[3]
           symb_to_push = action[2]
           reduce_data = action[4]
 
           if trace_run:
-            print "  reducing to '%s' and pulling %d"%(symb_to_push,n_symb_to_pull)
+            print "  reducing to '%s' and pulling %d (rule %d)"%(symb_to_push,n_symb_to_pull,action[5])
 
           assert(len(input_stack) >= n_symb_to_pull)
 
@@ -440,9 +440,9 @@ def generate_hacket_parser():
 if __name__ == "__main__":
   parser = generate_hacket_parser()
   parser.parseString("""
- lallo : fuffo terzo fort 
-      | rallo seconda_regola
-      | rallo_3 regola_3
+ lallo : fuffo 
+      | rallo 
+      | rallo_3 
       ; 
 """,True);
 

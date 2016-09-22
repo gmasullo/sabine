@@ -88,13 +88,14 @@ def test_grammar_against_bison(test_name,
 
   for inp in inputs:
     if inp not in grammar.terminals:
-      ret =  [ False, "Input '%s' is not a terminal"%inp ]
+      ret =  [ False, "Bad parameters passed: input '%s' is not a terminal"%inp ]
       print ret
       return ret
 
 
   bsource = "/tmp/prova.y"
   csource = "/tmp/prova.tab.c"
+  eoutput = "/tmp/prova.exe"
   boutput = "/tmp/prova.output"
 
   precode = """
@@ -155,6 +156,8 @@ int main()
   except subprocess.CalledProcessError as e:
     p1 = ""
 
+  subprocess.check_output(["gcc", csource, "-o", eoutput],stderr=subprocess.STDOUT)
+
   if delete_outputs:
     subprocess.call(["rm" , csource])
   
@@ -175,12 +178,14 @@ int main()
     if delete_outputs:
       subprocess.call(["rm" , bsource])
       subprocess.call(["rm" , boutput])
+      subprocess.call(["rm" , eoutput])
 
   if not delete_outputs:
       print "Please find the following output files:"
       print " --",bsource
       print " --",boutput
       print " --",csource
+      print " --",eoutput
   return ret
 
 def test_grammar(test_name,
@@ -214,5 +219,5 @@ test_grammar_against_bison("test 2",grammar_3, [ "NUM", "+", "NUM" ], True)
 test_grammar_against_bison("test 4",grammar_4, [  ], True)
 test_grammar_against_bison("test 5",grammar_4, [  ], True)
 test_grammar_against_bison("test 6",grammar_0, [  ], True)
-test_grammar_against_bison("test 5",grammar_5, [ "ident", ":", "ident", ";" ], True, delete_outputs=False)
+test_grammar_against_bison("test 5",grammar_5, [ "ident", ":", "ident", "|", "ident", "|", "ident",  ";" ], True, delete_outputs=False)
 
