@@ -105,7 +105,7 @@ class HacketGenerator:
     __SHIFT__   = 0
     __REDUCE= 1
     __ACCEPT__  = 2
-    __GOTO__    = 3
+    __GOTO= 3
     __LOOKAHEAD__ = 4
     __STACK__ = 5
     def __init__(self,pda,dfa,type_manager,reducer):
@@ -142,7 +142,7 @@ class HacketGenerator:
               rule_data = self.__default_reduce_action__
             action = [ kind, self.__REDUCE, pda_action.reduced_symb, pda_action.rule_size, rule_data, pda_action.rule ]
           elif pda_action_name == "goto":
-            action = [ kind, self.__GOTO__, pda_action.dest ]
+            action = [ kind, self.__GOTO, pda_action.dest ]
           elif pda_action_name == "accept":
             action = [ kind, self.__ACCEPT__ ]
           else:
@@ -203,6 +203,12 @@ class HacketGenerator:
             print "Unexpected char at %s "%loc,ord(ch)
             sys.exit(1)
 
+    def __print_trace_info(self,state_stack,sem_stack,input_stack):
+      print "  state stack : ",state_stack
+      print "  sem stack   : ",sem_stack
+      print "  symbol stack: ",
+      self.__print_input_stack__(input_stack)
+
     def __parse(self,stream,max_iterations=1000,trace_run=False):
       loc = HacketGenerator.ParsingLocation()
       state_stack = [ 0 ]
@@ -212,27 +218,22 @@ class HacketGenerator:
       acc, lookahead, str, token_loc, sem_value = self.__next_token(stream,loc)
       while True:
         current_state_idx = state_stack[-1]
-        if input_stack:
-          symbol_on_stack = input_stack[-1]
-        else:
-          symbol_on_stack = None
         assert(current_state_idx < len(self.syntax_states))
+
         current_state = self.syntax_states[current_state_idx]
         if trace_run:
           print "\nstate %d - Lookhaed: '%s'"%(current_state_idx, lookahead)
-        if symbol_on_stack in current_state:
-          action = current_state[symbol_on_stack]
-        elif lookahead in current_state and current_state[lookahead][0] == self.__LOOKAHEAD__:
+
+        if lookahead in current_state and current_state[lookahead][0] == self.__LOOKAHEAD__:
           action = current_state[lookahead]
         else:
           print "Unexpected '%s' at %s"%(str,token_loc)
           sys.exit(1)
 
         if trace_run:
-          print "  state stack : ",state_stack
-          print "  sem stack   : ",sem_stack
-          print "  symbol stack: ",
-          self.__print_input_stack__(input_stack)
+          self.__print_trace_info(state_stack,sem_stack,input_stack)
+
+        assert(action[1] != self.__GOTO)
 
         if action[1] == self.__SHIFT__:
           input_stack.append(lookahead)
@@ -241,17 +242,13 @@ class HacketGenerator:
           acc, lookahead, str, token_loc,sem_value = self.__next_token(stream,loc)
           if trace_run:
             print "  shift and go to %d"%state_stack[-1]
-        elif action[1] == self.__GOTO__:
-          state_stack.append(action[2])
-          if trace_run:
-            print "  go to %d"%state_stack[-1]
         elif action[1] == self.__REDUCE:
           n_symb_to_pull = action[3]
           symb_to_push = action[2]
           reduce_data = action[4]
 
           if trace_run:
-            print "  reducing to '%s' and pulling %d (rule %d)"%(symb_to_push,n_symb_to_pull,action[5])
+            print "  reducing to '%s' and pulling %d (rule %d)"%(symb_to_push,n_symb_to_pull,action[5]),
 
           assert(len(input_stack) >= n_symb_to_pull)
 
@@ -260,13 +257,29 @@ class HacketGenerator:
           else:
             sem = None
 
+
           del state_stack[-n_symb_to_pull:]
           del input_stack[-n_symb_to_pull:]
           del sem_stack[-n_symb_to_pull:]
           input_stack.append(symb_to_push)
           sem_stack.append(sem)
+
+          current_state_idx = state_stack[-1]
+          assert(current_state_idx < len(self.syntax_states))
+          current_state = self.syntax_states[current_state_idx]
+
+          
+          if symb_to_push in current_state:
+            action = current_state[symb_to_push]
+            assert(action[1] == self.__GOTO)
+            state_stack.append(action[2])
+            if trace_run:
+              print "  go to %d"%state_stack[-1]
+              self.__print_trace_info(state_stack,sem_stack,input_stack)
+
         elif action[1] == self.__ACCEPT__:
           print "ACCEPTED!!!"
+          print sem_stack
           sys.exit(1)
         else:
           raise AssertionError("Internal incosinstency")
@@ -278,7 +291,6 @@ class HacketGenerator:
 
     def parseString(self,string,trace_parsing=False):
       stream = HacketGenerator.HacketStringStream(string)
-      print trace_parsing,"<<<<<<<<"
       self.__parse(stream,trace_run=trace_parsing)
 
     def parseFile(self,filename,trace_parsing=False):
@@ -286,8 +298,18 @@ class HacketGenerator:
       self.__parse(stream,trace_run=trace_parsing)
 
 
+  def __get_options(self,name,options,def_value):
+    if options != None and "verbose" in options:
+      self.verbose = options["verbose"]
+    else:
+      self.verbose = def_value
+
+  def __handle_options(self,options):
+    self.verbose = self.__get_options("verbose",options,False)
+
+      
   def __init__(self,name,tokens,grammar,type_manager,reducer,options=None):
-    self.verbose = True
+    self.__handle_options(options)
     print "Generating tokenizer"
     tokenizer, terminals_idx = self.__tokenizer__(tokens,type_manager)
     print "Generating push-down automata"
@@ -318,7 +340,14 @@ class HacketGenerator:
 
   def __pda(self,name,productions,describe=False):
     grammar = Grammar(name,productions)
-    pda = PDA(grammar,trace_creation=False)
+    pda = PDA(grammar,trace_creation=describe)
+
+    if len(pda.conflicts) > 0:
+      print "Grammar has %d conflicts:"%len(pda.conflicts)
+      for confl in pda.conflicts:
+        print " - %s"%confl
+      
+
     if describe:
       grammar.describe()
       pda.describe()
@@ -378,6 +407,13 @@ def generate_hacket_parser():
     def __init__(self):
       productions = [ ]
 
+    def __append_symb_prod(self,lst):
+      LH = lst[0]
+      assert(type(LH)==type(""))
+      print "\n--->",lst
+      for idx in range(1,len(lst)-1):
+        print "     ",lst[idx]
+
     def reduce_el_sequence_1(self,symbol,values):
       assert(len(values) == 1)
       return [values[0]]
@@ -392,21 +428,29 @@ def generate_hacket_parser():
       LH = values[0]
       RH = values[1]
       prod = [ LH, RH ]
-      print "prod: ",prod
+      print "VALUES: ",values
+      exit(1)
       return None
 
     def reduce_prod_def_2(self,symbol,values):
       assert(len(values) == 4)
-      print "VALUES:",values
-      sys.exit(1)
+      ret = [values[1]]
+      ret.extend(values[2])
+      return [ values[0], ret ]
 
     def reduce_prod_list(self,symbol,values):
       assert(len(values) == 2)
       return values[1]
 
-    def reduce_prod_tail(self,symbol,values):
+    def reduce_prod_tail_1(self,symbol,values):
       assert(len(values) == 2)
-      return values[1]
+      return [values[1]]
+
+    def reduce_prod_tail_2(self,symbol,values):
+      assert(len(values) == 3)
+      ret = [ values[1] ]
+      ret.extend(values[2])
+      return ret
     
   generator = HacketGenerator(
       "test",
@@ -424,8 +468,8 @@ def generate_hacket_parser():
           [ "production_def",       [ "ident", "prod_def_head", ";" ],                  "reduce_prod_def_1" ],
           [ "production_def",       [ "ident", "prod_def_head", "prod_def_tail", ";" ], "reduce_prod_def_2" ],
           [ "prod_def_head",        [ ':', "el_sequence" ],                             "reduce_prod_list"  ],
-          [ "prod_def_tail",        [ '|', "el_sequence" ],                             "reduce_prod_list"  ],
-          [ "prod_def_tail",        [ '|', "el_sequence", "prod_def_tail" ],            "reduce_prod_tail"  ],
+          [ "prod_def_tail",        [ '|', "el_sequence" ],                             "reduce_prod_tail_1"  ],
+          [ "prod_def_tail",        [ '|', "el_sequence", "prod_def_tail" ],            "reduce_prod_tail_2"  ],
 
           [ "el_sequence",          [ "ident" ],                                        "reduce_el_sequence_1"],
           [ "el_sequence",          [ "el_sequence", "ident" ],                         "reduce_el_sequence_2"]
@@ -440,9 +484,9 @@ def generate_hacket_parser():
 if __name__ == "__main__":
   parser = generate_hacket_parser()
   parser.parseString("""
- lallo : fuffo 
-      | rallo 
-      | rallo_3 
+ lallo : fuffo  prima
+      | rallo  seconda
+      | rallo_3 terza
       ; 
-""",True);
+""",False);
 
