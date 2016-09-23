@@ -241,7 +241,7 @@ class PDA:
   def __handle_symbol(self,state,symbol,items,visited_cores,grammar,verbose=False):
     if symbol == None:
       for item in items:
-        follow_set = item.get_follow_set(grammar)
+        follow_set = grammar.nonterminals[item.prod.LH].follow_set
         for symb in follow_set:
           reduce = state.add_reduce(symb,item.idx,len(item.prod.RH),item.prod.LH,item,item.prod.data)
           if verbose:
@@ -278,9 +278,11 @@ class PDA:
   #   of the list of actions. this imply that the choosen
   #   action after resolution will the first in the list
   # TODO: should be this moved as State method???
-  def __resolve_shift_reduce__(self,state,symb,shift,reduce,grammar):
+  def __resolve_shift_reduce(self,state,symb,shift,reduce,grammar):
     assert(shift.get_action_name() == "shift")
     assert(reduce.get_action_name() == "reduce")
+
+    print "CONFLICT"
 
     # this is something i see in the bison
     # produced grammars.
@@ -293,6 +295,7 @@ class PDA:
     # of the real fix'
     if len(shift.generating_item) == 1:
       if shift.generating_item[0].prod.idx != reduce.generating_item.prod.idx:
+        print "AUTOMAITC RESOLUTION OF CLONFICT on rule %d and symbol %s (state %d)"%(reduce.rule,reduce.symb,state.idx)
         return [ shift ]
 
     shift_assoc = grammar.get_symbol_associativity(shift.symb)
@@ -327,10 +330,10 @@ class PDA:
     if len(actions) == 2:
       if actions[0].get_action_name() == "shift" and\
          actions[1].get_action_name() == "reduce":
-        return self.__resolve_shift_reduce__(state,symb,actions[0], actions[1],grammar)
+        return self.__resolve_shift_reduce(state,symb,actions[0], actions[1],grammar)
       if actions[0].get_action_name() == "reduce" and\
          actions[1].get_action_name() == "shift":
-        return self.__resolve_shift_reduce__(state,symb,actions[1], actions[0],grammar)
+        return self.__resolve_shift_reduce(state,symb,actions[1], actions[0],grammar)
       print "%s/%s conflict on state %d: '%s' against '%s'"%(
           actions[0].get_action_name(),actions[1].get_action_name(),
           state.idx,
@@ -384,6 +387,7 @@ class PDA:
         state.actions[symbol] = self.__handle_conflicts(state,symbol,actions,grammar)
 
   def __add_shift_reduce_conflict__(self,state,shift,reduce):
+      print "ADDING SHIFT REDUCE CONFLICT ON STARTE: %d"%state.idx
       conflict = self.ShiftReduceConflict(state,shift,reduce)
       self.conflicts.append(conflict)
       return conflict
@@ -935,7 +939,8 @@ class Grammar:
       symb = self.symbols[symb_name]
       if not symb.is_terminal():
         print "  %s" % symb,
-        print " follow set: ",symb.follow_set
+        print " follow set: ",symb.follow_set,
+        print " first set: ",symb.first_set
 
     print "Rules:"
     for prod in self.productions:
