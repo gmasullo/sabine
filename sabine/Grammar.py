@@ -282,8 +282,6 @@ class PDA:
     assert(shift.get_action_name() == "shift")
     assert(reduce.get_action_name() == "reduce")
 
-    print "CONFLICT"
-
     # this is something i see in the bison
     # produced grammars.
     # actually i don't understand fully why
@@ -293,10 +291,10 @@ class PDA:
     # a wrong implementation of the algorithm)
     # so the following could be only an 'approsimation
     # of the real fix'
-    if len(shift.generating_item) == 1:
-      if shift.generating_item[0].prod.idx != reduce.generating_item.prod.idx:
-        print "AUTOMAITC RESOLUTION OF CLONFICT on rule %d and symbol %s (state %d)"%(reduce.rule,reduce.symb,state.idx)
-        return [ shift ]
+#    if len(shift.generating_item) == 1:
+#      if shift.generating_item[0].prod.idx != reduce.generating_item.prod.idx:
+#        print "AUTOMAITC RESOLUTION OF CLONFICT on rule %d and symbol %s (state %d)"%(reduce.rule,reduce.symb,state.idx)
+#        return [ shift ]
 
     shift_assoc = grammar.get_symbol_associativity(shift.symb)
     reduce_assoc = grammar.get_production_associativity(reduce.rule)
@@ -387,7 +385,6 @@ class PDA:
         state.actions[symbol] = self.__handle_conflicts(state,symbol,actions,grammar)
 
   def __add_shift_reduce_conflict__(self,state,shift,reduce):
-      print "ADDING SHIFT REDUCE CONFLICT ON STARTE: %d"%state.idx
       conflict = self.ShiftReduceConflict(state,shift,reduce)
       self.conflicts.append(conflict)
       return conflict
