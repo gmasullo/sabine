@@ -332,7 +332,6 @@ class HacketGenerator:
           raise ValueError("Action for reduce rele '%s' is not a callable member in reducer object"%(p))
         p[2] = red_func
 
-    print "---->",associativity
     pda = self.__pda(name,grammar,associativity,self.verbose)
            
     for symb in pda.terminals:
@@ -423,7 +422,6 @@ def generate_hacket_parser(options=None):
     def __append_symb_prod(self,lst):
       LH = lst[0]
       assert(type(LH)==type(""))
-      print "\n--->",lst
       for idx in range(1,len(lst)-1):
         print "     ",lst[idx]
 
