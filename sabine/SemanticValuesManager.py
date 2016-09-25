@@ -9,8 +9,13 @@ def __int_const__(str):
 def __string__(str):
   return (str)
 
-def __string_literal__(str):
-  raise AssertionError("Not implemented yet")
+def __quoted_string__(str):
+  assert(str[0] == "\"")
+  assert(str[-1] == "\"")
+  if len(str) == 2:
+    return ""
+  n = len(str) - 3
+  return str[1:n]
 
 def __char_const__(str):
   # decode escape chars and hex
@@ -66,8 +71,8 @@ class SemanticValuesManager:
     self.database = { 
       "float_const"      : __float_const__,
       "int_const"        : __int_const__,
-      "string_literal"   : __string_literal__,
       "char_const"       : __char_const__,
+      "string_literal"   : __quoted_string__,
       "string"           : __string__
     }
 
