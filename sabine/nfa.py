@@ -437,7 +437,7 @@ class NFA:
       first_c = s[0]
       last_c = s[1]
       if type(first_c) != type(""):
-        raise TypeError(first_c)
+        raise TypeError("First char is not a string")
       if type(last_c) != type(""):
         raise TypeError(last_c)
       if len(first_c) != 1:
@@ -465,6 +465,9 @@ class NFA:
       state = new_state
     state.set_accepting(accept_action)
     return nfa
+
+
+
 
   @classmethod
   def sequence(cls,children,accept_action=None):
@@ -662,8 +665,6 @@ def __test_alternative_and_sequence__():
   nfa.visit(visitor)
   visitor = GraphVizVisitor("graph.dot")
   nfa.visit(visitor)
-
-        
 
 if __name__ == "__main__":
   __test__()
