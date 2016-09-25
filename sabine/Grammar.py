@@ -59,7 +59,6 @@ class PDA:
     def end_visit(self):
        pass
 
-
   class ShiftReduceConflict:
     def __init__(self,state,shift,reduce):
       self.state = state
@@ -282,40 +281,38 @@ class PDA:
     assert(shift.get_action_name() == "shift")
     assert(reduce.get_action_name() == "reduce")
 
-    # this is something i see in the bison
-    # produced grammars.
-    # actually i don't understand fully why
-    # bison is not complaining about this
-    # kind of conflicts. they may even not be
-    # real conflicts (and they are coming from 
-    # a wrong implementation of the algorithm)
-    # so the following could be only an 'approsimation
-    # of the real fix'
-#    if len(shift.generating_item) == 1:
-#      if shift.generating_item[0].prod.idx != reduce.generating_item.prod.idx:
-#        print "AUTOMAITC RESOLUTION OF CLONFICT on rule %d and symbol %s (state %d)"%(reduce.rule,reduce.symb,state.idx)
-#        return [ shift ]
-
     shift_assoc = grammar.get_symbol_associativity(shift.symb)
     reduce_assoc = grammar.get_production_associativity(reduce.rule)
 
+    if reduce_assoc == None:
+      print "REDUCE:",reduce
+      print "-->",grammar.productions[reduce.rule]
+
+    if shift_assoc == None:
+      print "SHIFT:",shift
+
+
+
     if shift_assoc != None and reduce_assoc != None:
+
       assert(type(shift_assoc) == type([]) and len(shift_assoc)==2) 
       assert(type(reduce_assoc) == type([]) and len(shift_assoc)==2) 
-      shift_level = shift_assoc[1]
-      reduce_level = reduce_assoc[1]
+
+      shift_level = shift_assoc[0]
+      reduce_level = reduce_assoc[0]
+
       if shift_level < reduce_level:
         return [ reduce ]
       if shift_level > reduce_level:
         return [ shift ]
-      shift_kind = shift_assoc[0]
-      reduce_kind = reduce_assoc[0]
-      assert(shift_kind == reduce_kind)
+
+      shift_kind = shift_assoc[1]
+      reduce_kind = reduce_assoc[1]
+
       assert(shift_kind == grammar.ASSOC_RITE or shift_kind == grammar.ASSOC_LEFT)
+      assert(shift_kind == reduce_kind)
       if shift_kind == grammar.ASSOC_RITE:
-        print "State %d fixed conflict: preferred '%s' against '%s'"%(state.idx,shift,reduce)
         return [ shift ]
-      print "State %d fixed conflict: preferred '%s' against '%s'"%(state.idx,reduce,shift)
       return [ reduce ]
 
     self.__add_shift_reduce_conflict__(state,shift,reduce)
@@ -711,9 +708,9 @@ class Grammar:
     self.terminal_associativity = { }
     self.production_associativity = [ ]
     self.calculate_first_and_follow_sets()
-    
+
     if associativity != None:
-      self.__assign_associativity__(associativity)
+      self.__assign_associativity(associativity)
 
     if self.start_symbol != None and \
        not self.is_terminal(self.start_symbol):
@@ -732,7 +729,7 @@ class Grammar:
       else:
         self.nonterminals[symb_label] = symbol
 
-  def __assign_associativity__(self,list_of_assoc):
+  def __assign_associativity(self,list_of_assoc):
    """
      Associativity of terminals can be given as array of the following tuples:
 
@@ -763,13 +760,13 @@ class Grammar:
        self.terminal_associativity[symbol] = [level, tpe]
      
      # now calc productions associativity level
-     for prod_idx in range(len(self.productions)):
-       prod = self.productions[prod_idx]
-       level = None
-       for symb in prod.RH:
-         if self.is_terminal(symb):
-           level = self.get_symbol_associativity(symb)
-       self.production_associativity.append(level)
+   for prod_idx in range(len(self.productions)):
+     prod = self.productions[prod_idx]
+     level = None
+     for symb in prod.RH:
+       if self.is_terminal(symb):
+         level = self.get_symbol_associativity(symb)
+     self.production_associativity.append(level)
 
 
   def visit(self,visitor):
@@ -907,7 +904,6 @@ class Grammar:
 
   def item_closure(self,item,visited):
     closure = [ item ]
-#visited = { }
 
     idx = 0
     while idx < len(closure):
