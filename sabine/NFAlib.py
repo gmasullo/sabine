@@ -8,7 +8,6 @@
 from nfa import NFA
 
 
-
 def int_const(accepting_action=None):
   """
     Return a NFA macthing a base 10 integer constant (as recognized by c)
@@ -22,6 +21,64 @@ def int_const(accepting_action=None):
   IS_2 = NFA.sequence([L,NFA.optional(U)])
   IS = NFA.alternative([IS_1,IS_2])
   return NFA.sequence([NZ, NFA.star(D), NFA.optional(IS)],accepting_action)
+
+
+def dot(accept_data=None):
+  """
+      Return an NFA matching all but ascii values 10 and 13
+  """
+  return NFA.chars_set([[chr(1),chr(9)],chr(11),chr(12),[chr(14),chr(127)]],accept_data)
+
+def exclude_char_set(char_set,accept_data=None):
+  """
+    Return an NFA matching everything but the chars in the char set
+  """
+  def __split_set(rset,min,max):
+    ret = [ ]
+    if min > max:
+      tmp = min
+      min = max
+      max = tmp
+    for el in rset:
+      if type(el) == type([]):
+        print "----->",el
+        rmin = ord(el[0])
+        rmax = ord(el[1])
+      elif type(el) == type(1):
+        rmin = ord(el)
+        rmax = ord(el)
+      if rmin > max or\
+         rmax < min:
+        ret.append(el)
+        continue
+      if min > rmin:
+        new_min = rmin
+        new_max = min - 1
+        if new_min == new_max:
+          ret.append(chr(new_min))
+        else:
+          ret.append([chr(new_min),chr(new_max)])
+      if max < rmax:
+        new_min = max + 1
+        new_max = rmax
+        if new_min == new_max:
+          ret.append(chr(new_min))
+        else:
+          ret.append([chr(new_min),chr(new_max)])
+    return ret
+  result_set = [ [ chr(1), chr(127) ] ]
+  for el in char_set:
+    if type(el) == type([]):
+      min, max = ord(el[0]), ord(el[1])
+    elif type(el) == type(""):
+      min, max =  ord(el), ord(el)
+    else:
+      raise TypeError("Expected char either array of two chars, found '%s' instead"%el)
+    result_set = __split_set(result_set,min,max)
+  print "---->",result_set
+  return NFA.chars_set(result_set,accept_data)
+
+      
 
 
 def space(accept_data=None):
