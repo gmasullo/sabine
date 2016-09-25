@@ -23,6 +23,13 @@ def int_const(accepting_action=None):
   return NFA.sequence([NZ, NFA.star(D), NFA.optional(IS)],accepting_action)
 
 
+def quoted_string(accept_data=None):
+  return NFA.sequence([
+      NFA.i("\""),
+      NFA.star(exclude_char_set(["\""])),
+      NFA.i("\""),
+      ],accept_data)
+
 def dot(accept_data=None):
   """
       Return an NFA matching all but ascii values 10 and 13
@@ -32,6 +39,7 @@ def dot(accept_data=None):
 def exclude_char_set(char_set,accept_data=None):
   """
     Return an NFA matching everything but the chars in the char set
+    NB: It is not matching with chr(13) and chr(10).
   """
   def __split_set(rset,min,max):
     ret = [ ]
@@ -41,7 +49,6 @@ def exclude_char_set(char_set,accept_data=None):
       max = tmp
     for el in rset:
       if type(el) == type([]):
-        print "----->",el
         rmin = ord(el[0])
         rmax = ord(el[1])
       elif type(el) == type(1):
@@ -66,7 +73,7 @@ def exclude_char_set(char_set,accept_data=None):
         else:
           ret.append([chr(new_min),chr(new_max)])
     return ret
-  result_set = [ [ chr(1), chr(127) ] ]
+  result_set = [[chr(1),chr(9)],chr(11),chr(12),[chr(14),chr(127)]]
   for el in char_set:
     if type(el) == type([]):
       min, max = ord(el[0]), ord(el[1])
@@ -75,10 +82,7 @@ def exclude_char_set(char_set,accept_data=None):
     else:
       raise TypeError("Expected char either array of two chars, found '%s' instead"%el)
     result_set = __split_set(result_set,min,max)
-  print "---->",result_set
   return NFA.chars_set(result_set,accept_data)
-
-      
 
 
 def space(accept_data=None):
