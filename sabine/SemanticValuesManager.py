@@ -13,8 +13,21 @@ def __string_literal__(str):
   raise AssertionError("Not implemented yet")
 
 def __char_const__(str):
-  # TODO: decode escape chars and hex
-  return str[1]
+  # decode escape chars and hex
+  if str[1] == "\\":
+    return "\\"
+  elif str[1] == "t":
+    return "\t"
+  elif str[1] == "n":
+    return "\n"
+  elif str[1] == "v":
+    return "\v"
+  elif str[1] == "f":
+    return "\f"
+  elif str[1] == "r":
+    return "\r"
+  else:
+    return str[1]
 
 class SemanticValuesManager:
   """
