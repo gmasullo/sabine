@@ -1,7 +1,12 @@
 
+#main_target: show_targets
+main_target: infix
 
 grammar:
 	@python sabine/HacketGenerator.py
+
+infix:
+	@python samples/HacketInfixCalculator.py
 
 
 scanner:
@@ -17,6 +22,16 @@ test_grammar:
 	cd tests && python test_Grammar.py
 
 
+show_targets:
+	@echo "Available targets:"
+	@echo "  - grammar"
+	@echo "  - scanner"
+	@echo "  - tests"
+	@echo "  - test_nfa"
+	@echo "  - test_grammar"
+	@echo "  - infix - run infix"
+
+
 clean:
 	rm -f test.c
 	rm -f test.h
@@ -25,4 +40,4 @@ clean:
 	rm -f sabine/*.pyc
  
 
-.PHONY: scanner grammar test_grammar test_nfa tests
+.PHONY: scanner grammar test_grammar test_nfa tests clean show_targets main_target infix
