@@ -15,6 +15,56 @@ string_tests = [
   ]
 ]
 
+dot_tests = [
+  "dot" ,
+  NFAlib.dot("dot"),
+  [
+    ["1", True,   "dot"],
+    ["2", True,   "dot"],
+    ["9", True,   "dot"],
+    ["a", True,   "dot"],
+    ["z", True,   "dot"],
+    ["A", True,   "dot"],
+    ["|", True,   "dot"],
+    ["\n", False, None],
+  ]
+]
+
+exclude_char_tests = [
+  "exclude char set" ,
+  NFAlib.exclude_char_set(["!"],"dot"),
+  [
+    ["1", True,   "dot"],
+    ["2", True,   "dot"],
+    ["9", True,   "dot"],
+    ["a", True,   "dot"],
+    ["z", True,   "dot"],
+    ["A", True,   "dot"],
+    ["|", True,   "dot"],
+    ["\n", True, "dot"],
+    ["o", True, "dot"],
+    ["!", False, "dot"],
+  ]
+]
+
+exclude_char_tests_2 = [
+  "exclude char set" ,
+  NFAlib.exclude_char_set(["!","\"",["A","Z"],["a","z"]],"dot"),
+  [
+    ["1", True,   "dot"],
+    ["2", True,   "dot"],
+    ["9", True,   "dot"],
+    ["a", False,   "dot"],
+    ["z", False,   "dot"],
+    ["A", False,   "dot"],
+    ["|", True,   "dot"],
+    ["\"", False,   "dot"],
+    ["\n", True, "dot"],
+    ["o", False, "dot"],
+    ["!", False, "dot"],
+  ]
+]
+
 integer_const_tests = [
   "Integer constant tests",
   NFAlib.int_const("int const"),
@@ -357,7 +407,10 @@ all_groups = [
   c_keywords_and_identifier_tests,
 
   integer_const_tests,
-  float_or_integer_const_tests
+  float_or_integer_const_tests,
+  dot_tests,
+  exclude_char_tests,
+  exclude_char_tests_2
 ]
 
 def __run_single_test__(nfa,cnt,test,trace_execution=False,additional_descr=""):
