@@ -15,6 +15,17 @@ string_tests = [
   ]
 ]
 
+quoted_string_tests = [
+  "Quoted string stes",
+  NFAlib.quoted_string(1234),
+  [
+      [ "\"hello\"", True, 1234 ],
+      [ "a\"hello\"", False, None ],
+      [ "ahello\"", False, None ],
+      [ "ahello\"oioi", False, None ]
+  ]
+]
+
 dot_tests = [
   "dot" ,
   NFAlib.dot("dot"),
@@ -41,7 +52,7 @@ exclude_char_tests = [
     ["z", True,   "dot"],
     ["A", True,   "dot"],
     ["|", True,   "dot"],
-    ["\n", True, "dot"],
+    ["\n", False, "dot"],
     ["o", True, "dot"],
     ["!", False, "dot"],
   ]
@@ -59,7 +70,7 @@ exclude_char_tests_2 = [
     ["A", False,   "dot"],
     ["|", True,   "dot"],
     ["\"", False,   "dot"],
-    ["\n", True, "dot"],
+    ["\n", False, "dot"],
     ["o", False, "dot"],
     ["!", False, "dot"],
   ]
@@ -410,7 +421,8 @@ all_groups = [
   float_or_integer_const_tests,
   dot_tests,
   exclude_char_tests,
-  exclude_char_tests_2
+  exclude_char_tests_2,
+  quoted_string_tests
 ]
 
 def __run_single_test__(nfa,cnt,test,trace_execution=False,additional_descr=""):
