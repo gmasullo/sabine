@@ -76,7 +76,7 @@ class SemanticValuesManager:
       "string"           : __string__
     }
 
-  def register_semantic_type(type_name,func):
+  def register_semantic_type(self,type_name,func):
     self.database[type_name] = func
 
   def get_converter_function(self,type_name):
