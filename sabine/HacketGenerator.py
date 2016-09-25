@@ -24,6 +24,10 @@ class HacketGenerator:
       [ <PRODUCTION>, <FUNCTION_TO_REDUCE> ]
       
   """
+
+  ASSOC_RITE = Grammar.ASSOC_RITE
+  ASSOC_LEFT = Grammar.ASSOC_LEFT
+
   class Ignore:
     def __init__(self):
       pass
@@ -102,14 +106,15 @@ class HacketGenerator:
   class HacketParser:
     __SHIFT__   = 0
     __REDUCE= 1
-    __ACCEPT__  = 2
-    __GOTO= 3
+    __ACCEPT = 2
+    __GOTO = 3
     __LOOKAHEAD__ = 4
     __STACK__ = 5
-    def __init__(self,pda,dfa,type_manager,reducer):
+    def __init__(self,pda,dfa,type_manager,reducer,accept_func=None):
       self.reducer = reducer
       self.token_state_transitions = [ ]
       self.token_accepting_states = [ ]
+      self.accept_func = accept_func
       for i in range(len(dfa.states)):
         state = { }
         for tr in dfa.states[i].transitions:
@@ -136,20 +141,18 @@ class HacketGenerator:
             action = [ kind, self.__SHIFT__, pda_action.dest ]
           elif pda_action_name == "reduce":
             rule_data = pda_action.rule_data
-            if rule_data == None:
-              rule_data = self.__default_reduce_action__
             action = [ kind, self.__REDUCE, pda_action.reduced_symb, pda_action.rule_size, rule_data, pda_action.rule ]
           elif pda_action_name == "goto":
             action = [ kind, self.__GOTO, pda_action.dest ]
           elif pda_action_name == "accept":
-            action = [ kind, self.__ACCEPT__ ]
+            action = [ kind, self.__ACCEPT ]
           else:
             raise AssertionError("Invalid action name: '%s'"%pda_action_name)
           state[symb] = action
         self.syntax_states.append(state)
 
-    def __default_reduce_action__(self,foffo):
-      pass
+    def __default_reduce_action__(self,symb,values):
+      return values[0]
 
     def __print_input_stack__(self,stack,max_symbols=5):
       if len(stack) < max_symbols:
@@ -249,10 +252,10 @@ class HacketGenerator:
 
           assert(len(input_stack) >= n_symb_to_pull)
 
-          if reduce_data:
+          if reduce_data != None:
             sem = reduce_data(symb_to_push,sem_stack[-n_symb_to_pull:])
           else:
-            sem = None
+            sem = self.__default_reduce_action__(symb_to_push,sem_stack[-n_symb_to_pull:])
 
 
           del state_stack[-n_symb_to_pull:]
@@ -274,10 +277,9 @@ class HacketGenerator:
               print "  go to %d"%state_stack[-1]
               self.__print_trace_info(state_stack,sem_stack,input_stack)
 
-        elif action[1] == self.__ACCEPT__:
-          print "ACCEPTED: ",
-          print sem_stack
-          sys.exit(0)
+        elif action[1] == self.__ACCEPT :
+          value = self.accept_func(sem_stack[0])
+          return [ True, value ]
         else:
           raise AssertionError("Internal incosinstency")
 
@@ -306,11 +308,19 @@ class HacketGenerator:
     self.verbose = self.__get_options("verbose",options,False)
 
 
-  def __init__(self,name,tokens,grammar,type_manager,reducer,options=None):
+  def __init__(self,name,tokens,grammar,associativity,type_manager,reducer,accept_action,options=None):
     self.__handle_options(options)
     print "Generating tokenizer"
     tokenizer, terminals_idx = self.__tokenizer__(tokens,type_manager)
     print "Generating push-down automata"
+
+    if accept_action not in dir(reducer):
+       raise ValueError("Accept action '%s' is not in reducer"%accept_action)
+
+    accept_action_func = getattr(reducer,accept_action)
+
+    if not callable(accept_action_func):
+      raise ValueError("Accept action '%s' is not a function of reducer"%accept_action)
 
     for p in grammar:
       if len(p) == 3:
@@ -322,7 +332,8 @@ class HacketGenerator:
           raise ValueError("Action for reduce rele '%s' is not a callable member in reducer object"%(p))
         p[2] = red_func
 
-    pda = self.__pda(name,grammar,self.verbose)
+    print "---->",associativity
+    pda = self.__pda(name,grammar,associativity,self.verbose)
            
     for symb in pda.terminals:
       if symb not in terminals_idx and Grammar.AUGMENT_END_LABEL != symb:
@@ -332,12 +343,13 @@ class HacketGenerator:
     self.nfa = tokenizer
     self.type_manager = type_manager
     self.reducer = reducer
+    self.accept_action = accept_action_func
 
   def generate(self):
-    return self.HacketParser(self.pda,self.nfa,self.type_manager,self.reducer)
+    return self.HacketParser(self.pda,self.nfa,self.type_manager,self.reducer,self.accept_action)
 
-  def __pda(self,name,productions,describe=False):
-    grammar = Grammar(name,productions)
+  def __pda(self,name,productions,associativity,describe=False):
+    grammar = Grammar(name,productions,associativity)
     pda = PDA(grammar,trace_creation=describe)
 
     if len(pda.conflicts) > 0:
@@ -405,6 +417,9 @@ def generate_hacket_parser(options=None):
     def __init__(self):
       productions = [ ]
 
+    def accept(self,value):
+      print "Accepted: ",value
+
     def __append_symb_prod(self,lst):
       LH = lst[0]
       assert(type(LH)==type(""))
@@ -460,6 +475,7 @@ def generate_hacket_parser(options=None):
     
   generator = HacketGenerator(
       "test",
+      accept_action = "accept",
       tokens = [
           ["ident",         NFAlib.c_identifier(),    "string"],
           ["tk_token",      NFA.s("%token"),          None ],
