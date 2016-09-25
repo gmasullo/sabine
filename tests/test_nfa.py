@@ -106,6 +106,7 @@ float_or_integer_const_tests = [
   NFAlib.int_const("int const"),
   NFAlib.float_const("float const")]),
   [
+    ["0", True, "int const"],
     ["1", True, "int const"],
     ["12", True, "int const"],
     ["123", True, "int const"],
