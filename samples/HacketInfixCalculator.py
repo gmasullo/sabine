@@ -14,6 +14,7 @@ trace_parsing=False
 variables = { }
 
 
+
 class Reducer:
   def __init__(self):
     pass
@@ -26,7 +27,6 @@ class Reducer:
     else:
       print ">",value
      
-
   def reduce_sum(self,symb,values):
     assert(len(values)==3)
     return values[0] + values[2]
@@ -37,7 +37,12 @@ class Reducer:
 
   def reduce_div(self,symb,values):
     assert(len(values)==3)
-    return values[0] / values[2]
+    try:
+      v = values[0] / values[2]
+    except ZeroDivisionError:
+      print "Warning: division by zero (returning 1)"
+      v = mp.mpc(1)
+    return v
 
   def reduce_diff(self,symb,values):
     assert(len(values)==3)
@@ -45,6 +50,13 @@ class Reducer:
 
   def reduce_par(self,symb,values):
     return values[1]
+
+  def reduce_func_call(self,symb,values):
+    func_name = values[0]
+    func_arg = values[2]
+
+    print "Calling '%s' with arg %s"%(func_name,func_arg)
+    return mp.mpf(1)
 
   def resolve_var(self,symb,values):
     assert(len(values)==1)
@@ -80,6 +92,7 @@ def generate_parser():
       accept_action = "accept",
       tokens = [
           ["j",       NFA.i("j"), None ],
+          ["0",       NFA.i("0"),    "mp_const"],
           ["FNUM",    NFAlib.float_const(),    "mp_const"],
           ["INUM",    NFAlib.int_const(),      "mp_const"],
           ["ident",   NFAlib.c_identifier(),    "string"],
@@ -93,23 +106,23 @@ def generate_parser():
           ["=",       NFA.i("="), None ],
         ],
       grammar = [
-          [ "input", [ "expr" ],    ],
-          [ "input", [ "assign" ],    ],
-          [ "expr",  [ "expr", "+", "expr" ], "reduce_sum" ],
-          [ "expr",  [ "expr", "-", "expr" ], "reduce_diff" ],
-          [ "expr",  [ "expr", "*", "expr" ], "reduce_mul" ],
-          [ "expr",  [ "expr", "/", "expr" ], "reduce_div" ],
-          [ "expr",  [ "(", "expr", ")" ],    "reduce_par" ],
-          [ "expr",  [ "ident"  ],            "resolve_var" ],
-          [ "expr",  [ "NUM" ],    ],
-          [ "expr",   [ "NUM", "j" ],          "resolve_img" ],
-          [ "expr",   [ "j" ],          "resolve_img" ],
-
-          [ "NUM",   [ "FNUM" ],    ],
-          [ "NUM",   [ "INUM" ],    ],
-
-          [ "assign",   [ "ident", "=", "expr" ],          "reduce_assign" ],
-
+          [ "input", [ "expr" ], ],
+          [ "input", [ "assign" ], ],
+          [ "expr", [ "expr", "+", "expr" ], "reduce_sum" ],
+          [ "expr", [ "expr", "-", "expr" ], "reduce_diff" ],
+          [ "expr", [ "expr", "*", "expr" ], "reduce_mul" ],
+          [ "expr", [ "expr", "/", "expr" ], "reduce_div" ],
+          [ "expr", [ "(", "expr", ")" ], "reduce_par" ],
+          [ "expr", [ "func_call" ] ],
+          [ "expr", [ "ident" ], "resolve_var" ],
+          [ "expr", [ "NUM" ], ],
+          [ "expr", [ "NUM", "j" ], "resolve_img" ],
+          [ "expr", [ "j" ], "resolve_img" ],
+          [ "NUM", [ "FNUM" ], ],
+          [ "NUM", [ "INUM" ], ],
+          [ "NUM", [ "0" ], ],
+          [ "assign", [ "ident", "=", "expr" ], "reduce_assign" ],
+          [ "func_call", [ "ident", "(", "expr", ")" ], "reduce_func_call" ]
        ],
        associativity = [
         [ HacketGenerator.ASSOC_LEFT, [ "*", "/" ] ],
@@ -121,7 +134,12 @@ def generate_parser():
   return generator.generate()
 
 
+print "\n*** HacketInfixCalculator example - v1.0 ***\n"
 parser=generate_parser()
+print """
+
+  press ctrl-D to exit
+"""
 while True:
  try:
    line = raw_input(prompt)
@@ -132,7 +150,6 @@ while True:
    break
  if line != "":
    parser.parseString(line + " ",trace_parsing)
-
 print "Bye"
 
 
