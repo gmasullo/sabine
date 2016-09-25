@@ -1,7 +1,5 @@
 
 
-
-
 grammar:
 	@python sabine/HacketGenerator.py
 
@@ -13,10 +11,10 @@ scanner:
 tests: test_nfa test_grammar
 
 test_nfa:
-	python sabine/test_nfa.py
+	cd tests && python test_nfa.py
 
 test_grammar:
-	python sabine/test_Grammar.py
+	cd tests && python test_Grammar.py
 
 
 clean:

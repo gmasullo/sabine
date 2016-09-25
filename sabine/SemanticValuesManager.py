@@ -14,7 +14,7 @@ def __quoted_string__(str):
   assert(str[-1] == "\"")
   if len(str) == 2:
     return ""
-  n = len(str) - 3
+  n = len(str) - 1
   return str[1:n]
 
 def __char_const__(str):

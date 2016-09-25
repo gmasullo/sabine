@@ -1,12 +1,10 @@
-from Grammar import Grammar, PDA
+import NFAlib,nfa,sys,imp
 from GrammarDescribingVisitor import GrammarDescribingVisitor 
+from Grammar import Grammar, PDA
 from nfa import NFA
 from dfa import DFA
 from SemanticValuesManager import SemanticValuesManager
 from copy import deepcopy,copy
-import NFAlib
-import nfa
-import sys
 
 class HacketGenerator:
   """
@@ -163,7 +161,6 @@ class HacketGenerator:
           print " '%s'"%(stack[i]),
         print "]"
 
-
     def __next_token(self,stream,loc):
       state_idx = 0
       buf = ""
@@ -200,7 +197,7 @@ class HacketGenerator:
                 sem_value = data.conv_func(buf)
               return True, data.label,buf,start_loc,sem_value
           else:
-            print "Unexpected char at %s "%loc,ord(ch)
+            print "Unexpected char at %s: '%c'"%(loc,ch)
             sys.exit(1)
 
     def __print_trace_info(self,state_stack,sem_stack,input_stack):
@@ -278,9 +275,9 @@ class HacketGenerator:
               self.__print_trace_info(state_stack,sem_stack,input_stack)
 
         elif action[1] == self.__ACCEPT__:
-          print "ACCEPTED!!!"
+          print "ACCEPTED: ",
           print sem_stack
-          sys.exit(1)
+          sys.exit(0)
         else:
           raise AssertionError("Internal incosinstency")
 
@@ -299,15 +296,16 @@ class HacketGenerator:
 
 
   def __get_options(self,name,options,def_value):
-    if options != None and "verbose" in options:
-      self.verbose = options["verbose"]
+    if options != None and name in options:
+      return  options[name]
     else:
-      self.verbose = def_value
+      return def_value
+
 
   def __handle_options(self,options):
     self.verbose = self.__get_options("verbose",options,False)
 
-      
+
   def __init__(self,name,tokens,grammar,type_manager,reducer,options=None):
     self.__handle_options(options)
     print "Generating tokenizer"
@@ -395,7 +393,7 @@ class HacketGenerator:
     return dfa, terminal_idx
 
 
-def generate_hacket_parser():
+def generate_hacket_parser(options=None):
   """
   this function will use the HacketGenerator to generate
   a parser to parse gramatics (from file either string) to be feeded to 
@@ -414,6 +412,12 @@ def generate_hacket_parser():
       for idx in range(1,len(lst)-1):
         print "     ",lst[idx]
 
+    def reduce_input(self,symbol,values):
+      if len(values) == 1:
+        print "--->",values[0]
+      elif len(values) == 2:
+        print "--->",values[1]
+
     def reduce_el_sequence_1(self,symbol,values):
       assert(len(values) == 1)
       return [values[0]]
@@ -427,10 +431,8 @@ def generate_hacket_parser():
       assert(len(values) == 3)
       LH = values[0]
       RH = values[1]
-      prod = [ LH, RH ]
-      print "VALUES: ",values
-      exit(1)
-      return None
+      ret = [ LH,[RH]]
+      return ret
 
     def reduce_prod_def_2(self,symbol,values):
       assert(len(values) == 4)
@@ -451,42 +453,92 @@ def generate_hacket_parser():
       ret = [ values[1] ]
       ret.extend(values[2])
       return ret
+
+    def reduce_same(self,symbol,values):
+      print "REDUCING (%s) from "%(symbol),values
+      return values[0]
     
   generator = HacketGenerator(
       "test",
       tokens = [
-          ["ident",       NFAlib.c_identifier(),    "string"],
+          ["ident",         NFAlib.c_identifier(),    "string"],
+          ["tk_token",      NFA.s("%token"),          None ],
+          ["blanks",        NFA.plus(NFAlib.space()), HacketGenerator.Ignore ],
+          ["char_const",    NFAlib.char_const(),      "char_const" ],
+          ["number",        NFAlib.int_const(),      "int_const" ],
+          ["quoted_string", NFAlib.quoted_string(),  "string_literal" ],
+
+          #  punctuation
+          ["tk_is",       NFA.s(":="),              None ],
           ["|",           NFA.i("|"),               None ],
           [";",           NFA.i(";"),               None ],
           [":",           NFA.i(":"),               None ],
           ["'",           NFA.i("'"),               None ],
-          ["tk_token",    NFA.s("%token"),          None ],
-          ["blanks",      NFA.plus(NFAlib.space()), HacketGenerator.Ignore ],
-          ["char_const",  NFAlib.char_const(),      "char_const" ]
+
+          ["*",           NFA.i("*"),               None ],
+          ["+",           NFA.i("+"),               None ],
+          [",",           NFA.i(","),               None ],
+          ["{",           NFA.i("{"),               None ],
+          ["}",           NFA.i("}"),               None ],
+          ["?",           NFA.i("?"),               None ],
         ],
       grammar = [
+          # rules for productions
+          [ "input",                [ "input_element"  ],                               "reduce_input" ],
+          [ "input",                [ "input",  "input_element" ],                      "reduce_input" ],
+          [ "input_element",        [ "production_def" ],                               "reduce_same" ],
+          [ "input_element",        [ "token_def" ],                                    "reduce_same" ],
           [ "production_def",       [ "ident", "prod_def_head", ";" ],                  "reduce_prod_def_1" ],
           [ "production_def",       [ "ident", "prod_def_head", "prod_def_tail", ";" ], "reduce_prod_def_2" ],
           [ "prod_def_head",        [ ':', "el_sequence" ],                             "reduce_prod_list"  ],
           [ "prod_def_tail",        [ '|', "el_sequence" ],                             "reduce_prod_tail_1"  ],
           [ "prod_def_tail",        [ '|', "el_sequence", "prod_def_tail" ],            "reduce_prod_tail_2"  ],
-
           [ "el_sequence",          [ "ident" ],                                        "reduce_el_sequence_1"],
-          [ "el_sequence",          [ "el_sequence", "ident" ],                         "reduce_el_sequence_2"]
+          [ "el_sequence",          [ "el_sequence", "ident" ],                         "reduce_el_sequence_2"],
+
+          # rules for token
+          [ "token_def",            [ "ident", "tk_is", "reg_expr" ],                  "reduce_same"],
+
+          [ "reg_expr",             [ "regexp_2" ],    "reduce_same" ],
+          [ "reg_expr",             [ "regexp_2", "|", "regexp_2" ],    "reduce_same" ],
+
+          [ "regexp_2",             [ "regexp_1"  ],    "reduce_same" ],
+          [ "regexp_2",             [ "regexp_2", "regexp_1" ],    "reduce_same" ],
+
+          [ "regexp_1",             [ "regexp_0" ],    "reduce_same" ],
+          [ "regexp_1",             [ "regexp_0", "*" ],    "reduce_same" ],
+          [ "regexp_1",             [ "regexp_0", "+" ],    "reduce_same" ],
+          [ "regexp_1",             [ "regexp_0", "?" ],    "reduce_same" ],
+          [ "regexp_1",             [ "regexp_0", "repeat" ],    "reduce_same" ],
+
+          [ "regexp_0",             [ "quoted_string" ], "reduce_same" ],
+          [ "regexp_0",             [ "char_const" ], "reduce_same" ],
+
+          [ "repeat",             [ "{", "number", "}" ] , "reduce_same" ],
+          [ "repeat",             [ "{", "number", ",", "}" ] , "reduce_same" ],
+          [ "repeat",             [ "{", "number", ",", "number", "}" ] , "reduce_same" ],
          ],
        type_manager = SemanticValuesManager(),
-       reducer = Reducer()
+       reducer = Reducer(),
+       options = options
     )
 
   return generator.generate()
 
 
 if __name__ == "__main__":
-  parser = generate_hacket_parser()
+  try: 
+    parser = generate_hacket_parser()
+
+  except ValueError as e:
+    print "ERROR:", e
+    sys.exit(1)
   parser.parseString("""
+ terza := "hello"
  lallo : fuffo  prima
       | rallo  seconda
       | rallo_3 terza
       ; 
+ fanno : rico_1 rico_1 ;
 """,False);
 
