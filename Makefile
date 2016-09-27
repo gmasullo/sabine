@@ -1,9 +1,13 @@
 
 #main_target: show_targets
-main_target: infix
+main_target: gabriel
 
 grammar:
 	@python sabine/HacketGenerator.py
+
+gabriel:
+	@python sabine/GabrielGenerator.py
+
 
 infix:
 	@python samples/HacketInfixCalculator.py

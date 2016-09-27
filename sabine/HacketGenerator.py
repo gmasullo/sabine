@@ -312,7 +312,7 @@ class HacketGenerator:
     self.__handle_options(options)
     print "Generating tokenizer"
     tokenizer, terminals_idx = self.__tokenizer__(tokens,type_manager)
-    print "Generating push-down automata"
+    print "Generating push-down automaton"
 
     if accept_action not in dir(reducer):
        raise ValueError("Accept action '%s' is not in reducer"%accept_action)
