@@ -47,6 +47,8 @@ class HacketGenerator:
       pass
     def rewind(self):
       pass
+    def eof(self):
+      return False
 
   class HacketStringStream(HacketStream):
     def __init__(self,string):
@@ -64,23 +66,30 @@ class HacketGenerator:
       # TODO: should check that ch is a 1 char string (either raise an exception)
       if self.pos > 0:
         self.pos = self.pos - 1
+    def eof(self):
+      return self.pos >= self.string_size
 
   class HacketFileStream(HacketStream):
     def __init__(self,filename):
       self.file = open(filename)
       self.ungetbuf = None
+      self.eof_reached = False
     def getc(self):
       if self.ungetbuf != None:
         ch = self.ungetbuf
         self.ungetbuf = None
       else:
         ch = self.file.read(1)
+        if ch == None:
+           self.eof_reached = True
         if ch == "":
           ch = None
       return ch
     def ungetc(self,ch):
       # TODO: should check that ch is a 1 char string (either raise an exception)
       self.ungetbuf = ch
+    def eof(self):
+      return self.eof_reached
 
   class ParsingLocation:
     def __init__(self):
@@ -168,22 +177,24 @@ class HacketGenerator:
       state_idx = 0
       buf = ""
       start_loc = loc.copy()
+      if stream.eof():
+        return True, "$end", buf, start_loc, None
+
       while True:
         assert(state_idx < len(self.token_state_transitions))
         state = self.token_state_transitions[state_idx]
         ch = stream.getc()
-        if ch == None:
-          return True, "$end", buf, start_loc, None
         if ch != None:
           ch_idx = ord(ch) 
         else:
           ch_idx = -1
+        print "  ->",ch_idx
         if ch_idx in state:
           state_idx = state[ch_idx]
           buf = buf + ch
           loc.countChar(ch)
         else:
-          if ch != "$end":
+          if ch != None:
             stream.ungetc(ch)
           acc_couple = self.token_accepting_states[state_idx]
           accepting = acc_couple[0]
