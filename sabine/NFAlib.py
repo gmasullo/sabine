@@ -20,7 +20,7 @@ def int_const(accepting_action=None):
   IS_1 = NFA.sequence([U,NFA.optional(L)])
   IS_2 = NFA.sequence([L,NFA.optional(U)])
   IS = NFA.alternative([IS_1,IS_2])
-  return NFA.sequence([NZ, NFA.star(D), NFA.optional(IS)],accepting_action)
+  return NFA.alternative([NFA.sequence([NZ, NFA.star(D), NFA.optional(IS)]),"0"],accepting_action)
 
 
 def quoted_string(accept_data=None):
