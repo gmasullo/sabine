@@ -187,8 +187,9 @@ class HacketGenerator:
         if ch != None:
           ch_idx = ord(ch) 
         else:
+          if state_idx == 0:
+            return True, "$end", buf, start_loc, None
           ch_idx = -1
-        print "  ->",ch_idx
         if ch_idx in state:
           state_idx = state[ch_idx]
           buf = buf + ch
@@ -211,7 +212,7 @@ class HacketGenerator:
                 sem_value = data.conv_func(buf)
               return True, data.label,buf,start_loc,sem_value
           else:
-            print "Unexpected char at %s: '%c'"%(loc,ch)
+            print "Unexpected char at %s: '%s' (read so far '%s')"%(loc,ch,buf)
             sys.exit(1)
 
     def __print_trace_info(self,state_stack,sem_stack,input_stack):
