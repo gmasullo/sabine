@@ -326,10 +326,10 @@ class HacketGenerator:
       if len(p) == 3:
         red_func_name = p[2]
         if red_func_name not in dir(reducer):
-          raise ValueError("Action for reduce rele '%s' is not a method fo reducer object"%(p))
+          raise ValueError("Action to reduce rule '%s' is not a method of reducer object"%(p))
         red_func = getattr(reducer, red_func_name)
         if not callable(red_func):
-          raise ValueError("Action for reduce rele '%s' is not a callable member in reducer object"%(p))
+          raise ValueError("Action to reduce rule '%s' is not a callable member in reducer object"%(p))
         p[2] = red_func
 
     pda = self.__pda(name,grammar,associativity,self.verbose)
