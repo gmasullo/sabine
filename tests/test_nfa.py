@@ -6,6 +6,15 @@ from sabine.nfa import NFA
 from sabine.dfa import DFA, DescribingVisitor
 import sabine.NFAlib as NFAlib
 
+cpp_stype_comment_tests = [
+  "C++ style comment",
+  NFAlib.cpp_style_comment(1234),
+  [
+    [ "asasasa //", False, None ],
+    [ "// 12345", False, None ],
+    [ "// 12345\n", True, 1234 ],
+  ]
+]
 string_tests = [
   "String tests",
   NFA.string("AB",1234), 
@@ -427,7 +436,8 @@ all_groups = [
   dot_tests,
   exclude_char_tests,
   exclude_char_tests_2,
-  quoted_string_tests
+  quoted_string_tests,
+  cpp_stype_comment_tests
 ]
 
 def __run_single_test__(nfa,cnt,test,trace_execution=False,additional_descr=""):

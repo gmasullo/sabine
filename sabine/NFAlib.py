@@ -23,6 +23,13 @@ def int_const(accepting_action=None):
   return NFA.alternative([NFA.sequence([NZ, NFA.star(D), NFA.optional(IS)]),"0"],accepting_action)
 
 
+def cpp_style_comment(accept_data=None):
+  return NFA.sequence([
+      "//",
+      NFA.star(dot()),
+      "\n"
+      ],accept_data)
+
 def quoted_string(accept_data=None):
   return NFA.sequence([
       NFA.i("\""),
