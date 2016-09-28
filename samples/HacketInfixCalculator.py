@@ -149,7 +149,7 @@ while True:
  if line == 'stop':
    break
  if line != "":
-   parser.parseString(line + " ",trace_parsing)
+   parser.parseString(line,trace_parsing)
 print "Bye"
 
 
