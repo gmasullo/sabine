@@ -24,6 +24,9 @@ def int_const(accepting_action=None):
 
 
 def cpp_style_comment(accept_data=None):
+  """
+    Return a NFA matching a C++ style comment: "//" to end of line
+  """
   return NFA.sequence([
       "//",
       NFA.star(dot()),
