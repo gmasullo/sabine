@@ -452,7 +452,7 @@ class NFA:
   @classmethod
   def string(cls,string,accept_action=None):
     if type(string) != type(""):
-      raise TypeError(string)
+      raise TypeError("Expected a string but got '%s'"%string)
     nfa = NFA("string")
     state = NFA.State()
     nfa.add_state(state)
