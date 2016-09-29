@@ -19,20 +19,20 @@ def __quoted_string__(str):
 
 def __char_const__(str):
   # decode escape chars and hex
-  if str[1] == "\\":
+  if str[2] == "\\":
     return "\\"
-  elif str[1] == "t":
+  elif str[2] == "t":
     return "\t"
-  elif str[1] == "n":
+  elif str[2] == "n":
     return "\n"
-  elif str[1] == "v":
+  elif str[2] == "v":
     return "\v"
-  elif str[1] == "f":
+  elif str[2] == "f":
     return "\f"
-  elif str[1] == "r":
+  elif str[2] == "r":
     return "\r"
   else:
-    return str[1]
+    return str[2]
 
 class SemanticValuesManager:
   """

@@ -1,38 +1,53 @@
 """
-  GabrielGenerator is generator that reads in description of a grammar (with tokens and productions)
-  from a file.
+  ** About **
 
-  This generator is using HacketGenerator to generate its own parser for the grammar.
+    GabrielGenerator is generator that reads in description of a grammar (with tokens and productions)
+    from a file.
 
-  Description of the source grammar.
+    This generator is using HacketGenerator to generate its own parser for the grammar.
 
 
+    Apart from the feature of source the grammar from a file, GabrielGenerator is also 
+    this features wit respect to HacketGenerator:
+
+    - Productions is expressed with an EBNF-like notation instead of BNF-line as Hacket
+    - Empty productions can be used 
+
+  ** Description of the source grammar. **
 
 """
 
-import NFAlib
+import NFAlib,sys
 from nfa import NFA
 from HacketGenerator import HacketGenerator
 from SemanticValuesManager import SemanticValuesManager
 
 class __Reducer:
   def __init__(self):
-    productions = [ ]
+    self.productions = [ ]
+    self.tokens = [ ]
 
   def accept(self,value):
-    print "Accepted: ",value
+    print "Accepted: "
+    print "Tokens:"
+    for token in self.tokens:
+      print "  -> ",token
+    print "Productions:"
+    for prod in self.productions:
+      print " -->",prod
 
   def __append_symb_prod(self,lst):
     LH = lst[0]
+    rght = lst[1]
     assert(type(LH)==type(""))
-    for idx in range(1,len(lst)-1):
-      print "     ",lst[idx]
+    for r in rght:
+      self.productions.append([LH,r])
 
   def reduce_input(self,symbol,values):
     if len(values) == 1:
-      print "--->",values[0]
+      pass #print "--->",values[0]
     elif len(values) == 2:
-      print "--->",values[1]
+      pass #print "--->",values[1]
 
   def reduce_el_sequence_1(self,symbol,values):
     assert(len(values) == 1)
@@ -42,6 +57,9 @@ class __Reducer:
     assert(len(values) == 2)
     values[0].append(values[1])
     return values[0]
+
+  def reduce_prod_def(self,symbol,values):
+    self.__append_symb_prod(values[0])
 
   def reduce_prod_def_1(self,symbol,values):
     assert(len(values) == 3)
@@ -70,45 +88,110 @@ class __Reducer:
     ret.extend(values[2])
     return ret
 
-  def reduce_same(self,symbol,values):
-    print "REDUCING (%s) from "%(symbol),values
+  def reduce_token_definition(self,symbol,values):
+    token_def = [ values[0], values[2] ]
+    self.tokens.append(token_def)
+
+  def reduce_quoted_string(self,symbol,values):
+    return NFA.s(values[0])
+
+  def reduce_sequence(self,symbol,values):
+    if type(values[0]) == type([]):
+      return NFA.sequence(values[0])
     return values[0]
 
+  def reduce_alternative(self,symbol,values):
+    if len(values[0]) == 1:
+      return values[0]
+    return NFA.alternative(values[0])
+
+  def print_me(self,symbol,values):
+    return values[0]
+
+  def reduce_regexp_2(self,symbol,values):
+    if type(values[0]) == type([]):
+      values[0].append(values[1])
+      return values[0]
+    ret = [ values[0], values[1] ]
+    return ret
+ 
+  def reduce_star(self,symbol,values):
+    return NFA.star(values[0])
+
+  def reduce_plus(self,symbol,values):
+    return NFA.plus(values[0])
+
+  def reduce_question_mark(self,symbol,values):
+    return NFA.optional(values[0])
+
+  def reduce_repeat(self,symbol,values):
+    print "_->",values
+
+  def reduce_interval(self,symbol,values):
+    l = len(values)
+    if l == 3:
+      return values[1]
+    elif l == 4:
+      return [ values[1] ]
+    elif l == 5:
+      return [ values[1], values[3] ]
+
+
+
+  def reduce_sep_list(self,symbol,values):
+    if len(values) == 1:
+      lst =  [values[0]]
+    elif len(values) == 3:
+      lst = values[0] 
+      lst.append(values[2])
+    else:
+      raise AssertionError("Something gone wrong with this grammar")
+    return lst
+
+
 __grammar = [
-        # rules for productions
         [ "input",                [ "input_element"  ],                               "reduce_input" ],
         [ "input",                [ "input",  "input_element" ],                      "reduce_input" ],
-        [ "input_element",        [ "production_def" ],                               "reduce_same" ],
-        [ "input_element",        [ "token_def" ],                                    "reduce_same" ],
+        [ "input_element",        [ "production_def" ],                               "reduce_prod_def"],
+        [ "input_element",        [ "token_def" ],                                    ],
+
+        # rules for productions ########################################################
         [ "production_def",       [ "ident", "prod_def_head", ";" ],                  "reduce_prod_def_1" ],
         [ "production_def",       [ "ident", "prod_def_head", "prod_def_tail", ";" ], "reduce_prod_def_2" ],
         [ "prod_def_head",        [ ':', "el_sequence" ],                             "reduce_prod_list"  ],
         [ "prod_def_tail",        [ '|', "el_sequence" ],                             "reduce_prod_tail_1"  ],
         [ "prod_def_tail",        [ '|', "el_sequence", "prod_def_tail" ],            "reduce_prod_tail_2"  ],
-        [ "el_sequence",          [ "ident" ],                                        "reduce_el_sequence_1"],
-        [ "el_sequence",          [ "el_sequence", "ident" ],                         "reduce_el_sequence_2"],
+        [ "el_sequence",          [ "ident_or_char_const" ],                                        "reduce_el_sequence_1"],
+        [ "el_sequence",          [ "el_sequence", "ident_or_char_const" ],                         "reduce_el_sequence_2"],
+        [ "ident_or_char_const",   [ "ident" ] ],
+        [ "ident_or_char_const",   [ "char_const" ], "print_me" ],
 
-        # rules for token
-        [ "token_def",            [ "ident", "tk_is", "reg_expr" ],                  "reduce_same"],
+        # rules for token ##############################################################
+        [ "token_def",            [ "ident", "tk_is", "alternative" ],  "reduce_token_definition"],
 
-        [ "reg_expr",             [ "regexp_2" ],    "reduce_same" ],
-        [ "reg_expr",             [ "regexp_2", "|", "regexp_2" ],    "reduce_same" ],
+        # alternative
+        [ "alternative",          [ "reg_expr" ], "reduce_alternative" ],
+        [ "reg_expr",             [ "sequence" ],  "reduce_sep_list"   ],
+        [ "reg_expr",             [ "reg_expr", "|", "sequence" ],"reduce_sep_list" ],
 
-        [ "regexp_2",             [ "regexp_1"  ],    "reduce_same" ],
-        [ "regexp_2",             [ "regexp_2", "regexp_1" ],    "reduce_same" ],
+        # sequence
+        [ "sequence",             [ "regexp_2"  ], "reduce_sequence" ],
+        [ "regexp_2",             [ "regexp_1"  ], ],
+        [ "regexp_2",             [ "regexp_2", "regexp_1" ], "reduce_regexp_2"  ],
 
-        [ "regexp_1",             [ "regexp_0" ],    "reduce_same" ],
-        [ "regexp_1",             [ "regexp_0", "*" ],    "reduce_same" ],
-        [ "regexp_1",             [ "regexp_0", "+" ],    "reduce_same" ],
-        [ "regexp_1",             [ "regexp_0", "?" ],    "reduce_same" ],
-        [ "regexp_1",             [ "regexp_0", "repeat" ],    "reduce_same" ],
+        # operator
+        [ "regexp_1",             [ "regexp_0" ],     ],
+        [ "regexp_1",             [ "regexp_0", "*" ], "reduce_star"],
+        [ "regexp_1",             [ "regexp_0", "+" ], "reduce_plus"],
+        [ "regexp_1",             [ "regexp_0", "?" ], "reduce_question_mark" ],
+        [ "regexp_1",             [ "regexp_0", "repeat" ], "reduce_repeat" ],
 
-        [ "regexp_0",             [ "quoted_string" ], "reduce_same" ],
-        [ "regexp_0",             [ "char_const" ], "reduce_same" ],
+        [ "regexp_0",             [ "quoted_string" ],  "reduce_quoted_string"],
+        [ "regexp_0",             [ "char_const" ], "print_me"  ],
 
-        [ "repeat",             [ "{", "number", "}" ] , "reduce_same" ],
-        [ "repeat",             [ "{", "number", ",", "}" ] , "reduce_same" ],
-        [ "repeat",             [ "{", "number", ",", "number", "}" ] , "reduce_same" ],
+        [ "repeat",             [ "{", "number", "}" ] , "reduce_interval" ],
+        [ "repeat",             [ "{", "number", ",", "}" ], "reduce_interval"   ],
+        [ "repeat",             [ "{", "number", ",", "number", "}" ] , "reduce_interval"],
       ]
 
 __tokens = [
@@ -118,6 +201,7 @@ __tokens = [
         ["char_const",    NFAlib.char_const(),      "char_const" ],
         ["number",        NFAlib.int_const(),      "int_const" ],
         ["quoted_string", NFAlib.quoted_string(),  "string_literal" ],
+        ["cpp_style_comment", NFAlib.cpp_style_comment(), HacketGenerator.Ignore ],
 
         #  punctuation
         ["tk_is",       NFA.s(":="),              None ],
@@ -152,12 +236,5 @@ if __name__ == "__main__":
   except ValueError as e:
     print "ERROR:", e
     sys.exit(1)
-  parser.parseString("""
- terza := "hello"
- lallo : fuffo  prima
-      | rallo  seconda
-      | rallo_3 terza
-      ; 
- fanno : rico_1 rico_1 ;
-""",False);
+  parser.parseFile("sabine/grammars/GabrielTestCase.sg",False)
 

@@ -1,0 +1,26 @@
+///////////////////////////////////////////////////////
+// This is the GabrielGenerator test case
+// it is used to test the GabrielGenerator
+///////////////////////////////////////////////////////
+
+token_string := "string"
+token_char := '\n'
+token_sequence := "string" "another string" "third string"
+token_star := "string" *
+token_plus := "string" +
+token_question_mark := "string" ?
+token_repeat_1 := "string" {3}
+token_repeat_2 := "string" {3,}
+token_repeat_3 := "string" {3,5}
+
+input : token_string 
+      | token_char
+      | token_sequence
+      | token_star 
+      | token_plus 
+      | token_question_mark 
+      | token_repeat_1
+      | token_repeat_2 
+      | token_repeat_3 
+      ;
+

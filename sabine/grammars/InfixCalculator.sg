@@ -5,4 +5,7 @@ expr : expr '+' expr
      | VAR
      ;
 
+NUM := "hello" | "another_num" | "third_num"
+VAR := "var_name"
+
  
