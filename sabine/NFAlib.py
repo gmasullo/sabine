@@ -108,6 +108,9 @@ def char_const(accept_data=None):
       NFA.alternative([escape_seq(),NFA._print()]),
       NFA.i("'")],accept_data)
 
+def single_char(accept_data=None):
+  return NFA.alternative([escape_seq(),NFA._print()])
+
 def c_identifier(accepting_action=None):
   """ 
       Return a NFA matching a c identifier.
