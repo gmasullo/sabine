@@ -206,7 +206,6 @@ class HacketGenerator:
               buf = ""
               start_loc = loc.copy()
             else:
-              # implement a function call for semathic data
               sem_value = None
               if data.conv_func != None:
                 sem_value = data.conv_func(buf)
@@ -239,7 +238,7 @@ class HacketGenerator:
         if lookahead in current_state and current_state[lookahead][0] == self.__LOOKAHEAD__:
           action = current_state[lookahead]
         else:
-          print "Unexpected '%s' at %s"%(str,token_loc)
+          print "Unexpected '%s' (%s) at %s"%(str,lookahead,token_loc)
           sys.exit(1)
 
         if trace_run:
