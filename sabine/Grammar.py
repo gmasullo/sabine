@@ -295,12 +295,12 @@ class PDA:
     shift_assoc = grammar.get_symbol_associativity(shift.symb)
     reduce_assoc = grammar.get_production_associativity(reduce.rule)
 
-    if reduce_assoc == None:
-      print "REDUCE:",reduce
-      print "-->",grammar.productions[reduce.rule]
-
-    if shift_assoc == None:
-      print "SHIFT:",shift
+#    if reduce_assoc == None:
+#      print "REDUCE:",reduce
+#      print "-->",grammar.productions[reduce.rule]
+#
+#    if shift_assoc == None:
+#      print "SHIFT:",shift
 
 
 
