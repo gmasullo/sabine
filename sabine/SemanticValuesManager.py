@@ -18,21 +18,24 @@ def __quoted_string__(str):
   return str[1:n]
 
 def __char_const__(str):
+  if len(str) == 3:
+    return str[1]
+  elif len(str) == 4 and str[1] == '\\':
   # decode escape chars and hex
-  if str[2] == "\\":
-    return "\\"
-  elif str[2] == "t":
-    return "\t"
-  elif str[2] == "n":
-    return "\n"
-  elif str[2] == "v":
-    return "\v"
-  elif str[2] == "f":
-    return "\f"
-  elif str[2] == "r":
-    return "\r"
-  else:
-    return str[2]
+    if str[2] == "\\":
+      return "\\"
+    elif str[2] == "t":
+      return "\t"
+    elif str[2] == "n":
+      return "\n"
+    elif str[2] == "v":
+      return "\v"
+    elif str[2] == "f":
+      return "\f"
+    elif str[2] == "r":
+      return "\r"
+    else:
+      return str[2]
 
 class SemanticValuesManager:
   """
