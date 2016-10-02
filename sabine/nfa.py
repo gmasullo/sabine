@@ -319,7 +319,7 @@ class NFA:
     visitor.deinit_visits(self)
 
   @classmethod
-  def __from_to_string_to_nfa__(cls,inp):
+  def __from_to_string_to_nfa(cls,inp):
     if type(inp) == type(""):
       if len(inp) == 0:
         raise ValueError(inp)
@@ -430,7 +430,7 @@ class NFA:
       if type(s) == type("") and len(s) == 1:
         s = [ s, s ]
       if type(s) != type([]):
-        raise TypeError(s)
+        raise TypeError("Expected array, got '%s' instead"%s)
       if len(s) != 2:
         raise ValueError(s)
 
@@ -473,7 +473,7 @@ class NFA:
   def sequence(cls,children,accept_action=None):
     nfa = NFA("sequence")
     for child_nfa in children:
-      child_nfa = cls.__from_to_string_to_nfa__(child_nfa)
+      child_nfa = cls.__from_to_string_to_nfa(child_nfa)
       if not isinstance(child_nfa,NFA):
         raise TypeError(child_nfa)
       base_idx = nfa.get_number_of_states()
@@ -496,7 +496,7 @@ class NFA:
 
   @classmethod
   def star_old(cls,child,accept_action=None):
-    child = cls.__from_to_string_to_nfa__(child)
+    child = cls.__from_to_string_to_nfa(child)
     nfa = NFA("star")
     state = NFA.State()
     state.add_transition(NFA.InputSet.EPSILON, child.get_number_of_states()+1)
@@ -523,7 +523,7 @@ class NFA:
 
   @classmethod
   def star(cls,child,accept_action=None):
-    child = cls.__from_to_string_to_nfa__(child)
+    child = cls.__from_to_string_to_nfa(child)
     nfa = NFA("star")
     states = child.get_states()
     sink_states =  []
@@ -546,7 +546,7 @@ class NFA:
 
   @classmethod
   def clone(cls,src,accept_action=None):
-    src = cls.__from_to_string_to_nfa__(src)
+    src = cls.__from_to_string_to_nfa(src)
     nfa = NFA("same")
     states = src.get_states()
     for ostate in states:
@@ -558,7 +558,7 @@ class NFA:
 
   @classmethod
   def plus(cls,child,accept_action=None):
-    child = cls.__from_to_string_to_nfa__(child)
+    child = cls.__from_to_string_to_nfa(child)
     nfa = NFA("plus")
     states = child.get_states()
     sink_states =  []
@@ -576,7 +576,7 @@ class NFA:
 
   @classmethod
   def optional(cls,child,accept_action=None):
-    child = cls.__from_to_string_to_nfa__(child)
+    child = cls.__from_to_string_to_nfa(child)
     nfa = NFA("optional")
 
     state = NFA.State()
@@ -599,7 +599,7 @@ class NFA:
     nfa.add_state(state_0)
     sink_states = [ ]
     for child_nfa in list_of_choices:
-      child_nfa = cls.__from_to_string_to_nfa__(child_nfa)
+      child_nfa = cls.__from_to_string_to_nfa(child_nfa)
       states = child_nfa.get_states()
       base_idx = nfa.get_number_of_states()
       state_0.add_transition(NFA.InputSet.EPSILON,base_idx)
