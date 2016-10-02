@@ -151,7 +151,18 @@ class PDA:
       self.reduces = [ ]
       # actions contains shifts, gotos and reduces. indexed by symbol
       self.actions = { }
+      self.data_lst = [ ]
       grammar.calculate_first_and_follow_sets()
+
+      for item in items:
+        data = item.get_data()
+        if data != None:
+          self.data_lst.append(data)
+      
+      if len(self.data_lst) != 0:
+        print "GNOGNGNGNGNG"
+
+
       if trace_creation:
         print "        creating state idx: %d Item: "%idx,items
       visited = {}
@@ -172,7 +183,7 @@ class PDA:
       return ret
 
 
-    def __append_to_actions__(self,symb,what):
+    def __append_to_actions(self,symb,what):
       if symb in self.actions:
         self.actions[symb].append(what)
       else:
@@ -180,7 +191,7 @@ class PDA:
 
 
     def add_accept(self,symb,rule_number):
-      self.__append_to_actions__(symb,self.Accept(rule_number))
+      self.__append_to_actions(symb,self.Accept(rule_number))
 
     def add_reduce(self,symb,reducing_rule,rule_size,reduced_symbol,generating_item,rule_data):
       if type(symb) != type(""):
@@ -189,7 +200,7 @@ class PDA:
         raise "reducing_rule should be an integer, it is instead '%s'"%snext_state
       rdce = self.Reduce(symb,reducing_rule,rule_size,reduced_symbol,generating_item,rule_data)
       self.reduces.append(rdce)
-      self.__append_to_actions__(symb,rdce)
+      self.__append_to_actions(symb,rdce)
       return rdce
 
 
@@ -200,7 +211,7 @@ class PDA:
         raise "next_state should be an integer, it is instead '%s'"%snext_state
       shift = self.Shift(symb,next_state,generating_item)
       self.shifts.append(shift)
-      self.__append_to_actions__(symb,shift)
+      self.__append_to_actions(symb,shift)
       return shift
 
     def add_goto(self,symb,next_state,generating_item):
@@ -210,7 +221,7 @@ class PDA:
         raise "next_state should be an integer, it is instead '%s'"%snext_state
       goto = self.Goto(symb,next_state,generating_item)
       self.gotos.append(goto)
-      self.__append_to_actions__(symb,goto)
+      self.__append_to_actions(symb,goto)
       return goto
 
     def describe(self,describe_closure=False):
@@ -340,7 +351,7 @@ class PDA:
     return actions
 
       
-  def __init__(self,grammar,max_number_of_states=50,trace_creation=False):
+  def __init__(self,grammar,max_number_of_states=500,trace_creation=False):
     self.states = [ ]
     self.conflicts = [ ]
 
@@ -586,21 +597,31 @@ class Grammar:
         return None
       return self.prod.RH[self.pos-1]
 
-
     def get_last_symbol(self):
       return self.prod.RH[-1]
 
+    def get_data(self):
+      return self.prod.get_data_at_pos(self.pos)
+
 
   class Production:
-    def __init__(self,idx,LH,RH,data=None):
+    def __init__(self,idx,LH,RH,RH_data=None,data=None):
       if type(LH) != type(""):
         raise TypeError("Left-hand production is malformed '%s'"%RH)
       if type(RH) != type([]):
         raise TypeError("Right-hand production is malformed '%s'"%RH)
       self.LH = LH
       self.RH = RH
+      self.RH_data = RH_data
       self.idx = idx
       self.data = data
+
+    def get_data_at_pos(self,pos):
+      if self.RH_data == None:
+        return None
+      if pos >= len(self.RH) -1 or pos < 0:
+        return None
+      return self.RH_data[pos]
 
     def get_follow_set(self,grammar):
       last_symbol = self.RH[-1]
@@ -829,12 +850,24 @@ class Grammar:
       raise TypeError("Production is not wellformed: %s"%prod)
 
     LH = prod[0]
-    RH = prod[1]
+    # RH = prod[1]
+
+    RH = [ ]
+    RH_data = [ ]
+    for e in prod[1]:
+      if type(e) == type(""):
+        RH.append(e)
+        RH_data.append(None)
+      elif type(e) == type([]) and len(e) == 2 and type(e[0]) == type(""):
+        RH.append(e[0])
+        RH_data.append(e[1])
+      else:
+        raise TypeError("Production is not wellformed: %s"%prod[1])
+
     if len(prod) == 3:
       rule_data = prod[2]
     else:
       rule_data = None
-
 
     if len(self.productions) == 0:
       prod = self.Production(0,"$accept",[ LH, "$end" ])
@@ -845,7 +878,7 @@ class Grammar:
       self.productions.append(prod)
 
     prod_idx = len(self.productions)
-    prod = self.Production(prod_idx,LH,RH,rule_data)
+    prod = self.Production(prod_idx,LH,RH,RH_data,rule_data)
     self.productions.append(prod)
 
     symb = self.add_symbol(LH)
