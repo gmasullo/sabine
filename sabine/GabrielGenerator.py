@@ -26,6 +26,7 @@ class __Reducer:
   def __init__(self):
     self.productions = [ ]
     self.tokens = [ ]
+    self.fragments = { }
 
   def accept(self,value):
     print "Accepted: "
@@ -89,11 +90,43 @@ class __Reducer:
     return ret
 
   def reduce_token_definition(self,symbol,values):
-    token_def = [ values[0], values[2] ]
-    self.tokens.append(token_def)
+    if len(values) == 4 and values[0] == None:
+      frag_name = values[1]
+      frag_nfa = values[3]
+      self.fragments[frag_name] = frag_nfa
+    else:  
+      if len(values) == 4:
+        sem_type = values[3]
+        if sem_type == None:
+          sem_type = HacketGenerator.Ignore()
+      else:
+        sem_type = None
+      token_def = [ values[0], values[2], sem_type ]
+      self.tokens.append(token_def)
 
   def reduce_quoted_string(self,symbol,values):
     return NFA.s(values[0])
+
+  def reduce_char_const(self,symbol,values):
+    return NFA.i(values[0])
+
+  def reduce_par(self,symbol,values):
+    return values[1]
+
+  def reduce_fragment(self,symbol,values):
+    frag_name = values[1]
+    if frag_name not in self.fragments:
+      raise ValueError( "Error: undefined fragment '%s'"%frag_name)
+    return self.fragments[frag_name]
+
+  def reduce_sem_type(self,symbol,values):
+    return values[1]
+
+  def reduce_char_set(self,symbol,values):
+    return NFA.chars_set(values[1])
+
+  def reduce_negate_char_set(self,symbol,values):
+    return NFAlib.exclude_char_set(values[1])
 
   def reduce_sequence(self,symbol,values):
     if type(values[0]) == type([]):
@@ -102,7 +135,7 @@ class __Reducer:
 
   def reduce_alternative(self,symbol,values):
     if len(values[0]) == 1:
-      return values[0]
+      return values[0][0]
     return NFA.alternative(values[0])
 
   def print_me(self,symbol,values):
@@ -125,7 +158,20 @@ class __Reducer:
     return NFA.optional(values[0])
 
   def reduce_repeat(self,symbol,values):
-    print "_->",values
+    nfa = values[0]
+    rep = values[1]
+    if type(rep) == type(1):
+      v = [ ]
+      for i in range(rep):
+        v.append(nfa)
+      return NFA.sequence(v)
+    if len(rep) == 1:
+      v = [ ]
+      for i in range(rep[0]):
+        v.append(nfa)
+      v.append(NFA.star(nfa))
+      return NFA.sequence(v)
+    raise AssertionError("Not implemented")
 
   def reduce_interval(self,symbol,values):
     l = len(values)
@@ -136,8 +182,6 @@ class __Reducer:
     elif l == 5:
       return [ values[1], values[3] ]
 
-
-
   def reduce_sep_list(self,symbol,values):
     if len(values) == 1:
       lst =  [values[0]]
@@ -147,6 +191,24 @@ class __Reducer:
     else:
       raise AssertionError("Something gone wrong with this grammar")
     return lst
+
+  def reduce_list(self,symbol,values):
+    if len(values) == 1:
+       lst = [values[0]]
+    elif len(values) == 2:
+       lst = values[0]
+       lst.append(values[1])
+    else:
+      raise AssertionError("Something gone wrong with this grammar")
+    return lst
+
+  def reduce_char_set_element(self,symbol,values):
+    if len(values) == 3:
+      ret = [ values[0], values[2] ]
+    elif len(values) == 1:
+      ret = values[0]
+    return ret
+
 
 
 __grammar = [
@@ -161,13 +223,17 @@ __grammar = [
         [ "prod_def_head",        [ ':', "el_sequence" ],                             "reduce_prod_list"  ],
         [ "prod_def_tail",        [ '|', "el_sequence" ],                             "reduce_prod_tail_1"  ],
         [ "prod_def_tail",        [ '|', "el_sequence", "prod_def_tail" ],            "reduce_prod_tail_2"  ],
-        [ "el_sequence",          [ "ident_or_char_const" ],                                        "reduce_el_sequence_1"],
-        [ "el_sequence",          [ "el_sequence", "ident_or_char_const" ],                         "reduce_el_sequence_2"],
-        [ "ident_or_char_const",   [ "ident" ] ],
-        [ "ident_or_char_const",   [ "char_const" ], "print_me" ],
+        [ "el_sequence",          [ "ident" ],                                        "reduce_el_sequence_1"],
+        [ "el_sequence",          [ "el_sequence", "ident" ],                         "reduce_el_sequence_2"],
 
         # rules for token ##############################################################
-        [ "token_def",            [ "ident", "tk_is", "alternative" ],  "reduce_token_definition"],
+        [ "token_def",            [ "ident", "tk_is", "alternative", "sem_type" ],  "reduce_token_definition"],
+        [ "token_def",            [ "ident", "tk_is", "alternative", "tk_ignore" ], "reduce_token_definition"],
+        [ "token_def",            [ "ident", "tk_is", "alternative"  ],             "reduce_token_definition"],
+        [ "token_def",            [ 'tk_fragment', "ident", "tk_is", "alternative"  ],             "reduce_token_definition"],
+
+
+        [ "sem_type", [ "<", "ident", ">" ], "reduce_sem_type" ],
 
         # alternative
         [ "alternative",          [ "reg_expr" ], "reduce_alternative" ],
@@ -179,24 +245,37 @@ __grammar = [
         [ "regexp_2",             [ "regexp_1"  ], ],
         [ "regexp_2",             [ "regexp_2", "regexp_1" ], "reduce_regexp_2"  ],
 
-        # operator
-        [ "regexp_1",             [ "regexp_0" ],     ],
+        # operators
+        [ "regexp_1",             [ "regexp_0" ]],
         [ "regexp_1",             [ "regexp_0", "*" ], "reduce_star"],
         [ "regexp_1",             [ "regexp_0", "+" ], "reduce_plus"],
         [ "regexp_1",             [ "regexp_0", "?" ], "reduce_question_mark" ],
         [ "regexp_1",             [ "regexp_0", "repeat" ], "reduce_repeat" ],
 
         [ "regexp_0",             [ "quoted_string" ],  "reduce_quoted_string"],
-        [ "regexp_0",             [ "char_const" ], "print_me"  ],
+        [ "regexp_0",             [ "char_const" ],  "reduce_char_const"],
+        [ "regexp_0",             [ "[", "char_set", "]" ], "reduce_char_set"  ],
+        [ "regexp_0",             [ "tk_negate_set", "char_set", "]" ], "reduce_negate_char_set"  ],
+        [ "regexp_0",             [ "(", "alternative", ")" ], "reduce_par"  ],
+        [ "regexp_0",             [ "@", "ident" ], "reduce_fragment"  ],
 
         [ "repeat",             [ "{", "number", "}" ] , "reduce_interval" ],
         [ "repeat",             [ "{", "number", ",", "}" ], "reduce_interval"   ],
         [ "repeat",             [ "{", "number", ",", "number", "}" ] , "reduce_interval"],
+
+        ["char_set",["char_set_element"], "reduce_list"],
+        ["char_set",["char_set","char_set_element"], "reduce_list"],
+
+        ["char_set_element",["char_const"], "reduce_char_set_element"],
+        ["char_set_element",["char_const","double_dot","char_const"], "reduce_char_set_element"],
+
       ]
 
 __tokens = [
-        ["ident",         NFAlib.c_identifier(),    "string"],
         ["tk_token",      NFA.s("%token"),          None ],
+        ["tk_ignore",      NFA.s("%ignore"),          None ],
+        ["tk_fragment",NFA.s("%fragment"),              None ],
+
         ["blanks",        NFA.plus(NFAlib.space()), HacketGenerator.Ignore ],
         ["char_const",    NFAlib.char_const(),      "char_const" ],
         ["number",        NFAlib.int_const(),      "int_const" ],
@@ -205,10 +284,19 @@ __tokens = [
 
         #  punctuation
         ["tk_is",       NFA.s(":="),              None ],
+        ["tk_negate_set",NFA.s("~["),              None ],
         ["|",           NFA.i("|"),               None ],
+        ["@",           NFA.i("@"),               "string" ],
         [";",           NFA.i(";"),               None ],
         [":",           NFA.i(":"),               None ],
         ["'",           NFA.i("'"),               None ],
+        ["-",           NFA.i("-"),               None ],
+        ["[",           NFA.i("["),               None ],
+        ["]",           NFA.i("]"),               None ],
+        ["(",           NFA.i("("),               None ],
+        [")",           NFA.i(")"),               None ],
+        ["<",           NFA.i("<"),               None ],
+        [">",           NFA.i(">"),               None ],
 
         ["*",           NFA.i("*"),               None ],
         ["+",           NFA.i("+"),               None ],
@@ -216,6 +304,8 @@ __tokens = [
         ["{",           NFA.i("{"),               None ],
         ["}",           NFA.i("}"),               None ],
         ["?",           NFA.i("?"),               None ],
+        ["ident",         NFAlib.c_identifier(),    "string"],
+        ["double_dot", NFA.s(".."), None ],
       ]
     
 #def __init__(self,name,tokens,grammar,associativity,type_manager,reducer,accept_action,options=None):
@@ -236,5 +326,6 @@ if __name__ == "__main__":
   except ValueError as e:
     print "ERROR:", e
     sys.exit(1)
-  parser.parseFile("sabine/grammars/GabrielTestCase.sg",False)
+  opt_trace = False
+  parser.parseFile("sabine/grammars/GabrielTestCase.sg",opt_trace)
 

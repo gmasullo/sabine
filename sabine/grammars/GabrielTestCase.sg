@@ -3,17 +3,39 @@
 // it is used to test the GabrielGenerator
 ///////////////////////////////////////////////////////
 
-token_string := "string"
-token_char := '\n'
+token_string := "string" <string>
+token_char := '\n' %ignore
+token_char := '\\' %ignore
 token_sequence := "string" "another string" "third string"
 token_star := "string" *
 token_plus := "string" +
 token_question_mark := "string" ?
 token_repeat_1 := "string" {3}
 token_repeat_2 := "string" {3,}
-token_repeat_3 := "string" {3,5}
+token_char_set_1 := ['A'..'Z']
+token_char_set_2 := ['A'..'Z' 'a'..'z' '0'..'9'  '_']
+token_char_set_3 := ['A'..'Z' 'a'..'z' '_'] ['A'..'Z' 'a'..'z' '0'..'9'  '_'] *
 
-input : token_string 
+// taken from lua grammar
+
+%fragment Digit := ['0'..'9']
+
+%fragment DecimalEscape := ('\\' @Digit) | ('\\' @Digit @Digit) | ('\\' ['0'..'2'] @Digit @Digit)
+    
+//%fragment HexEscape := '\\' 'x' @HexDigit @HexDigit
+
+%fragment EscapeSequence := '\\' ('a' |'b' | 'f' | 'n' | 'r' | 't' | 'v' | 'z' | '"'| '\' '\\') | '\\' '\r'? '\n' | @DecimalEscape  
+    //| @HexEscape | @UtfEscape
+
+NORMALSTRING := '"' ( @EscapeSequence | ~['\\' '"'] )* '"' 
+
+input 
+  : input input_element
+  | input_element
+  ;
+
+input_element 
+      : token_string 
       | token_char
       | token_sequence
       | token_star 
@@ -21,6 +43,8 @@ input : token_string
       | token_question_mark 
       | token_repeat_1
       | token_repeat_2 
-      | token_repeat_3 
+      | token_char_set_1
+      | token_char_set_2
+      | token_char_set_3
       ;
 
