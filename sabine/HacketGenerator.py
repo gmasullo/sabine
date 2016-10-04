@@ -325,13 +325,15 @@ class HacketGenerator:
     tokenizer, terminals_idx = self.__tokenizer__(tokens,type_manager)
     print "Generating push-down automaton"
 
-    if accept_action not in dir(reducer):
-       raise ValueError("Accept action '%s' is not in reducer"%accept_action)
+    if accept_action != None:
+      if  accept_action not in dir(reducer):
+         raise ValueError("Accept action '%s' is not in reducer"%accept_action)
+      accept_action_func = getattr(reducer,accept_action)
+      if not callable(accept_action_func):
+        raise ValueError("Accept action '%s' is not a function of reducer"%accept_action)
+    else:
+      accept_action_func = None
 
-    accept_action_func = getattr(reducer,accept_action)
-
-    if not callable(accept_action_func):
-      raise ValueError("Accept action '%s' is not a function of reducer"%accept_action)
 
     for p in grammar:
       if len(p) == 3:

@@ -10,8 +10,8 @@ def __string__(str):
   return (str)
 
 def __quoted_string__(str):
-  assert(str[0] == "\"")
-  assert(str[-1] == "\"")
+  assert(str[0] == "\"" or str[0] == "'")
+  assert(str[-1] == "\"" or str[-1] == "'")
   if len(str) == 2:
     return ""
   n = len(str) - 1

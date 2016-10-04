@@ -17,7 +17,7 @@
 
 """
 
-import NFAlib,sys
+import NFAlib,sys,getopt
 from nfa import NFA
 from HacketGenerator import HacketGenerator
 from SemanticValuesManager import SemanticValuesManager
@@ -36,6 +36,16 @@ class __Reducer:
     print "Productions:"
     for prod in self.productions:
       print " -->",prod
+    generator = HacketGenerator(
+        "test",
+         tokens = self.tokens,
+         grammar = self.productions,
+         associativity = None,
+         accept_action = None,
+         type_manager = SemanticValuesManager(),
+         reducer = None,
+         options = None #options
+      )
 
   def __append_symb_prod(self,lst):
     LH = lst[0]
@@ -98,7 +108,7 @@ class __Reducer:
       if len(values) == 4:
         sem_type = values[3]
         if sem_type == None:
-          sem_type = HacketGenerator.Ignore()
+          sem_type = HacketGenerator.Ignore
       else:
         sem_type = None
       token_def = [ values[0], values[2], sem_type ]
@@ -223,8 +233,27 @@ __grammar = [
         [ "prod_def_head",        [ ':', "el_sequence" ],                             "reduce_prod_list"  ],
         [ "prod_def_tail",        [ '|', "el_sequence" ],                             "reduce_prod_tail_1"  ],
         [ "prod_def_tail",        [ '|', "el_sequence", "prod_def_tail" ],            "reduce_prod_tail_2"  ],
-        [ "el_sequence",          [ "ident" ],                                        "reduce_el_sequence_1"],
-        [ "el_sequence",          [ "el_sequence", "ident" ],                         "reduce_el_sequence_2"],
+        [ "el_sequence",          [ "ident_and_op" ],                                        "reduce_el_sequence_1"],
+        [ "el_sequence",          [ "el_sequence", "ident_and_op" ],                         "reduce_el_sequence_2"],
+
+        ["ident_and_op", [ "par_exp", "*" ] ],
+        ["ident_and_op", [ "par_exp", "?" ] ],
+        ["ident_and_op", [ "par_exp", "+" ] ],
+        ["ident_and_op", [ "par_exp"] ],
+
+        [ "par_exp", [ "(", "or_sequence", ")" ] ],
+        [ "par_exp", [ "simple_exp_list" ] ],
+
+        [ "or_sequence", [ "simple_exp_list" ] ],
+        [ "or_sequence", [ "or_sequence", "|", "simple_exp_list"] ],
+
+        [ "simple_exp_list", [ "simple_exp_list", "simple_exp" ] ],
+        [ "simple_exp_list", [ "simple_exp" ] ],
+
+        ["simple_exp", [ "char_const"] ],
+        ["simple_exp", [ "ident"] ],
+        ["simple_exp", [ "single_quoted_string"] ],
+        ["simple_exp", [ "ident_and_op"] ],
 
         # rules for token ##############################################################
         [ "token_def",            [ "ident", "tk_is", "alternative", "sem_type" ],  "reduce_token_definition"],
@@ -280,6 +309,7 @@ __tokens = [
         ["char_const",    NFAlib.char_const(),      "char_const" ],
         ["number",        NFAlib.int_const(),      "int_const" ],
         ["quoted_string", NFAlib.quoted_string(),  "string_literal" ],
+        ["single_quoted_string", NFAlib.single_quoted_string(),  "string_literal" ],
         ["cpp_style_comment", NFAlib.cpp_style_comment(), HacketGenerator.Ignore ],
 
         #  punctuation
@@ -326,6 +356,10 @@ if __name__ == "__main__":
   except ValueError as e:
     print "ERROR:", e
     sys.exit(1)
+#   try:
+#     opts, args = getopt.getopt(argv,"hi:o:",["ifile=","ofile="])
+#   except getopt.GetoptError:
+#     sys.exit(2)
   opt_trace = False
-  parser.parseFile("sabine/grammars/GabrielTestCase.sg",opt_trace)
+  parser.parseFile("sabine/grammars/lua.sg",opt_trace)
 

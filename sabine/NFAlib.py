@@ -40,6 +40,13 @@ def quoted_string(accept_data=None):
       NFA.i("\""),
       ],accept_data)
 
+def single_quoted_string(accept_data=None):
+  return NFA.sequence([
+      NFA.i("\'"),
+      NFA.star(exclude_char_set(["\'"])),
+      NFA.i("\'"),
+      ],accept_data)
+
 def dot(accept_data=None):
   """
       Return an NFA matching all but ascii values 10 and 13

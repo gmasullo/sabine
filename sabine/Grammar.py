@@ -295,15 +295,6 @@ class PDA:
     shift_assoc = grammar.get_symbol_associativity(shift.symb)
     reduce_assoc = grammar.get_production_associativity(reduce.rule)
 
-#    if reduce_assoc == None:
-#      print "REDUCE:",reduce
-#      print "-->",grammar.productions[reduce.rule]
-#
-#    if shift_assoc == None:
-#      print "SHIFT:",shift
-
-
-
     if shift_assoc != None and reduce_assoc != None:
 
       assert(type(shift_assoc) == type([]) and len(shift_assoc)==2) 
@@ -326,11 +317,16 @@ class PDA:
         return [ shift ]
       return [ reduce ]
 
-    self.__add_shift_reduce_conflict__(state,shift,reduce)
+    self.__add_shift_reduce_conflict(state,shift,reduce)
     
     # first version always prefer reduce
     return [ reduce ]
 
+  def __resolve_reduce_reduce(self,state,symb,reduce_1,reduce_2,grammar):
+    assert(reduce_1.get_action_name() == "reduce")
+    assert(reduce_2.get_action_name() == "reduce")
+    self.__add_reduce_reduce_conflict(state,reduce_1,reduce_2)
+    return [ reduce_1 ]
    
   def __handle_conflicts(self,state,symb,actions,grammar):
     if len(actions) == 2:
@@ -340,6 +336,9 @@ class PDA:
       if actions[0].get_action_name() == "reduce" and\
          actions[1].get_action_name() == "shift":
         return self.__resolve_shift_reduce(state,symb,actions[1], actions[0],grammar)
+      if actions[0].get_action_name() == "reduce" and\
+         actions[1].get_action_name() == "reduce":
+        return self.__resolve_reduce_reduce(state,symb,actions[0], actions[1],grammar)
       print "%s/%s conflict on state %d: '%s' against '%s'"%(
           actions[0].get_action_name(),actions[1].get_action_name(),
           state.idx,
@@ -392,13 +391,13 @@ class PDA:
         actions = state.actions[symbol]
         state.actions[symbol] = self.__handle_conflicts(state,symbol,actions,grammar)
 
-  def __add_shift_reduce_conflict__(self,state,shift,reduce):
+  def __add_shift_reduce_conflict(self,state,shift,reduce):
       conflict = self.ShiftReduceConflict(state,shift,reduce)
       self.conflicts.append(conflict)
       return conflict
 
-  def __add_reduce_reduce_conflict__(self,reduce_1,reduce_2):
-      conflict = self.ReduceReduceConflict(reduce_1,reduce_2)
+  def __add_reduce_reduce_conflict(self,state,reduce_1,reduce_2):
+      conflict = self.ReduceReduceConflict(state,reduce_1,reduce_2)
       self.conflicts.append(conflict)
       return conflict
 
