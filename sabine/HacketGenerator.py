@@ -220,7 +220,7 @@ class HacketGenerator:
       print "  symbol stack: ",
       self.__print_input_stack__(input_stack)
 
-    def __parse(self,stream,max_iterations=1000,trace_run=False):
+    def __parse(self,stream,max_iterations=10000,trace_run=False):
       loc = HacketGenerator.ParsingLocation()
       state_stack = [ 0 ]
       input_stack = [  ]
@@ -233,7 +233,7 @@ class HacketGenerator:
 
         current_state = self.syntax_states[current_state_idx]
         if trace_run:
-          print "\nstate %d - Lookhaed: '%s'"%(current_state_idx, lookahead)
+          print "\nstate %d - Lookhaed: '%s' at %s"%(current_state_idx, lookahead,token_loc)
 
         if lookahead in current_state and current_state[lookahead][0] == self.__LOOKAHEAD__:
           action = current_state[lookahead]
@@ -296,6 +296,7 @@ class HacketGenerator:
 
         n_iterations = n_iterations + 1
         if n_iterations > max_iterations:
+          print "Reached max iterations"
           break
         
 
