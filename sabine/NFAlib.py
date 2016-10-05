@@ -107,7 +107,7 @@ def space(accept_data=None):
 
 def escape_seq(accept_data=None):
   return NFA.sequence(
-      [NFA.i('\\'), NFA.alternative(["\\","t","n","v","f","r"])],accept_data)
+      [NFA.i('\\'), NFA.alternative(["'","\\","t","n","v","f","r"])],accept_data)
 
 def char_const(accept_data=None):
   return NFA.sequence(
