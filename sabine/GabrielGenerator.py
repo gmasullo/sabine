@@ -60,45 +60,6 @@ class __Reducer:
     elif len(values) == 2:
       pass #print "--->",values[1]
 
-  def reduce_el_sequence_1(self,symbol,values):
-    assert(len(values) == 1)
-    return [values[0]]
-
-  def reduce_el_sequence_2(self,symbol,values):
-    assert(len(values) == 2)
-    values[0].append(values[1])
-    return values[0]
-
-  def reduce_prod_def(self,symbol,values):
-    self.__append_symb_prod(values[0])
-
-  def reduce_prod_def_1(self,symbol,values):
-    assert(len(values) == 3)
-    LH = values[0]
-    RH = values[1]
-    ret = [ LH,[RH]]
-    return ret
-
-  def reduce_prod_def_2(self,symbol,values):
-    assert(len(values) == 4)
-    ret = [values[1]]
-    ret.extend(values[2])
-    return [ values[0], ret ]
-
-  def reduce_prod_list(self,symbol,values):
-    assert(len(values) == 2)
-    return values[1]
-
-  def reduce_prod_tail_1(self,symbol,values):
-    assert(len(values) == 2)
-    return [values[1]]
-
-  def reduce_prod_tail_2(self,symbol,values):
-    assert(len(values) == 3)
-    ret = [ values[1] ]
-    ret.extend(values[2])
-    return ret
-
   def reduce_token_definition(self,symbol,values):
     if len(values) == 4 and values[0] == None:
       frag_name = values[1]
@@ -164,6 +125,9 @@ class __Reducer:
   def reduce_plus(self,symbol,values):
     return NFA.plus(values[0])
 
+  def reduce_dot(self,symbol,values):
+    return NFAlib.dot()
+
   def reduce_question_mark(self,symbol,values):
     return NFA.optional(values[0])
 
@@ -220,40 +184,38 @@ class __Reducer:
     return ret
 
 
+  def reduce_prod_string(self,symbol,values):
+    print "String: '%s'"%values[0]
+
+  def reduce_prod_ident(self,symbol,values):
+    print "Ident: '%s'"%values[0]
+
 
 __grammar = [
         [ "input",                [ "input_element"  ],                               "reduce_input" ],
         [ "input",                [ "input",  "input_element" ],                      "reduce_input" ],
-        [ "input_element",        [ "production_def" ],                               "reduce_prod_def"],
+        [ "input_element",        [ "production_def" ],                               ],
         [ "input_element",        [ "token_def" ],                                    ],
 
         # rules for productions ########################################################
-        [ "production_def",       [ "ident", "prod_def_head", ";" ],                  "reduce_prod_def_1" ],
-        [ "production_def",       [ "ident", "prod_def_head", "prod_def_tail", ";" ], "reduce_prod_def_2" ],
-        [ "prod_def_head",        [ ':', "el_sequence" ],                             "reduce_prod_list"  ],
-        [ "prod_def_tail",        [ '|', "el_sequence" ],                             "reduce_prod_tail_1"  ],
-        [ "prod_def_tail",        [ '|', "el_sequence", "prod_def_tail" ],            "reduce_prod_tail_2"  ],
-        [ "el_sequence",          [ "ident_and_op" ],                                        "reduce_el_sequence_1"],
-        [ "el_sequence",          [ "el_sequence", "ident_and_op" ],                         "reduce_el_sequence_2"],
+        [ "production_def",       [ "ident", ":", "prod_alternative", ";" ] ],
 
-        ["ident_and_op", [ "par_exp", "*" ] ],
-        ["ident_and_op", [ "par_exp", "?" ] ],
-        ["ident_and_op", [ "par_exp", "+" ] ],
-        ["ident_and_op", [ "par_exp"] ],
+        [ "prod_alternative",       [ "prod_sequence" ] ],
+        [ "prod_alternative",       [ "prod_alternative", "|", "prod_sequence" ] ],
 
-        [ "par_exp", [ "(", "or_sequence", ")" ] ],
-        [ "par_exp", [ "simple_exp_list" ] ],
+        [ "prod_sequence",          [ "prod_exp_1" ] ],
+        [ "prod_sequence",          [ "prod_sequence", "prod_exp_1" ] ],
 
-        [ "or_sequence", [ "simple_exp_list" ] ],
-        [ "or_sequence", [ "or_sequence", "|", "simple_exp_list"] ],
+        [ "prod_exp_1", [ "prod_exp_0" ]],
+        [ "prod_exp_1", [ "prod_exp_0", "*" ]],
+        [ "prod_exp_1", [ "prod_exp_0", "?" ]],
+        [ "prod_exp_1", [ "prod_exp_0", "+" ]],
 
-        [ "simple_exp_list", [ "simple_exp_list", "simple_exp" ] ],
-        [ "simple_exp_list", [ "simple_exp" ] ],
-
-        ["simple_exp", [ "char_const"] ],
-        ["simple_exp", [ "ident"] ],
-        ["simple_exp", [ "single_quoted_string"] ],
-        ["simple_exp", [ "ident_and_op"] ],
+        [ "prod_exp_0", ["ident"], "reduce_prod_ident" ],
+        [ "prod_exp_0", ["quoted_string"], "reduce_prod_string" ],
+        [ "prod_exp_0", ["single_quoted_string" ], "reduce_prod_string"],
+        [ "prod_exp_0", ["char_const" ], "reduce_prod_string"],
+        [ "prod_exp_0", ["(", "prod_alternative" ,")"]],
 
         # rules for token ##############################################################
         [ "token_def",            [ "ident", "tk_is", "alternative", "sem_type" ],  "reduce_token_definition"],
@@ -283,6 +245,7 @@ __grammar = [
 
         [ "regexp_0",             [ "quoted_string" ],  "reduce_quoted_string"],
         [ "regexp_0",             [ "char_const" ],  "reduce_char_const"],
+        [ "regexp_0",             [ "." ], "reduce_dot"],
         [ "regexp_0",             [ "[", "char_set", "]" ], "reduce_char_set"  ],
         [ "regexp_0",             [ "tk_negate_set", "char_set", "]" ], "reduce_negate_char_set"  ],
         [ "regexp_0",             [ "(", "alternative", ")" ], "reduce_par"  ],
@@ -334,6 +297,7 @@ __tokens = [
         ["{",           NFA.i("{"),               None ],
         ["}",           NFA.i("}"),               None ],
         ["?",           NFA.i("?"),               None ],
+        [".",           NFA.i("."),               None ],
         ["ident",         NFAlib.c_identifier(),    "string"],
         ["double_dot", NFA.s(".."), None ],
       ]
@@ -361,5 +325,5 @@ if __name__ == "__main__":
 #   except getopt.GetoptError:
 #     sys.exit(2)
   opt_trace = False
-  parser.parseFile("sabine/grammars/lua.sg",opt_trace)
+  print parser.parseFile("sabine/grammars/lua.sg",opt_trace)
 
