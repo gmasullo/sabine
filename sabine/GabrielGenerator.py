@@ -108,6 +108,7 @@ class __Reducer:
     self.productions = [ ]
     self.raw_productions = [ ]
     self.nullable_symbols = [ ]
+    self.nullable_symbols_idx = { }
 
     # tokenizer stuff
     self.automatic_tokens_idx = { }
@@ -117,6 +118,7 @@ class __Reducer:
 
   def accept(self,value):
     self.__cook_productions()
+    self.__cook_nullable_symbols()
 
     print "-------------------------------"
 
@@ -137,6 +139,55 @@ class __Reducer:
     symb = "auto_%d"%self.auto_rule_cnt
     self.auto_rule_cnt = self.auto_rule_cnt + 1
     return symb
+
+  def __add_to_prefixes(self,prefixes,symb):
+    if len(prefixes) == 0:
+      prefixes.append([symb])
+    else:
+      for p in prefixes:
+        p.append(symb)
+
+  def __duplicate_prefixes(self,prefixes,symbol):
+    if len(prefixes) == 0:
+      return  [ [], [symbol] ]
+    else:
+      new_prefixes = [ ]
+      for p in prefixes:
+        new_prefixes.append(deepcopy(p))
+        p.append(symbol)
+        new_prefixes.append(p)
+      return new_prefixes
+
+  def __cook_nullable_symbols(self):
+    prod_1 = self.productions
+    prod_2 = [ ]
+    s_idx = 0
+    while s_idx < len(self.nullable_symbols):
+      symb = self.nullable_symbols[s_idx]
+      print "Symb: ",symb
+
+      for prod in prod_1:
+        print "  Checking:",prod
+        LH = prod[0]
+        RH = prod[1]
+        prefixes = [ ]
+        for s in RH:
+          if s == symb:
+            prefixes = self.__duplicate_prefixes(prefixes,s)
+          else:
+            self.__add_to_prefixes(prefixes,s)
+        for p in prefixes:
+          if len(p) == 0:
+            if LH not in self.nullable_symbols_idx:
+              self.nullable_symbols_idx[LH] = "YES"
+              self.nullable_symbols.append(LH)
+          else:
+            prod_2.append([LH, p])
+
+      prod_1 = prod_2
+      prod_2 = [ ]
+      s_idx = s_idx + 1
+    self.productions = prod_1
 
   def __cook_productions(self):
     idx = 0
@@ -163,7 +214,11 @@ class __Reducer:
         v = RH.handle(LH)
         self.productions.extend(v)
       idx = idx + 1
-    self.nullable_symbols = nullable_symbols
+    self.nullable_symbols_idx = nullable_symbols
+    self.nullable_symbols = []
+    for s in nullable_symbols:
+      self.nullable_symbols.append(s)
+
     self.productions = new_productions
 
 
@@ -475,6 +530,6 @@ if __name__ == "__main__":
 #   except getopt.GetoptError:
 #     sys.exit(2)
   opt_trace = False
-#print parser.parseFile("sabine/grammars/GabrielTestCase.sg",opt_trace)
-  print parser.parseFile("sabine/grammars/lua.sg",opt_trace)
+  print parser.parseFile("sabine/grammars/GabrielTestCase.sg",opt_trace)
+# print parser.parseFile("sabine/grammars/lua.sg",opt_trace)
 
