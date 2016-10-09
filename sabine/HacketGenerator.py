@@ -322,6 +322,13 @@ class HacketGenerator:
 
   def __init__(self,name,tokens,grammar,associativity,type_manager,reducer,accept_action,options=None):
     self.__handle_options(options)
+
+    if len(grammar) == 0:
+      raise ValueError("Grammar is empty")
+
+    if len(tokens) == 0:
+      raise ValueError("Token list is empty")
+
     print "Generating tokenizer"
     tokenizer, terminals_idx = self.__tokenizer__(tokens,type_manager)
     print "Generating push-down automaton"
