@@ -530,6 +530,7 @@ if __name__ == "__main__":
 #   except getopt.GetoptError:
 #     sys.exit(2)
   opt_trace = False
-  print parser.parseFile("sabine/grammars/GabrielTestCase.sg",opt_trace)
+#  print parser.parseFile("sabine/grammars/GabrielTestCase.sg",opt_trace)
 # print parser.parseFile("sabine/grammars/lua.sg",opt_trace)
+  print parser.parseFile("sabine/grammars/sqlite.sg",opt_trace)
 
