@@ -16,6 +16,11 @@ token_char_set_1 := ['A'..'Z']
 token_char_set_2 := ['A'..'Z' 'a'..'z' '0'..'9'  '_']
 token_char_set_3 := ['A'..'Z' 'a'..'z' '_'] ['A'..'Z' 'a'..'z' '0'..'9'  '_'] *
 
+
+TEST_STAR := "test_star"
+TEST_PLUS := "test_plus"
+TEST_QUESTION := "test_question"
+
 // taken from lua grammar
 
 %fragment Digit := ['0'..'9']
@@ -35,7 +40,9 @@ input
   ;
 
 input_element 
-      : token_string 
+      : TEST_STAR  *
+      | TEST_PLUS +
+      | TEST_QUESTION ?
       | token_char
       | token_sequence
       | token_star 

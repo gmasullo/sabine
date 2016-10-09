@@ -21,31 +21,162 @@ import NFAlib,sys,getopt
 from nfa import NFA
 from HacketGenerator import HacketGenerator
 from SemanticValuesManager import SemanticValuesManager
+from copy import deepcopy
+
+
+class Alternative:
+  cnt = 0
+  def __init__(self,lst):
+    self.lst = deepcopy(lst)
+  def handle(self,LH):
+    ret_v = [ ]
+    for p in self.lst:
+      ret_v.append([LH,p])
+    return ret_v
+
+class Star:
+  """
+    Star is an operator returning the following:
+
+    from:
+      LH : *(OP)
+
+    TO:
+
+      LH , [ ]
+      LH , [ LH OP ]
+
+  """
+  cnt = 0
+  def __init__(self,lst):
+    assert(lst != None)
+    if type(lst) != type([]):
+      lst = [lst]
+    self.lst = deepcopy(lst)
+
+  def handle(self,LH):
+    rule = [ LH ]
+    rule.extend(self.lst)
+    return [ [ LH, [ ]], [ LH, rule] ]
+
+class Question:
+  """ 
+    Question is an operator returning the following:
+
+      from:
+        LH: [?(OP)]
+
+      to:
+        LH : [ ]
+           | [ OP ]
+  """
+  cnt = 0
+  def __init__(self,lst):
+    if type(lst) != type([]):
+      lst = [lst]
+    self.lst = deepcopy(lst)
+
+  def handle(self,LH):
+    return [ [ LH, [] ], [ LH , self.lst] ]
+
+class Plus:
+  """
+    Question is an operator returning the following:
+
+      from:
+        LH: [?(OP)]
+
+      to:
+        LH : [ OP ]
+           | [ LH OP ]
+  """
+  cnt = 0
+  def __init__(self,lst):
+    if type(lst) != type([]):
+      lst = [lst]
+    self.lst = deepcopy(lst)
+
+  def handle(self,LH):
+    rule = [LH]
+    rule.extend(self.lst)
+    return [ [ LH, self.lst ], [ LH, rule ] ]
 
 class __Reducer:
+  auto_rule_cnt = 0
   def __init__(self):
+    # parser stuff
     self.productions = [ ]
+    self.raw_productions = [ ]
+    self.nullable_symbols = [ ]
+
+    # tokenizer stuff
+    self.automatic_tokens_idx = { }
+    self.automatic_tokens = [ ]
     self.tokens = [ ]
     self.fragments = { }
 
   def accept(self,value):
+    self.__cook_productions()
+
+    print "-------------------------------"
+
     print "Accepted: "
     print "Tokens:"
     for token in self.tokens:
       print "  -> ",token
+    print "Automatic tokens:"
+    for token in self.automatic_tokens:
+      print "  -> ",token
     print "Productions:"
     for prod in self.productions:
       print " -->",prod
-    generator = HacketGenerator(
-        "test",
-         tokens = self.tokens,
-         grammar = self.productions,
-         associativity = None,
-         accept_action = None,
-         type_manager = SemanticValuesManager(),
-         reducer = None,
-         options = None #options
-      )
+    for s in self.nullable_symbols:
+      print "-->",s
+
+  def __get_auto_rule_symbol(self,obj):
+    symb = "auto_%d"%self.auto_rule_cnt
+    self.auto_rule_cnt = self.auto_rule_cnt + 1
+    return symb
+
+  def __cook_productions(self):
+    idx = 0
+    new_productions = [ ]
+    nullable_symbols = {}
+    self.raw_productions = deepcopy(self.productions)
+    while idx < len(self.productions):
+      prod = self.productions[idx]
+      assert(len(prod) == 2)
+      LH = prod[0]
+      RH = prod[1]
+      if type(RH) == type([]):
+        for ridx in range(len(RH)):
+          if type(RH[ridx]) != type(""):
+            obj = RH[ridx]
+            new_symb = self.__get_auto_rule_symbol(obj)
+            RH[ridx] = new_symb
+            self.productions.append([ new_symb, obj ])
+        if len(prod[1]) == 0:
+          nullable_symbols[prod[0]] = "YES"
+        else:
+          new_productions.append(prod)
+      else:
+        v = RH.handle(LH)
+        self.productions.extend(v)
+      idx = idx + 1
+    self.nullable_symbols = nullable_symbols
+    self.productions = new_productions
+
+
+#    generator = HacketGenerator(
+#        "test",
+#         tokens = self.tokens,
+#         grammar = self.productions,
+#         associativity = None,
+#         accept_action = None,
+#         type_manager = SemanticValuesManager(),
+#         reducer = None,
+#         options = None #options
+#      )
 
   def __append_symb_prod(self,lst):
     LH = lst[0]
@@ -112,13 +243,6 @@ class __Reducer:
   def print_me(self,symbol,values):
     return values[0]
 
-  def reduce_regexp_2(self,symbol,values):
-    if type(values[0]) == type([]):
-      values[0].append(values[1])
-      return values[0]
-    ret = [ values[0], values[1] ]
-    return ret
- 
   def reduce_star(self,symbol,values):
     return NFA.star(values[0])
 
@@ -183,12 +307,38 @@ class __Reducer:
       ret = values[0]
     return ret
 
+  def __add_automatic_token(self,string):
+    if string not in self.automatic_tokens_idx:
+      i = len(self.automatic_tokens_idx)
+      id = "tk_%i"%i
+      self.automatic_tokens_idx[string] = id
+      self.automatic_tokens.append( [id, NFA.s(string)] )
+      return id
+    else:
+      return self.automatic_tokens_idx[string]
 
   def reduce_prod_string(self,symbol,values):
-    print "String: '%s'"%values[0]
+    if self.__add_automatic_token(values[0]) == None:
+      sys.exit(1)
+    return self.__add_automatic_token(values[0])
 
   def reduce_prod_ident(self,symbol,values):
-    print "Ident: '%s'"%values[0]
+    return values[0]
+
+  def reduce_prod_star(self,symbol,values):
+    return Star(values[0])
+
+  def reduce_prod_question(self,symbol,values):
+    return Question(values[0])
+
+  def reduce_prod_plus(self,symbol,values):
+    return Plus(values[0])
+
+  def reduce_prod_par(self,symbol,values):
+    return values[1]
+
+  def reduce_prod_def(self,symbol,values):
+    self.productions.append([values[0],Alternative(values[2])])
 
 
 __grammar = [
@@ -198,24 +348,24 @@ __grammar = [
         [ "input_element",        [ "token_def" ],                                    ],
 
         # rules for productions ########################################################
-        [ "production_def",       [ "ident", ":", "prod_alternative", ";" ] ],
+        [ "production_def",       [ "ident", ":", "prod_alternative", ";" ], "reduce_prod_def" ],
 
-        [ "prod_alternative",       [ "prod_sequence" ] ],
-        [ "prod_alternative",       [ "prod_alternative", "|", "prod_sequence" ] ],
+        [ "prod_alternative",       [ "prod_sequence" ], "reduce_sep_list" ],
+        [ "prod_alternative",       [ "prod_alternative", "|", "prod_sequence" ], "reduce_sep_list" ],
 
-        [ "prod_sequence",          [ "prod_exp_1" ] ],
-        [ "prod_sequence",          [ "prod_sequence", "prod_exp_1" ] ],
+        [ "prod_sequence",          [ "prod_exp_1" ], "reduce_list" ],
+        [ "prod_sequence",          [ "prod_sequence", "prod_exp_1" ], "reduce_list" ],
 
-        [ "prod_exp_1", [ "prod_exp_0" ]],
-        [ "prod_exp_1", [ "prod_exp_0", "*" ]],
-        [ "prod_exp_1", [ "prod_exp_0", "?" ]],
-        [ "prod_exp_1", [ "prod_exp_0", "+" ]],
+        [ "prod_exp_1", [ "prod_exp_0" ]   ],
+        [ "prod_exp_1", [ "prod_exp_0", "*" ], "reduce_prod_star" ],
+        [ "prod_exp_1", [ "prod_exp_0", "?" ], "reduce_prod_question"],
+        [ "prod_exp_1", [ "prod_exp_0", "+" ], "reduce_prod_plus"],
 
-        [ "prod_exp_0", ["ident"], "reduce_prod_ident" ],
+        [ "prod_exp_0", ["ident"], "reduce_prod_ident"        ],
         [ "prod_exp_0", ["quoted_string"], "reduce_prod_string" ],
         [ "prod_exp_0", ["single_quoted_string" ], "reduce_prod_string"],
         [ "prod_exp_0", ["char_const" ], "reduce_prod_string"],
-        [ "prod_exp_0", ["(", "prod_alternative" ,")"]],
+        [ "prod_exp_0", ["(", "prod_alternative" ,")"], "reduce_prod_par"],
 
         # rules for token ##############################################################
         [ "token_def",            [ "ident", "tk_is", "alternative", "sem_type" ],  "reduce_token_definition"],
@@ -233,8 +383,8 @@ __grammar = [
 
         # sequence
         [ "sequence",             [ "regexp_2"  ], "reduce_sequence" ],
-        [ "regexp_2",             [ "regexp_1"  ], ],
-        [ "regexp_2",             [ "regexp_2", "regexp_1" ], "reduce_regexp_2"  ],
+        [ "regexp_2",             [ "regexp_1"  ], "reduce_list"],
+        [ "regexp_2",             [ "regexp_2", "regexp_1" ], "reduce_list"  ],
 
         # operators
         [ "regexp_1",             [ "regexp_0" ]],
@@ -243,12 +393,12 @@ __grammar = [
         [ "regexp_1",             [ "regexp_0", "?" ], "reduce_question_mark" ],
         [ "regexp_1",             [ "regexp_0", "repeat" ], "reduce_repeat" ],
 
-        [ "regexp_0",             [ "quoted_string" ],  "reduce_quoted_string"],
-        [ "regexp_0",             [ "char_const" ],  "reduce_char_const"],
+        [ "regexp_0",             [ "quoted_string" ],                        "reduce_quoted_string"],
+        [ "regexp_0",             [ "char_const" ],                              "reduce_char_const"],
         [ "regexp_0",             [ "." ], "reduce_dot"],
-        [ "regexp_0",             [ "[", "char_set", "]" ], "reduce_char_set"  ],
-        [ "regexp_0",             [ "tk_negate_set", "char_set", "]" ], "reduce_negate_char_set"  ],
-        [ "regexp_0",             [ "(", "alternative", ")" ], "reduce_par"  ],
+        [ "regexp_0",             [ "[", "char_set", "]" ],                      "reduce_char_set"  ],
+        [ "regexp_0",             [ "tk_negate_set", "char_set", "]" ],   "reduce_negate_char_set"  ],
+        [ "regexp_0",             [ "(", "alternative", ")" ],                        "reduce_par"  ],
         [ "regexp_0",             [ "@", "ident" ], "reduce_fragment"  ],
 
         [ "repeat",             [ "{", "number", "}" ] , "reduce_interval" ],
@@ -325,5 +475,6 @@ if __name__ == "__main__":
 #   except getopt.GetoptError:
 #     sys.exit(2)
   opt_trace = False
+#print parser.parseFile("sabine/grammars/GabrielTestCase.sg",opt_trace)
   print parser.parseFile("sabine/grammars/lua.sg",opt_trace)
 
