@@ -109,7 +109,6 @@ class NFA:
   class InputSet:
     EPSILON = -1
 
-
   class State:
     def __init__(self):
       self.transitions = { }
@@ -185,6 +184,19 @@ class NFA:
     self.kind = kind
     self.first_state_offset = 0
     self.states = [ ]
+    self.descr = None
+
+  def __repr__(self):
+    if self.descr == None:
+      return self.kind
+    else:
+      return self.descr
+
+  def __str__(self):
+    if self.descr == None:
+      return self.kind
+    else:
+      return self.descr
 
   def __validate_state_idx__(self,idx):
     if idx < 0 or idx >= len(self.states):
@@ -412,6 +424,7 @@ class NFA:
     state = NFA.State()
     state.set_accepting(accept_action)
     assert(nfa.add_state(state) == 1)
+    nfa.descr = "'%s'"%cls
     return nfa
 
   @classmethod
@@ -464,6 +477,7 @@ class NFA:
       new_state_idx = new_state_idx + 1
       state = new_state
     state.set_accepting(accept_action)
+    nfa.descr = "\""+string+"\""
     return nfa
 
 
@@ -472,10 +486,17 @@ class NFA:
   @classmethod
   def sequence(cls,children,accept_action=None):
     nfa = NFA("sequence")
+    first = True
     for child_nfa in children:
       child_nfa = cls.__from_to_string_to_nfa(child_nfa)
       if not isinstance(child_nfa,NFA):
         raise TypeError(child_nfa)
+      if first:
+        first = False
+        nfa.descr = "(%s"%child_nfa.descr
+      else:
+        nfa.descr = nfa.descr + " %s"%child_nfa.descr
+
       base_idx = nfa.get_number_of_states()
       states = child_nfa.get_states()
       sink_states =  []
@@ -489,6 +510,7 @@ class NFA:
       for state in sink_states:
         state.add_transition( NFA.InputSet.EPSILON, nfa.get_number_of_states())
          
+    nfa.descr = nfa.descr + ")"
     state = NFA.State()
     state.set_accepting(accept_action)
     nfa.add_state(state)
@@ -541,6 +563,8 @@ class NFA:
 
     for idx in state_indices:
       nfa.states[0].add_transition(NFA.InputSet.EPSILON,idx)
+
+    nfa.descr = "(%s)*"%child
 
     return nfa
 
@@ -597,9 +621,16 @@ class NFA:
     nfa = NFA("alternative")
     state_0 = NFA.State()
     nfa.add_state(state_0)
+    nfa.descr = "("
     sink_states = [ ]
+    first = True
     for child_nfa in list_of_choices:
       child_nfa = cls.__from_to_string_to_nfa(child_nfa)
+      if first:
+        first = False
+        nfa.descr = nfa.descr + "%s"%child_nfa
+      else:
+        nfa.descr = nfa.descr + "|%s"%child_nfa
       states = child_nfa.get_states()
       base_idx = nfa.get_number_of_states()
       state_0.add_transition(NFA.InputSet.EPSILON,base_idx)
@@ -610,6 +641,7 @@ class NFA:
           new_state.set_accepting(accept_action)
         if not new_state.get_inputs():
           sink_states.append(new_state)
+    nfa.descr = nfa.descr +")"
     return nfa
 
 def __test_single_input__():
