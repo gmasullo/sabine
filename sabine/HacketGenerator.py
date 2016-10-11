@@ -290,7 +290,7 @@ class HacketGenerator:
 
         elif action[1] == self.__ACCEPT :
           value = self.accept_func(sem_stack[0])
-          return [ True, value ]
+          return value 
         else:
           raise AssertionError("Internal incosinstency")
 
@@ -302,11 +302,11 @@ class HacketGenerator:
 
     def parseString(self,string,trace_parsing=False,max_iterations=100000):
       stream = HacketGenerator.HacketStringStream(string)
-      self.__parse(stream,trace_run=trace_parsing,max_iterations=max_iterations)
+      return self.__parse(stream,trace_run=trace_parsing,max_iterations=max_iterations)
 
     def parseFile(self,filename,trace_parsing=False,max_iterations=100000):
       stream = HacketGenerator.HacketFileStream(filename)
-      self.__parse(stream,trace_run=trace_parsing,max_iterations=max_iterations)
+      return self.__parse(stream,trace_run=trace_parsing,max_iterations=max_iterations)
 
 
   def __get_options(self,name,options,def_value):
