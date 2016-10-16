@@ -22,17 +22,38 @@ from nfa import NFA
 from HacketGenerator import HacketGenerator
 from SemanticValuesManager import SemanticValuesManager
 from copy import deepcopy
+import pprint
 
 
 class Alternative:
   cnt = 0
   def __init__(self,lst):
-    self.lst = deepcopy(lst)
+    assert(type(lst)!=type([]))
+    self.lst = [lst]
+  def append(self,el):
+    self.lst.append(el)
+  def get_name(self):
+    return "alternative"
   def handle(self,LH):
     ret_v = [ ]
     for p in self.lst:
       ret_v.append([LH,p])
     return ret_v
+
+class Sequence:
+  cnt = 0
+  def __init__(self,lst):
+    self.lst = deepcopy(lst)
+  def append(self,el):
+    self.lst.append(el)
+  def get_name(self):
+    return "sequence"
+  def handle(self,LH):
+    seq = [ ]
+    ret_v = [ LH, seq ]
+    for p in self.lst:
+      seq.append(p)
+    return [ ret_v ]
 
 class Star:
   """
@@ -53,11 +74,13 @@ class Star:
     if type(lst) != type([]):
       lst = [lst]
     self.lst = deepcopy(lst)
-
+  def get_name(self):
+    return "star"
   def handle(self,LH):
     rule = [ LH ]
     rule.extend(self.lst)
-    return [ [ LH, [ ]], [ LH, rule] ]
+    ret_t = [ [ LH, [ ]], [ LH, rule] ]
+    return ret_t
 
 class Question:
   """ 
@@ -75,9 +98,12 @@ class Question:
     if type(lst) != type([]):
       lst = [lst]
     self.lst = deepcopy(lst)
-
+    self.descr = "?(" + lst[0].descr + ")"
+  def get_name(self):
+    return "question"
   def handle(self,LH):
-    return [ [ LH, [] ], [ LH , self.lst] ]
+    ret_v = [ [ LH, [] ], [ LH , self.lst] ]
+    return ret_v
 
 class Plus:
   """
@@ -95,15 +121,23 @@ class Plus:
     if type(lst) != type([]):
       lst = [lst]
     self.lst = deepcopy(lst)
+    self.descr = ""
+
+  def get_name(self):
+    return "plus"
 
   def handle(self,LH):
     rule = [LH]
     rule.extend(self.lst)
-    return [ [ LH, self.lst ], [ LH, rule ] ]
+    ret_v = [ [ LH, self.lst ], [ LH, rule ] ]
+    return ret_v
 
 class __Reducer:
   auto_rule_cnt = 0
   def __init__(self):
+    self.grammar_name = "grammar"
+    self.first_symbol = None
+
     # parser stuff
     self.productions = [ ]
     self.raw_productions = [ ]
@@ -120,20 +154,22 @@ class __Reducer:
     self.__cook_productions()
     self.__cook_nullable_symbols()
 
-    print "-------------------------------"
+    all_tokens = self.tokens
+    all_tokens.extend(self.automatic_tokens)
+    all_productions = self.productions
 
-    print "Accepted: "
-    print "Tokens:"
-    for token in self.tokens:
-      print "  -> ",token
-    print "Automatic tokens:"
-    for token in self.automatic_tokens:
-      print "  -> ",token
-    print "Productions:"
-    for prod in self.productions:
-      print " -->",prod
-    for s in self.nullable_symbols:
-      print "-->",s
+    if self.first_symbol == None:
+      self.first_symbol = all_productions[0][0]
+
+    grammar_data = {
+      "name" : self.grammar_name,
+      "tokens" : all_tokens,
+      "grammar" : all_productions,
+      "first_symbol": self.first_symbol,
+      "accept_empty_input": self.first_symbol in self.nullable_symbols
+
+    }
+    return grammar_data
 
   def __get_auto_rule_symbol(self,obj):
     symb = "auto_%d"%self.auto_rule_cnt
@@ -164,10 +200,8 @@ class __Reducer:
     s_idx = 0
     while s_idx < len(self.nullable_symbols):
       symb = self.nullable_symbols[s_idx]
-      print "Symb: ",symb
 
       for prod in prod_1:
-        print "  Checking:",prod
         LH = prod[0]
         RH = prod[1]
         prefixes = [ ]
@@ -189,19 +223,24 @@ class __Reducer:
       s_idx = s_idx + 1
     self.productions = prod_1
 
-  def __cook_productions(self):
+  def __cook_productions(self,trace_cooking=False):
     idx = 0
     new_productions = [ ]
     nullable_symbols = {}
     self.raw_productions = deepcopy(self.productions)
+    start_len = len(self.productions)
     while idx < len(self.productions):
       prod = self.productions[idx]
+      if len(prod) != 2:
+        print "--->",prod
+        sys.exit(1)
+
       assert(len(prod) == 2)
       LH = prod[0]
       RH = prod[1]
       if type(RH) == type([]):
         for ridx in range(len(RH)):
-          if type(RH[ridx]) != type(""):
+          if type(RH[ridx]) != type("") and type(RH[ridx]) != type([]):
             obj = RH[ridx]
             new_symb = self.__get_auto_rule_symbol(obj)
             RH[ridx] = new_symb
@@ -211,7 +250,17 @@ class __Reducer:
         else:
           new_productions.append(prod)
       else:
+        if trace_cooking:
+          if idx >= start_len:
+            is_new = "YES"
+          else:
+            is_new = "NO"
+          print "\n[%02d] [NEW?:%s] FROM RULE:\n"%(idx,is_new),[ LH, RH ]
         v = RH.handle(LH)
+        if trace_cooking:
+          print "%s is returning"%(RH.get_name())
+        pprint.PrettyPrinter(depth=6).pprint(v)
+
         self.productions.extend(v)
       idx = idx + 1
     self.nullable_symbols_idx = nullable_symbols
@@ -220,18 +269,6 @@ class __Reducer:
       self.nullable_symbols.append(s)
 
     self.productions = new_productions
-
-
-#    generator = HacketGenerator(
-#        "test",
-#         tokens = self.tokens,
-#         grammar = self.productions,
-#         associativity = None,
-#         accept_action = None,
-#         type_manager = SemanticValuesManager(),
-#         reducer = None,
-#         options = None #options
-#      )
 
   def __append_symb_prod(self,lst):
     LH = lst[0]
@@ -242,9 +279,9 @@ class __Reducer:
 
   def reduce_input(self,symbol,values):
     if len(values) == 1:
-      pass #print "--->",values[0]
+      pass 
     elif len(values) == 2:
-      pass #print "--->",values[1]
+      pass 
 
   def reduce_token_definition(self,symbol,values):
     if len(values) == 4 and values[0] == None:
@@ -373,8 +410,6 @@ class __Reducer:
       return self.automatic_tokens_idx[string]
 
   def reduce_prod_string(self,symbol,values):
-    if self.__add_automatic_token(values[0]) == None:
-      sys.exit(1)
     return self.__add_automatic_token(values[0])
 
   def reduce_prod_ident(self,symbol,values):
@@ -393,7 +428,35 @@ class __Reducer:
     return values[1]
 
   def reduce_prod_def(self,symbol,values):
-    self.productions.append([values[0],Alternative(values[2])])
+    self.productions.append([values[0],values[2]])
+
+  def reduce_fuffo(self,symbol,values):
+    return values[0]
+    
+  def reduce_exp_with_action(self,symbol,values):
+    print "Actions:",values
+    if len(values) == 1:
+      return values[0]
+    return [ values[0], values[1] ]
+
+  def reduce_prod_alternative(self,symbol,values):
+    if len(values) == 1:
+      return Alternative(values[0])
+    else: # len(values) == 3
+      values[0].append(values[2])
+    return values[0]
+
+  def reduce_prod_sequence(self,symbol,values):
+    if len(values) == 1:
+      return Sequence([values[0]])
+    else: # len(values) == 2
+      values[0].append(values[1])
+    return values[0]
+
+  def reduce_action_specifier(self,symbol,values):
+    if len(values) == 3:
+      return values[1]
+    return [values[1],values[3]]
 
 
 __grammar = [
@@ -403,20 +466,26 @@ __grammar = [
         [ "input_element",        [ "token_def" ],                                    ],
 
         # rules for productions ########################################################
+        [ "action_specifier",       [ "<", "ident", ">" ], "reduce_action_specifier"],
+        [ "action_specifier",       [ "<", "ident", ":" ,"ident", ">" ], "reduce_action_specifier"],
+
         [ "production_def",       [ "ident", ":", "prod_alternative", ";" ], "reduce_prod_def" ],
 
-        [ "prod_alternative",       [ "prod_sequence" ], "reduce_sep_list" ],
-        [ "prod_alternative",       [ "prod_alternative", "|", "prod_sequence" ], "reduce_sep_list" ],
+        [ "prod_alternative",       [ "prod_sequence" ], "reduce_prod_alternative" ],
+        [ "prod_alternative",       [ "prod_alternative", "|", "prod_sequence" ], "reduce_prod_alternative" ],
 
-        [ "prod_sequence",          [ "prod_exp_1" ], "reduce_list" ],
-        [ "prod_sequence",          [ "prod_sequence", "prod_exp_1" ], "reduce_list" ],
+        [ "prod_sequence",          [ "prod_exp_with_action" ], "reduce_prod_sequence" ],
+        [ "prod_sequence",          [ "prod_sequence", "prod_exp_with_action" ], "reduce_prod_sequence" ],
 
-        [ "prod_exp_1", [ "prod_exp_0" ]   ],
-        [ "prod_exp_1", [ "prod_exp_0", "*" ], "reduce_prod_star" ],
-        [ "prod_exp_1", [ "prod_exp_0", "?" ], "reduce_prod_question"],
-        [ "prod_exp_1", [ "prod_exp_0", "+" ], "reduce_prod_plus"],
+        [ "prod_exp_with_action",    [ "prod_exp_1", "action_specifier" ], "reduce_exp_with_action"],
+        [ "prod_exp_with_action",    [ "prod_exp_1"] , "reduce_exp_with_action"] ,
 
-        [ "prod_exp_0", ["ident"], "reduce_prod_ident"        ],
+        [ "prod_exp_1", ["prod_exp_0"] ],
+        [ "prod_exp_1", ["prod_exp_0", "*"], "reduce_prod_star" ],
+        [ "prod_exp_1", ["prod_exp_0", "?"], "reduce_prod_question"],
+        [ "prod_exp_1", ["prod_exp_0", "+"], "reduce_prod_plus"],
+
+        [ "prod_exp_0", ["ident"], "reduce_prod_ident" ],
         [ "prod_exp_0", ["quoted_string"], "reduce_prod_string" ],
         [ "prod_exp_0", ["single_quoted_string" ], "reduce_prod_string"],
         [ "prod_exp_0", ["char_const" ], "reduce_prod_string"],
@@ -432,8 +501,8 @@ __grammar = [
         [ "sem_type", [ "<", "ident", ">" ], "reduce_sem_type" ],
 
         # alternative
-        [ "alternative",          [ "reg_expr" ], "reduce_alternative" ],
-        [ "reg_expr",             [ "sequence" ],  "reduce_sep_list"   ],
+        [ "alternative",          [ "reg_expr" ],"reduce_alternative" ],
+        [ "reg_expr",             [ "sequence" ],"reduce_sep_list"   ],
         [ "reg_expr",             [ "reg_expr", "|", "sequence" ],"reduce_sep_list" ],
 
         # sequence
@@ -496,41 +565,50 @@ __tokens = [
         ["<",           NFA.i("<"),               None ],
         [">",           NFA.i(">"),               None ],
 
-        ["*",           NFA.i("*"),               None ],
-        ["+",           NFA.i("+"),               None ],
+        ["*",           NFA.i("*"),               "string" ],
+        ["+",           NFA.i("+"),               "string" ],
         [",",           NFA.i(","),               None ],
         ["{",           NFA.i("{"),               None ],
         ["}",           NFA.i("}"),               None ],
-        ["?",           NFA.i("?"),               None ],
+        ["?",           NFA.i("?"),               "string" ],
         [".",           NFA.i("."),               None ],
         ["ident",         NFAlib.c_identifier(),    "string"],
         ["double_dot", NFA.s(".."), None ],
       ]
+
+__associativity = [
+   [ HacketGenerator.ASSOC_RITE, [ "<" ] ]
+]
+
+__rule_assoc = {
+    7: "<"   # rule 7 assoc get the assoc as "<"
+}
     
 #def __init__(self,name,tokens,grammar,associativity,type_manager,reducer,accept_action,options=None):
 __generator = HacketGenerator(
     "test",
      tokens = __tokens,
      grammar = __grammar,
-     associativity = None,
+     associativity = __associativity,
+     rule_assoc = __rule_assoc,
      accept_action = "accept",
      type_manager = SemanticValuesManager(),
      reducer = __Reducer(),
      options = None #options
   )
 
+def get_parser_data(filename,opt_trace=False):
+  parser = __generator.generate()
+  return parser.parseFile(filename,opt_trace)
+
 if __name__ == "__main__":
-  try: 
-    parser = __generator.generate()
-  except ValueError as e:
-    print "ERROR:", e
-    sys.exit(1)
-#   try:
-#     opts, args = getopt.getopt(argv,"hi:o:",["ifile=","ofile="])
-#   except getopt.GetoptError:
-#     sys.exit(2)
   opt_trace = False
-#  print parser.parseFile("sabine/grammars/GabrielTestCase.sg",opt_trace)
-# print parser.parseFile("sabine/grammars/lua.sg",opt_trace)
-  print parser.parseFile("sabine/grammars/sqlite.sg",opt_trace)
+  print get_parser_data("sabine/grammars/sqlite.sg",opt_trace)
+#  try: 
+#    parser = __generator.generate()
+#  except ValueError as e:
+#    print "ERROR:", e
+#    sys.exit(1)
+#  opt_trace = False
+#  print parser.parseFile("sabine/grammars/sqlite.sg",opt_trace)
 

@@ -320,7 +320,7 @@ class HacketGenerator:
     self.verbose = self.__get_options("verbose",options,False)
 
 
-  def __init__(self,name,tokens,grammar,associativity,type_manager,reducer,accept_action,options=None):
+  def __init__(self,name,tokens,grammar,associativity,rule_assoc,type_manager,reducer,accept_action,options=None):
     self.__handle_options(options)
 
     if len(grammar) == 0:
@@ -353,7 +353,7 @@ class HacketGenerator:
           raise ValueError("Action to reduce rule '%s' is not a callable member in reducer object"%(p))
         p[2] = red_func
 
-    pda = self.__pda(name,grammar,associativity,self.verbose)
+    pda = self.__pda(name,grammar,associativity,rule_assoc,self.verbose)
            
     for symb in pda.terminals:
       if symb not in terminals_idx and Grammar.AUGMENT_END_LABEL != symb:
@@ -368,12 +368,13 @@ class HacketGenerator:
   def generate(self):
     return self.HacketParser(self.pda,self.nfa,self.type_manager,self.reducer,self.accept_action)
 
-  def __pda(self,name,productions,associativity,describe=False):
-    grammar = Grammar(name,productions,associativity)
+  def __pda(self,name,productions,associativity,rule_assoc,describe=False):
+    grammar = Grammar(name,productions,associativity,rule_assoc)
     pda = PDA(grammar,trace_creation=describe)
 
     if len(pda.conflicts) > 0:
       print "Grammar has %d conflicts:"%len(pda.conflicts)
+      pda.describe()
       for confl in pda.conflicts:
         print " - %s"%confl
       

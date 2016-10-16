@@ -1,0 +1,44 @@
+
+////////////////////////////////////////////////
+// This is an example of infix calculator for GabrielGenerator
+
+
+first : second_1* second_2+
+      | third_1 third_2
+      ;
+
+input : ( expr ) +
+      ; 
+
+expr : expr '+' expr <calc_plus>
+     | expr '-' expr 
+     | expr '*' expr 
+     | expr '/' expr 
+     | '(' expr ')'
+     | NUM
+     | VAR
+     ;
+
+%fragment digit 
+  := [ '0'..'9' ]
+
+%fragment float_const_1 
+  :=   @digit + 
+
+%fragment float_const_2 
+  :=   @digit * "."  @digit +  
+
+%fragment float_const_3 
+  :=   @digit + "."  @digit *  
+
+%fragment start_ident
+  := [ 'A'..'Z' 'a'..'z' '_']
+
+%fragment rest_ident
+  := [ 'A'..'Z' 'a'..'z' '_' '0'..'9']
+
+
+NUM := @float_const_1 | @float_const_2 | @float_const_3
+VAR := @start_ident @rest_ident *
+
+ 

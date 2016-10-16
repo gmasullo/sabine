@@ -1,15 +1,17 @@
 
 #main_target: show_targets
-main_target: gabriel
+main_target: infix
 
 grammar:
 	@python sabine/HacketGenerator.py
 
 gabriel:
-	@python sabine/GabrielGenerator.py
-
+	@python sabine/GabrielLoader.py
 
 infix:
+	@python samples/GabrielInfixCalculator/infix.py
+
+infix-hacket:
 	@python samples/HacketInfixCalculator.py
 
 
@@ -34,6 +36,7 @@ show_targets:
 	@echo "  - test_nfa"
 	@echo "  - test_grammar"
 	@echo "  - infix - run infix"
+	@echo "  - gabriel - run 'small' test on GabrielLoader"
 
 
 clean:
