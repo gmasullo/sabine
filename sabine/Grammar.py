@@ -295,6 +295,10 @@ class PDA:
     shift_assoc = grammar.get_symbol_associativity(shift.symb)
     reduce_assoc = grammar.get_production_associativity(reduce.rule)
 
+    print "@SHIFT: ",shift_assoc
+    print "@REDUCE: ",reduce_assoc
+    print "@RULE:",reduce.rule
+
     if shift_assoc != None and reduce_assoc != None:
 
       assert(type(shift_assoc) == type([]) and len(shift_assoc)==2) 
@@ -702,7 +706,7 @@ class Grammar:
         ret = ret + " )"
       return ret
 
-  def __init__(self,name,productions,associativity=None,start_symbol=None):
+  def __init__(self,name,productions,associativity=None,rule_assoc=None,start_symbol=None):
     if type(productions) != type([]):
       raise TypeError("Passed productions is not an array")
 
@@ -719,6 +723,7 @@ class Grammar:
     self.nonterminals = { }
     self.prods_per_symb = { }
     self.associativity = deepcopy(associativity)
+    self.rule_assoc = deepcopy(rule_assoc)
 
     for prod in productions:
       self.add_production(prod)
@@ -730,7 +735,7 @@ class Grammar:
     self.calculate_first_and_follow_sets()
 
     if associativity != None:
-      self.__assign_associativity(associativity)
+      self.__assign_associativity(associativity,rule_assoc)
 
     if self.start_symbol != None and \
        not self.is_terminal(self.start_symbol):
@@ -749,7 +754,7 @@ class Grammar:
       else:
         self.nonterminals[symb_label] = symbol
 
-  def __assign_associativity(self,list_of_assoc):
+  def __assign_associativity(self,list_of_assoc,rule_assoc):
    """
      Associativity of terminals can be given as array of the following tuples:
 
@@ -758,6 +763,13 @@ class Grammar:
      ASSOC_TYPE can be ASSOC_RITE either ASSOC_LEFT
 
      symbol can only be a terminal symbol
+
+     rules get associativity according to the following rules:
+       - if they're index is in rule_assoc dictionary, they get assoc from
+         the symbol in the dictionary
+       - the right most symbol that has associativity
+       - no associativity
+ 
    """
    if type(list_of_assoc) != type([]):
      raise TypeError("list_of_assoc must an array")
@@ -783,9 +795,15 @@ class Grammar:
    for prod_idx in range(len(self.productions)):
      prod = self.productions[prod_idx]
      level = None
-     for symb in prod.RH:
-       if self.is_terminal(symb):
+     if rule_assoc != None:
+       if prod_idx in rule_assoc:
+         symb = rule_assoc[prod_idx]
          level = self.get_symbol_associativity(symb)
+         
+     if level == None:
+       for symb in prod.RH:
+         if self.is_terminal(symb):
+           level = self.get_symbol_associativity(symb)
      self.production_associativity.append(level)
 
 
