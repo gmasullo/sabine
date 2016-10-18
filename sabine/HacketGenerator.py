@@ -209,6 +209,7 @@ class HacketGenerator:
               sem_value = None
               if data.conv_func != None:
                 sem_value = data.conv_func(buf)
+              
               return True, data.label,buf,start_loc,sem_value
           else:
             print "Unexpected char at %s: '%s' (read so far '%s')"%(loc,ch,buf)
@@ -319,6 +320,18 @@ class HacketGenerator:
   def __handle_options(self,options):
     self.verbose = self.__get_options("verbose",options,False)
 
+  @classmethod
+  def fromDict(cls,dict_data,reducer,type_manager,options=None):
+    return HacketGenerator(
+        dict_data["name"],
+        dict_data["tokens"],
+        dict_data["grammar"],
+        dict_data["symb_precedence"],
+        dict_data["rule_precedence"],
+        type_manager,
+        reducer,
+        accept_action = dict_data["accept_action"],
+        options = options)
 
   def __init__(self,name,tokens,grammar,associativity,rule_assoc,type_manager,reducer,accept_action,options=None):
     self.__handle_options(options)
@@ -354,7 +367,7 @@ class HacketGenerator:
         p[2] = red_func
 
     pda = self.__pda(name,grammar,associativity,rule_assoc,self.verbose)
-           
+    
     for symb in pda.terminals:
       if symb not in terminals_idx and Grammar.AUGMENT_END_LABEL != symb:
         raise ValueError("Symbol '%s' is a terminal in grammar but is not defined as token"%symb)
@@ -396,7 +409,7 @@ class HacketGenerator:
       if type(token) != type([]):
         raise TypeError("Each single Token must be a list")
       if len(token) != 3:
-        raise ValueError("Each token must be formed as [<TOKEN_LABEL>, <TOKEN_NFA>, <TOKEN_TYPE>]")
+        raise ValueError("Each token must be formed as [<TOKEN_LABEL>, <TOKEN_NFA>, <TOKEN_TYPE>] instead is '%s'"%(token))
       label = token[0]
       nfa = token[1]
       ttype = token[2]

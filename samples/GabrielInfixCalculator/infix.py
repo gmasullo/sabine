@@ -1,11 +1,45 @@
-import pprint
+import pprint,sys
 import context
 from context import sabine
 from sabine import GabrielLoader
 from sabine.SemanticValuesManager import SemanticValuesManager
+from sabine.HacketGenerator import HacketGenerator
+
+class Calculator:
+  def calc_plus(self,s,values):
+    print "SUMMING: ",values[0]," and ",values[2]
+    return values[0] + values[2]
+  def accept(self,value):
+    print "ACCEPT: ",value
 
 grammar_filename = context.get_grammar_bundled_grammar_full_path("InfixCalculator.sg")
 
 grammar_data = GabrielLoader.get_parser_data(grammar_filename,False)
 pprint.PrettyPrinter(depth=6).pprint(grammar_data)
+
+generator =  HacketGenerator.fromDict(grammar_data,Calculator(),SemanticValuesManager(), { "verbose" : False })
+
+print "\n*** GabrielInfixCalculator example - v1.0 ***\n"
+print """
+  this is a small infix calculator generated from a textual grammar by GabrielGenerator
+"""
+parser=generator.generate()
+print """
+
+  press ctrl-D to exit
+"""
+
+prompt = ">> "
+trace_parsing = False
+while True:
+ try:
+   line = raw_input(prompt)
+ except EOFError:
+  print 
+  break
+ if line == 'stop':
+   break
+ if line != "":
+   parser.parseString(line,trace_parsing)
+print "Bye"
 

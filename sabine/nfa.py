@@ -434,6 +434,8 @@ class NFA:
     state_0 = NFA.State()
     nfa.add_state(state_0)
 
+    nfa.descr = "["
+
     state_1 = NFA.State()
     nfa.add_state(state_1)
     state_1.set_accepting(accept_action)
@@ -442,11 +444,13 @@ class NFA:
       s = ss
       if type(s) == type("") and len(s) == 1:
         s = [ s, s ]
-      if type(s) != type([]):
-        raise TypeError("Expected array, got '%s' instead"%s)
-      if len(s) != 2:
-        raise ValueError(s)
-
+        nfa.descr = nfa.descr + "'%s'"%s
+      else:
+        if type(s) != type([]):
+          raise TypeError("Expected array, got '%s' instead"%s)
+        if len(s) != 2:
+          raise ValueError(s)
+        nfa.descr = nfa.descr + "'%s'..'%s'" % (s[0],s[1])
       first_c = s[0]
       last_c = s[1]
       if type(first_c) != type(""):
@@ -459,6 +463,8 @@ class NFA:
         raise ValueError
       for ch in range(ord(first_c),ord(last_c)+1):
         state_0.add_transition(ch,1)
+
+    nfa.descr = nfa.descr + "]"
 
     return nfa
 
@@ -487,13 +493,17 @@ class NFA:
   def sequence(cls,children,accept_action=None):
     nfa = NFA("sequence")
     first = True
+    if len(children) == 1:
+      nfa.descr = ""
+    else:
+      nfa.descr = "("
     for child_nfa in children:
       child_nfa = cls.__from_to_string_to_nfa(child_nfa)
       if not isinstance(child_nfa,NFA):
         raise TypeError(child_nfa)
       if first:
         first = False
-        nfa.descr = "(%s"%child_nfa.descr
+        nfa.descr = nfa.descr + "%s"%child_nfa.descr
       else:
         nfa.descr = nfa.descr + " %s"%child_nfa.descr
 
@@ -510,7 +520,8 @@ class NFA:
       for state in sink_states:
         state.add_transition( NFA.InputSet.EPSILON, nfa.get_number_of_states())
          
-    nfa.descr = nfa.descr + ")"
+    if len(children) > 1:
+      nfa.descr = nfa.descr + ")"
     state = NFA.State()
     state.set_accepting(accept_action)
     nfa.add_state(state)
@@ -586,6 +597,7 @@ class NFA:
     nfa = NFA("plus")
     states = child.get_states()
     sink_states =  []
+    nfa.descr= "+(%s)"%child
     for org_states in states:
       state = org_states.clone(0)
       nfa.add_state(state)
@@ -621,7 +633,10 @@ class NFA:
     nfa = NFA("alternative")
     state_0 = NFA.State()
     nfa.add_state(state_0)
-    nfa.descr = "("
+    if len(list_of_choices) == 1:
+      nfa.descr = ""
+    else:
+      nfa.descr = "("
     sink_states = [ ]
     first = True
     for child_nfa in list_of_choices:
@@ -641,7 +656,8 @@ class NFA:
           new_state.set_accepting(accept_action)
         if not new_state.get_inputs():
           sink_states.append(new_state)
-    nfa.descr = nfa.descr +")"
+    if len(list_of_choices) > 1:
+      nfa.descr = nfa.descr +")"
     return nfa
 
 def __test_single_input__():

@@ -295,9 +295,9 @@ class PDA:
     shift_assoc = grammar.get_symbol_associativity(shift.symb)
     reduce_assoc = grammar.get_production_associativity(reduce.rule)
 
-    print "@SHIFT: ",shift_assoc
-    print "@REDUCE: ",reduce_assoc
-    print "@RULE:",reduce.rule
+    #print "@SHIFT: ",shift_assoc
+    #print "@REDUCE: ",reduce_assoc
+    #print "@RULE:",reduce.rule
 
     if shift_assoc != None and reduce_assoc != None:
 

@@ -3,20 +3,22 @@
 // This is an example of infix calculator for GabrielGenerator
 
 
-first : second_1* second_2+
-      | third_1 third_2
-      ;
+%grammar "infix-calculator"
+%accept "accept"
+
+//%right "*" "/"
+%right "+" "-"
 
 input : ( expr ) +
       ; 
 
-expr : expr '+' expr <calc_plus>
+expr : expr  '+' expr <calc_plus>
      | expr '-' expr 
-     | expr '*' expr 
-     | expr '/' expr 
-     | '(' expr ')'
+//     | expr '*' expr 
+//     | expr '/' expr 
+//     | '(' expr ')'
      | NUM
-     | VAR
+//     | VAR
      ;
 
 %fragment digit 
@@ -38,7 +40,8 @@ expr : expr '+' expr <calc_plus>
   := [ 'A'..'Z' 'a'..'z' '_' '0'..'9']
 
 
-NUM := @float_const_1 | @float_const_2 | @float_const_3
+NUM := @float_const_1 | @float_const_2 | @float_const_3 <float_const>
 VAR := @start_ident @rest_ident *
+BLANKS := [ ' ' '\t' '\r' '\n' ]+ %ignore
 
  

@@ -112,7 +112,7 @@ def escape_seq(accept_data=None):
 def char_const(accept_data=None):
   return NFA.sequence(
       [NFA.i("'"),
-      NFA.alternative([escape_seq(),NFA._print()]),
+      NFA.alternative([escape_seq(),NFA._print(),NFA.i(" ")]),
       NFA.i("'")],accept_data)
 
 def single_char(accept_data=None):

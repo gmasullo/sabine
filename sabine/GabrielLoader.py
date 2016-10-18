@@ -143,6 +143,9 @@ class __Reducer:
     self.raw_productions = [ ]
     self.nullable_symbols = [ ]
     self.nullable_symbols_idx = { }
+    self.symb_precedence = [ ]
+    self.rule_precedence = { }
+    self.accept_action = None
 
     # tokenizer stuff
     self.automatic_tokens_idx = { }
@@ -153,6 +156,8 @@ class __Reducer:
   def accept(self,value):
     self.__cook_productions()
     self.__cook_nullable_symbols()
+    self.__cook_last_action()
+    self.__cook_precedence()
 
     all_tokens = self.tokens
     all_tokens.extend(self.automatic_tokens)
@@ -165,9 +170,11 @@ class __Reducer:
       "name" : self.grammar_name,
       "tokens" : all_tokens,
       "grammar" : all_productions,
+      "symb_precedence": self.symb_precedence,
+      "rule_precedence": self.rule_precedence,
       "first_symbol": self.first_symbol,
+      "accept_action": self.accept_action,
       "accept_empty_input": self.first_symbol in self.nullable_symbols
-
     }
     return grammar_data
 
@@ -193,6 +200,19 @@ class __Reducer:
         p.append(symbol)
         new_prefixes.append(p)
       return new_prefixes
+
+  def __cook_precedence(self):
+    for prec in self.symb_precedence:
+      for idx in range(len(prec[1])):
+        el = prec[1][idx]
+        if type(el) == type([]):
+          prec[1][idx] = el
+        else:
+          symb = self.__get_automatic_token(el)
+          if symb == None:
+            print "Warning: discarding literal '%s' from precedence"%el
+          else:
+            prec[1][idx] = symb
 
   def __cook_nullable_symbols(self):
     prod_1 = self.productions
@@ -222,6 +242,19 @@ class __Reducer:
       prod_2 = [ ]
       s_idx = s_idx + 1
     self.productions = prod_1
+
+  def __cook_last_action(self,trace_cooking=False):
+    for prod in self.productions:
+      RH = prod[1]
+      last_symb = RH[-1]
+      if trace_cooking:
+        print "FROM: ",prod
+      if type(last_symb) == type([]):
+        v = last_symb
+        RH[-1] = v[0]
+        prod.append(v[1])
+      if trace_cooking:
+        print "TO: ",prod
 
   def __cook_productions(self,trace_cooking=False):
     idx = 0
@@ -259,7 +292,7 @@ class __Reducer:
         v = RH.handle(LH)
         if trace_cooking:
           print "%s is returning"%(RH.get_name())
-        pprint.PrettyPrinter(depth=6).pprint(v)
+          pprint.PrettyPrinter(depth=6).pprint(v)
 
         self.productions.extend(v)
       idx = idx + 1
@@ -399,12 +432,18 @@ class __Reducer:
       ret = values[0]
     return ret
 
+  def __get_automatic_token(self,string):
+    if string in self.automatic_tokens_idx:
+      return self.automatic_tokens_idx[string]
+    return None
+
   def __add_automatic_token(self,string):
     if string not in self.automatic_tokens_idx:
       i = len(self.automatic_tokens_idx)
       id = "tk_%i"%i
       self.automatic_tokens_idx[string] = id
-      self.automatic_tokens.append( [id, NFA.s(string)] )
+      #self.automatic_tokens.append( [id, NFA.s(string), HacketGenerator.Ignore] )
+      self.automatic_tokens.append( [id, NFA.s(string), None] )
       return id
     else:
       return self.automatic_tokens_idx[string]
@@ -434,7 +473,6 @@ class __Reducer:
     return values[0]
     
   def reduce_exp_with_action(self,symbol,values):
-    print "Actions:",values
     if len(values) == 1:
       return values[0]
     return [ values[0], values[1] ]
@@ -458,12 +496,44 @@ class __Reducer:
       return values[1]
     return [values[1],values[3]]
 
+  def reduce_precedence_left(self,symbol,values):
+    self.symb_precedence.append([ HacketGenerator.ASSOC_LEFT, values[1]])
+
+  def reduce_precedence_right(self,symbol,values):
+    self.symb_precedence.append([ HacketGenerator.ASSOC_RITE, values[1]])
+
+  def set_grammar_name(self,symbol,values):
+    self.grammar_name = values[1]
+
+  def set_accept_action(self,symbol,values):
+    self.accept_action = values[1]
+
+  def reduce_prec_ident(self,symbol,values):
+     return [ values[1] ]
 
 __grammar = [
         [ "input",                [ "input_element"  ],                               "reduce_input" ],
         [ "input",                [ "input",  "input_element" ],                      "reduce_input" ],
+
         [ "input_element",        [ "production_def" ],                               ],
+        [ "input_element",        [ "accept_action" ],                               ],
+        [ "input_element",        [ "grammar_name" ],                               ],
         [ "input_element",        [ "token_def" ],                                    ],
+        [ "input_element",        [ "precedence_specifier" ]],
+
+        [ "grammar_name", [ "tk_grammar", "quoted_string" ], "set_grammar_name" ],
+        [ "accept_action", [ "tk_accept", "quoted_string" ], "set_accept_action" ],
+
+        [ "precedence_specifier", [ "tk_left", "prec_list" ], "reduce_precedence_left" ],
+        [ "precedence_specifier", [ "tk_right", "prec_list" ], "reduce_precedence_right" ],
+
+        [ "prec_list", [ "prec_list", "prec_element" ], "reduce_list" ],
+        [ "prec_list", [ "prec_element" ], "reduce_list" ],
+
+        [ "prec_element", [ "ident" ], "reduce_prec_ident" ],
+        [ "prec_element", [ "quoted_string" ] ],
+        [ "prec_element", [ "single_quoted_string" ] ],
+        [ "prec_element", [ "char_const" ] ],
 
         # rules for productions ########################################################
         [ "action_specifier",       [ "<", "ident", ">" ], "reduce_action_specifier"],
@@ -539,8 +609,12 @@ __grammar = [
 
 __tokens = [
         ["tk_token",      NFA.s("%token"),          None ],
+        ["tk_accept",      NFA.s("%accept"),          None ],
         ["tk_ignore",      NFA.s("%ignore"),          None ],
+        ["tk_left",      NFA.s("%left"),          None ],
+        ["tk_right",      NFA.s("%right"),          None ],
         ["tk_fragment",NFA.s("%fragment"),              None ],
+        ["tk_grammar",NFA.s("%grammar"),              None ],
 
         ["blanks",        NFA.plus(NFAlib.space()), HacketGenerator.Ignore ],
         ["char_const",    NFAlib.char_const(),      "char_const" ],
@@ -577,11 +651,14 @@ __tokens = [
       ]
 
 __associativity = [
-   [ HacketGenerator.ASSOC_RITE, [ "<" ] ]
+  [ HacketGenerator.ASSOC_LEFT, [ "ident" ] ]
 ]
 
 __rule_assoc = {
-    7: "<"   # rule 7 assoc get the assoc as "<"
+    6: "ident",   # rule 7 assoc get the assoc as "<"
+    7: "ident",   # rule 7 assoc get the assoc as "<"
+    10: "ident",   # rule 7 assoc get the assoc as "<"
+    11: "ident",   # rule 7 assoc get the assoc as "<"
 }
     
 #def __init__(self,name,tokens,grammar,associativity,type_manager,reducer,accept_action,options=None):
