@@ -9,11 +9,11 @@
 //%right "*" "/"
 %right "+" "-"
 
-input : ( expr ) +
+input : ( expr ) * <accept_expr>
       ; 
 
 expr : expr  '+' expr <calc_plus>
-     | expr '-' expr 
+     | expr '-' expr  <calc_minus>
 //     | expr '*' expr 
 //     | expr '/' expr 
 //     | '(' expr ')'

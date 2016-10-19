@@ -7,15 +7,18 @@ from sabine.HacketGenerator import HacketGenerator
 
 class Calculator:
   def calc_plus(self,s,values):
-    print "SUMMING: ",values[0]," and ",values[2]
     return values[0] + values[2]
+  def calc_minus(self,s,values):
+    return values[0] - values[2]
+  def accept_expr(self,s,values):
+    print "EXP",values
   def accept(self,value):
     print "ACCEPT: ",value
 
 grammar_filename = context.get_grammar_bundled_grammar_full_path("InfixCalculator.sg")
 
 grammar_data = GabrielLoader.get_parser_data(grammar_filename,False)
-pprint.PrettyPrinter(depth=6).pprint(grammar_data)
+pprint.PrettyPrinter(depth=6,width=200).pprint(grammar_data)
 
 generator =  HacketGenerator.fromDict(grammar_data,Calculator(),SemanticValuesManager(), { "verbose" : False })
 
@@ -40,6 +43,8 @@ while True:
  if line == 'stop':
    break
  if line != "":
-   parser.parseString(line,trace_parsing)
+   accepted, value = parser.parseString(line,trace_parsing)
+   if not accepted:
+    print "ERROR: ",value
 print "Bye"
 

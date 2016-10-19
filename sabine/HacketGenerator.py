@@ -212,8 +212,8 @@ class HacketGenerator:
               
               return True, data.label,buf,start_loc,sem_value
           else:
-            print "Unexpected char at %s: '%s' (read so far '%s')"%(loc,ch,buf)
-            sys.exit(1)
+            error_text =  "Unexpected char at %s: '%s' (read so far '%s')"%(loc,ch,buf)
+            return False, error_text, buf,loc, None
 
     def __print_trace_info(self,state_stack,sem_stack,input_stack):
       print "  state stack : ",state_stack
@@ -228,6 +228,8 @@ class HacketGenerator:
       sem_stack = []
       n_iterations = 0
       acc, lookahead, str, token_loc, sem_value = self.__next_token(stream,loc)
+      if not acc:
+        return False, lookahead
       while True:
         current_state_idx = state_stack[-1]
         assert(current_state_idx < len(self.syntax_states))
@@ -239,8 +241,11 @@ class HacketGenerator:
         if lookahead in current_state and current_state[lookahead][0] == self.__LOOKAHEAD__:
           action = current_state[lookahead]
         else:
-          print "Unexpected '%s' (%s) at %s"%(str,lookahead,token_loc)
-          sys.exit(1)
+          if lookahead == "$end":
+            error_text = "Unexpected end of input seen"
+          else:
+            error_text = "Unexpected '%s' (%s) at %s"%(str,lookahead,token_loc)
+          return False, error_text
 
         if trace_run:
           self.__print_trace_info(state_stack,sem_stack,input_stack)
@@ -252,6 +257,8 @@ class HacketGenerator:
           sem_stack.append(sem_value)
           state_stack.append(action[2])
           acc, lookahead, str, token_loc,sem_value = self.__next_token(stream,loc)
+          if not acc:
+            return False, lookahead
           if trace_run:
             print "  shift and go to %d"%state_stack[-1]
         elif action[1] == self.__REDUCE:
@@ -279,7 +286,6 @@ class HacketGenerator:
           current_state_idx = state_stack[-1]
           assert(current_state_idx < len(self.syntax_states))
           current_state = self.syntax_states[current_state_idx]
-
           
           if symb_to_push in current_state:
             action = current_state[symb_to_push]
@@ -291,7 +297,7 @@ class HacketGenerator:
 
         elif action[1] == self.__ACCEPT :
           value = self.accept_func(sem_stack[0])
-          return value 
+          return True, value 
         else:
           raise AssertionError("Internal incosinstency")
 

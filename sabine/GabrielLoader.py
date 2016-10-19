@@ -154,9 +154,9 @@ class __Reducer:
     self.fragments = { }
 
   def accept(self,value):
-    self.__cook_productions()
-    self.__cook_nullable_symbols()
-    self.__cook_last_action()
+    self.__cook_productions(True)
+    self.__cook_nullable_symbols(True)
+    self.__cook_last_action(True)
     self.__cook_precedence()
 
     all_tokens = self.tokens
@@ -214,12 +214,14 @@ class __Reducer:
           else:
             prec[1][idx] = symb
 
-  def __cook_nullable_symbols(self):
+  def __cook_nullable_symbols(self,trace_cooking=False):
     prod_1 = self.productions
     prod_2 = [ ]
     s_idx = 0
     while s_idx < len(self.nullable_symbols):
       symb = self.nullable_symbols[s_idx]
+      if trace_cooking:
+        print "Checking nullable: '%s'"%symb
 
       for prod in prod_1:
         LH = prod[0]
@@ -230,6 +232,8 @@ class __Reducer:
             prefixes = self.__duplicate_prefixes(prefixes,s)
           else:
             self.__add_to_prefixes(prefixes,s)
+        if trace_cooking:
+          print "  from ",prod
         for p in prefixes:
           if len(p) == 0:
             if LH not in self.nullable_symbols_idx:
@@ -237,6 +241,8 @@ class __Reducer:
               self.nullable_symbols.append(LH)
           else:
             prod_2.append([LH, p])
+            if trace_cooking:
+              print "    adding new rule: ",[LH, p]
 
       prod_1 = prod_2
       prod_2 = [ ]
@@ -262,6 +268,8 @@ class __Reducer:
     nullable_symbols = {}
     self.raw_productions = deepcopy(self.productions)
     start_len = len(self.productions)
+    if trace_cooking:
+      pretty_printer = pprint.PrettyPrinter(depth=6, width=200)
     while idx < len(self.productions):
       prod = self.productions[idx]
       if len(prod) != 2:
@@ -273,11 +281,20 @@ class __Reducer:
       RH = prod[1]
       if type(RH) == type([]):
         for ridx in range(len(RH)):
-          if type(RH[ridx]) != type("") and type(RH[ridx]) != type([]):
-            obj = RH[ridx]
-            new_symb = self.__get_auto_rule_symbol(obj)
-            RH[ridx] = new_symb
-            self.productions.append([ new_symb, obj ])
+          if type(RH[ridx]) != type(""): 
+            if type(RH[ridx]) == type([]):
+              symb = RH[ridx]
+              assert(len(symb) == 2)
+              if type(symb[0]) != type(""):
+                obj = symb[0]
+                new_symb = self.__get_auto_rule_symbol(obj)
+                symb[0] = new_symb
+                self.productions.append([ new_symb, obj ])
+            else:
+              obj = RH[ridx]
+              new_symb = self.__get_auto_rule_symbol(obj)
+              RH[ridx] = new_symb
+              self.productions.append([ new_symb, obj ])
         if len(prod[1]) == 0:
           nullable_symbols[prod[0]] = "YES"
         else:
@@ -288,11 +305,13 @@ class __Reducer:
             is_new = "YES"
           else:
             is_new = "NO"
-          print "\n[%02d] [NEW?:%s] FROM RULE:\n"%(idx,is_new),[ LH, RH ]
+          print "\n[%02d] [NEW?:%s] FROM RULE:\n "%(idx,is_new),[ LH, RH ]
         v = RH.handle(LH)
         if trace_cooking:
           print "%s is returning"%(RH.get_name())
-          pprint.PrettyPrinter(depth=6).pprint(v)
+          for p in v:
+            print "  ",
+            pretty_printer.pprint(p)
 
         self.productions.extend(v)
       idx = idx + 1
@@ -676,7 +695,11 @@ __generator = HacketGenerator(
 
 def get_parser_data(filename,opt_trace=False):
   parser = __generator.generate()
-  return parser.parseFile(filename,opt_trace)
+  accepted, returned = parser.parseFile(filename,opt_trace)
+  if not accepted:
+    raise ValueError("Grammar loading failed with error:\n  %s"%returned)
+
+  return returned
 
 if __name__ == "__main__":
   opt_trace = False
