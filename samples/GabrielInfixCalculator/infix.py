@@ -12,6 +12,7 @@ class Calculator:
     return values[0] - values[2]
   def accept_expr(self,s,values):
     print "EXP",values
+    return values[0]
   def accept(self,value):
     print "ACCEPT: ",value
 

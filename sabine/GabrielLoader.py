@@ -155,6 +155,7 @@ class __Reducer:
 
   def accept(self,value):
     self.__cook_productions(True)
+    self.__cook_last_action(True)
     self.__cook_nullable_symbols(True)
     self.__cook_last_action(True)
     self.__cook_precedence()
@@ -224,8 +225,14 @@ class __Reducer:
         print "Checking nullable: '%s'"%symb
 
       for prod in prod_1:
+        
         LH = prod[0]
         RH = prod[1]
+        if len(prod) == 3:
+          action = prod[2]
+        else:
+          action = None
+
         prefixes = [ ]
         for s in RH:
           if s == symb:
@@ -233,16 +240,23 @@ class __Reducer:
           else:
             self.__add_to_prefixes(prefixes,s)
         if trace_cooking:
-          print "  from ",prod
+          if action:
+            print "  from ",prod," action ",action
+          else:
+            print "  from ",prod
         for p in prefixes:
           if len(p) == 0:
             if LH not in self.nullable_symbols_idx:
               self.nullable_symbols_idx[LH] = "YES"
               self.nullable_symbols.append(LH)
           else:
-            prod_2.append([LH, p])
+            if action:
+              rule = [LH, p, action]
+            else:
+              rule = [LH, p]
+            prod_2.append(rule)
             if trace_cooking:
-              print "    adding new rule: ",[LH, p]
+              print "    adding new rule: ",rule
 
       prod_1 = prod_2
       prod_2 = [ ]
