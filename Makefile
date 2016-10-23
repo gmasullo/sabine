@@ -19,7 +19,7 @@ scanner:
 	python sabine/scan-compiler-collins.py
 	gcc -o collins  test.c sabine/collins-runtime.c test-main.c
 
-tests: test_nfa test_grammar test_empty_rules
+tests: test_nfa test_empty_rules
 
 test_nfa:
 	@cd tests && python test_nfa.py

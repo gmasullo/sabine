@@ -6,19 +6,29 @@
 %grammar "infix-calculator"
 %accept "accept"
 
-//%right "*" "/"
+%right "*" "/"
 %right "+" "-"
 
-input : ( expr ) * <accept_expr>
+input : ( input_el ) *
       ; 
+
+input_el 
+  : expr
+  | assign
+  ;
+
+assign
+  : VAR '=' expr
+  ;
+  
 
 expr : expr  '+' expr <calc_plus>
      | expr '-' expr  <calc_minus>
-//     | expr '*' expr 
-//     | expr '/' expr 
-//     | '(' expr ')'
+     | expr '*' expr  <calc_star>
+     | expr '/' expr  <calc_slash>
+     | '(' expr ')'   <calc_par>
      | NUM
-//     | VAR
+     | VAR <calc_var>
      ;
 
 %fragment digit 
@@ -41,7 +51,7 @@ expr : expr  '+' expr <calc_plus>
 
 
 NUM := @float_const_1 | @float_const_2 | @float_const_3 <float_const>
-VAR := @start_ident @rest_ident *
+VAR := @start_ident @rest_ident * <string>
 BLANKS := [ ' ' '\t' '\r' '\n' ]+ %ignore
 
  

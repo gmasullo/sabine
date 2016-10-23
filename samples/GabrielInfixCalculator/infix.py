@@ -6,13 +6,26 @@ from sabine.SemanticValuesManager import SemanticValuesManager
 from sabine.HacketGenerator import HacketGenerator
 
 class Calculator:
+  def __init__(self):
+    self.name_space = { }
   def calc_plus(self,s,values):
     return values[0] + values[2]
   def calc_minus(self,s,values):
     return values[0] - values[2]
+  def calc_star(self,s,values):
+    return values[0] * values[2]
+  def calc_slash(self,s,values):
+    return values[0] / values[2]
   def accept_expr(self,s,values):
     print "EXP",values
     return values[0]
+  def calc_var(self,s,values):
+    var_name = values[0]
+    if var_name in self.name_space:
+      return self.name_space[var_name]
+    return 0
+  def calc_par(self,s,values):
+    return values[1]
   def accept(self,value):
     print "ACCEPT: ",value
 

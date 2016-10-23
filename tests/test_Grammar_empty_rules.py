@@ -130,22 +130,19 @@ def run_single_test(rules,input,descr):
     print input
     return False
   else:
-    print "success"
+    print "SUCCESS"
     return True
 
  
 def perform_test_set(test_set,tset_number):
-  print "[%2d] tests: '%s'"%(tset_number,test_set[0])
+  print "  group %d: '%s'"%(tset_number+1,test_set[0])
   grammar, pda = produce_grammar_and_pda(test_set[1])
   inputs = test_set[2]
-
-#grammar.describe()
-#pda.describe()
 
   for idx in range(len(inputs)):
     expected = inputs[idx][0]
     input = inputs[idx][1]
-    print "  test  %2d..."%idx,
+    print "    TEST %d..."%(idx+1),
     result, descr = pda.run(input,trace_run=False)
     if result != expected:
       print "fail (%s)"%descr
@@ -157,8 +154,8 @@ test_set_number = -1
 test_number = -1
 
 if len(sys.argv) == 3:
-  test_set_number = int(sys.argv[1])
-  test_number = int(sys.argv[2])
+  test_set_number = int(sys.argv[1]) - 1 
+  test_number = int(sys.argv[2]) - 1
 
 if test_set_number >= 0:
   if test_set_number >= len(test_sets):
