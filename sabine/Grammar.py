@@ -932,6 +932,7 @@ class Grammar:
 
   def calculate_first_and_follow_sets(self):
     # calculate first sets
+
     for symb in self.symbols:
       if self.is_terminal(symb):
         self.symbols[symb].add_symbols_to_first_set(symb)
@@ -960,7 +961,7 @@ class Grammar:
           continue
         
         nidx = 1
-        while nidx < len(prod.RH):
+        while nidx <= len(prod.RH):
           symb = prod.RH[-nidx]
           need_to_iterate = need_to_iterate or \
               self.symbols[symb].add_symbols_to_follow_set(self.symbols[prod.LH].follow_set)
@@ -1013,8 +1014,8 @@ class Grammar:
       symb = self.symbols[symb_name]
       if not symb.is_terminal():
         print "  %s" % symb,
-        print " follow set: ",symb.follow_set,
-        print " first set: ",symb.first_set,
+        print " follow set: ",symb.follow_set.keys(),
+        print " first set: ",symb.first_set.keys(),
         if symb.nullable:
           print " - NULLABLE"
         else:

@@ -37,6 +37,17 @@ rule_set_5 = [
   [ "input", [ ]],
 ]
 
+rule_set_6 = [
+  [ "input", [ "input", "input_el" ]],
+  [ "input", [ "input_el" ]],
+  [ "input_el", [ "inp_a" ]],
+  [ "input_el", [ "inp_b" ]],
+  [ "input_el", [ "inp_c" ]],
+  [ "inp_a",    [ "a", "i" ]],
+  [ "inp_b",    [ "b", "i" ]],
+  [ "inp_c",    [ "c", "i" ]],
+]
+
 
 test_sets = [
   [
@@ -85,6 +96,17 @@ test_sets = [
       [True,  [ "a" ]],
       [True,  [ "a", "a" ]],
       [True,  [ "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a" ]],
+    ] 
+  ],
+  [
+    "input is a list of elements", # description of the set
+    rule_set_6,                                        # production rules to use for this set
+    [         
+      [True,  [ "a", "i"]],
+      [True,  [ "a", "i", "a", "i" ]],
+      [True,  [ "a", "i", "b", "i" ]],
+      [True,  [ "a", "i", "c", "i" ]],
+      [False,  [ "i", "a" ]],
     ] 
   ]
 ]
