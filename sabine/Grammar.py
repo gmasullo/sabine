@@ -459,11 +459,7 @@ class PDA:
       if lookahead in state.actions:
         action = state.actions[lookahead][0]
       else:
-        symbol_on_stack = input_stack[-1]
-        if symbol_on_stack in state.actions and symbol_on_stack in self.nonterminals:
-          action = state.actions[symbol_on_stack][0]
-        else:
-          return [False,"Unexpected '%s' after %d symbols"%(lookahead, input_index)]
+        return [False,"Unexpected '%s' after %d symbols"%(lookahead, input_index)]
       action_name = action.get_action_name()
 
       if trace_run:
@@ -479,11 +475,23 @@ class PDA:
         n_symb_to_pull = action.rule_size
         symb_to_push = action.reduced_symb
         assert(len(input_stack) >= n_symb_to_pull)
-        del input_stack[-n_symb_to_pull:]
-        del state_stack[-n_symb_to_pull:]
+        if n_symb_to_pull > 0:
+          del input_stack[-n_symb_to_pull:]
+          del state_stack[-n_symb_to_pull:]
         input_stack.append(symb_to_push)
-      elif action_name == "goto":
-        state_stack.append(self.states[action.dest])
+
+        symbol_on_stack = input_stack[-1]
+        state = state_stack[-1]
+
+        if symbol_on_stack in state.actions:
+          action = state.actions[symbol_on_stack][0]
+          action_name = action.get_action_name()
+          assert(action_name == "goto")
+
+          if trace_run:
+            print "  goto to state %d (with symb '%s')"%(action.dest,symbol_on_stack)
+          
+          state_stack.append(self.states[action.dest])
       elif action_name == "accept":
         assert(len(input_stack)==1)
         return [True,"Accepted symbol '%s'"%input_stack[0]]
