@@ -958,20 +958,22 @@ class Grammar:
       for prod in self.productions:
         if len(prod.RH) == 0: 
           continue
-        symb = prod.RH[-1]
-        need_to_iterate = need_to_iterate or \
-            self.symbols[symb].add_symbols_to_follow_set(self.symbols[prod.LH].follow_set)
+        
+        nidx = 1
+        while nidx < len(prod.RH):
+          symb = prod.RH[-nidx]
+          need_to_iterate = need_to_iterate or \
+              self.symbols[symb].add_symbols_to_follow_set(self.symbols[prod.LH].follow_set)
+          if not self.symbols[symb].nullable:
+            break
+          nidx = nidx + 1
+
         if len(prod.RH) <= 1:
           continue
         for idx in range(len(prod.RH)-1):
           symb = prod.RH[idx]
           if self.is_terminal(symb):
             continue
-
-#          nidx = idx + 1
-#          nsymb = prod.RH[nidx]
-#          need_to_iterate = need_to_iterate or \
-#            self.symbols[symb].add_symbols_to_follow_set(self.symbols[nsymb].first_set)
 
           nidx = idx + 1
           while nidx < len(prod.RH):
