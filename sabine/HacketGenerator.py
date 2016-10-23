@@ -161,7 +161,9 @@ class HacketGenerator:
         self.syntax_states.append(state)
 
     def __default_reduce_action__(self,symb,values):
-      return values[0]
+      if len(values) > 0:
+        return values[0]
+      return None
 
     def __print_input_stack__(self,stack,max_symbols=5):
       if len(stack) < max_symbols:
