@@ -276,10 +276,10 @@ class HacketGenerator:
           else:
             sem = self.__default_reduce_action__(symb_to_push,sem_stack[-n_symb_to_pull:])
 
-
-          del state_stack[-n_symb_to_pull:]
-          del input_stack[-n_symb_to_pull:]
-          del sem_stack[-n_symb_to_pull:]
+          if n_symb_to_pull > 0:
+            del state_stack[-n_symb_to_pull:]
+            del input_stack[-n_symb_to_pull:]
+            del sem_stack[-n_symb_to_pull:]
           input_stack.append(symb_to_push)
           sem_stack.append(sem)
 
