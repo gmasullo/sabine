@@ -141,8 +141,6 @@ class __Reducer:
     # parser stuff
     self.productions = [ ]
     self.raw_productions = [ ]
-    self.nullable_symbols = [ ]
-    self.nullable_symbols_idx = { }
     self.symb_precedence = [ ]
     self.rule_precedence = { }
     self.accept_action = None
@@ -154,10 +152,8 @@ class __Reducer:
     self.fragments = { }
 
   def accept(self,value):
-    self.__cook_productions(True)
-    self.__cook_last_action(True)
-    self.__cook_nullable_symbols(True)
-    self.__cook_last_action(True)
+    self.__cook_productions(False)
+    self.__cook_last_action(False)
     self.__cook_precedence()
 
     all_tokens = self.tokens
@@ -175,7 +171,6 @@ class __Reducer:
       "rule_precedence": self.rule_precedence,
       "first_symbol": self.first_symbol,
       "accept_action": self.accept_action,
-      "accept_empty_input": self.first_symbol in self.nullable_symbols
     }
     return grammar_data
 
@@ -266,6 +261,8 @@ class __Reducer:
   def __cook_last_action(self,trace_cooking=False):
     for prod in self.productions:
       RH = prod[1]
+      if len(RH) == 0:
+        continue
       last_symb = RH[-1]
       if trace_cooking:
         print "FROM: ",prod
@@ -279,7 +276,6 @@ class __Reducer:
   def __cook_productions(self,trace_cooking=False):
     idx = 0
     new_productions = [ ]
-    nullable_symbols = {}
     self.raw_productions = deepcopy(self.productions)
     start_len = len(self.productions)
     if trace_cooking:
@@ -309,10 +305,7 @@ class __Reducer:
               new_symb = self.__get_auto_rule_symbol(obj)
               RH[ridx] = new_symb
               self.productions.append([ new_symb, obj ])
-        if len(prod[1]) == 0:
-          nullable_symbols[prod[0]] = "YES"
-        else:
-          new_productions.append(prod)
+        new_productions.append(prod)
       else:
         if trace_cooking:
           if idx >= start_len:
@@ -329,10 +322,6 @@ class __Reducer:
 
         self.productions.extend(v)
       idx = idx + 1
-    self.nullable_symbols_idx = nullable_symbols
-    self.nullable_symbols = []
-    for s in nullable_symbols:
-      self.nullable_symbols.append(s)
 
     self.productions = new_productions
 
