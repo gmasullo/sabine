@@ -19,13 +19,16 @@ scanner:
 	python sabine/scan-compiler-collins.py
 	gcc -o collins  test.c sabine/collins-runtime.c test-main.c
 
-tests: test_nfa test_grammar
+tests: test_nfa test_grammar test_empty_rules
 
 test_nfa:
-	cd tests && python test_nfa.py
+	@cd tests && python test_nfa.py
 
 test_grammar:
-	cd tests && python test_Grammar.py
+	@cd tests && python test_Grammar.py
+
+test_empty_rules:
+	@python  tests/test_Grammar_empty_rules.py  
 
 
 show_targets:
@@ -48,3 +51,4 @@ clean:
  
 
 .PHONY: scanner grammar test_grammar test_nfa tests clean show_targets main_target infix
+.PHONY: test_empty_rules
