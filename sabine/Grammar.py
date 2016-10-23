@@ -656,7 +656,10 @@ class Grammar:
       self.referring_productions = { }
       self.first_set = { }
       self.follow_set = { }
+      self.nullable = False
 
+    def set_nullable(self):
+      self.nullable = True
 
     def add_symbols_to_first_set(self,symbols):
       if type(symbols) == type({}):
@@ -908,6 +911,8 @@ class Grammar:
 
     symb = self.add_symbol(LH)
     symb.add_defining_production(prod_idx)
+    if len(RH) == 0:
+      symb.set_nullable()
 
     if symb in self.prods_per_symb:
       self.prods_per_symb[symb].append(prod)
@@ -917,6 +922,8 @@ class Grammar:
     for rh in RH:
       symb = self.add_symbol(rh)
       symb.add_referring_production(prod_idx)
+    
+
   
   def get_production(self,prod_idx):
     if prod_idx < 0 or prod_idx >= len(self.productions):
@@ -924,6 +931,7 @@ class Grammar:
     return self.productions[prod_idx]
 
   def calculate_first_and_follow_sets(self):
+    # calculate first sets
     for symb in self.symbols:
       if self.is_terminal(symb):
         self.symbols[symb].add_symbols_to_first_set(symb)
@@ -941,11 +949,14 @@ class Grammar:
         r_first_set = self.symbols[rsymb].first_set
         need_to_iterate = need_to_iterate or \
           self.symbols[lsymb].add_symbols_to_first_set(r_first_set)
+
+
+    # follow set
     need_to_iterate = True
     while need_to_iterate:
       need_to_iterate = False
       for prod in self.productions:
-        if len(prod.RH) == 0: # TODO: handle empty rules!!!
+        if len(prod.RH) == 0: 
           continue
         symb = prod.RH[-1]
         need_to_iterate = need_to_iterate or \
@@ -956,9 +967,20 @@ class Grammar:
           symb = prod.RH[idx]
           if self.is_terminal(symb):
             continue
-          nsymb = prod.RH[idx+1]
-          need_to_iterate = need_to_iterate or \
-            self.symbols[symb].add_symbols_to_follow_set(self.symbols[nsymb].first_set)
+
+#          nidx = idx + 1
+#          nsymb = prod.RH[nidx]
+#          need_to_iterate = need_to_iterate or \
+#            self.symbols[symb].add_symbols_to_follow_set(self.symbols[nsymb].first_set)
+
+          nidx = idx + 1
+          while nidx < len(prod.RH):
+            nsymb = prod.RH[nidx]
+            need_to_iterate = need_to_iterate or \
+              self.symbols[symb].add_symbols_to_follow_set(self.symbols[nsymb].first_set)
+            if not self.symbols[nsymb].nullable:
+              break
+            nidx = nidx + 1
 
   def item_closure(self,item,visited):
     closure = [ item ]
@@ -984,14 +1006,17 @@ class Grammar:
       if symb.is_terminal():
         print "  %s" % symb
 
-
     print "Nonterminal Symbols:" 
     for symb_name in self.symbols:
       symb = self.symbols[symb_name]
       if not symb.is_terminal():
         print "  %s" % symb,
         print " follow set: ",symb.follow_set,
-        print " first set: ",symb.first_set
+        print " first set: ",symb.first_set,
+        if symb.nullable:
+          print " - NULLABLE"
+        else:
+          print 
 
     print "Rules:"
     for prod in self.productions:
