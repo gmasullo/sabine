@@ -6,10 +6,11 @@
 %grammar "infix-calculator"
 %accept "accept"
 
+%right "**"
 %right "*" "/"
 %right "+" "-"
 
-input : ( input_el ) *
+input : input_el ( ";" input_el <return_2nd>) * <build_list>
       ; 
 
 input_el 
@@ -17,18 +18,19 @@ input_el
   | assign
   ;
 
-assign
-  : VAR '=' expr
-  ;
-  
+
+
+assign : VAR '=' expr <set_var>;
 
 expr : expr  '+' expr <calc_plus>
      | expr '-' expr  <calc_minus>
      | expr '*' expr  <calc_star>
      | expr '/' expr  <calc_slash>
+     | expr '**' expr  <calc_double_star>
      | '(' expr ')'   <calc_par>
      | NUM
-     | VAR <calc_var>
+     | VAR <read_var>
+     | VAR   '(' (expr (',' expr <return_2nd> )* <build_list> )')' <calc_func_call>
      ;
 
 %fragment digit 
