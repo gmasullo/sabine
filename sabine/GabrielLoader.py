@@ -69,17 +69,19 @@ class Star:
 
   """
   cnt = 0
-  def __init__(self,lst):
+  def __init__(self,lst,rdl_h,rdl_t):
     assert(lst != None)
     if type(lst) != type([]):
       lst = [lst]
     self.lst = deepcopy(lst)
+    self.rdl_h = rdl_h
+    self.rdl_t = rdl_t
   def get_name(self):
     return "star"
   def handle(self,LH):
     rule = [ LH ]
     rule.extend(self.lst)
-    ret_t = [ [ LH, [ ]], [ LH, rule] ]
+    ret_t = [ [ LH, [], self.rdl_h], [ LH, rule, self.rdl_t] ]
     return ret_t
 
 class Question:
@@ -150,6 +152,10 @@ class __Reducer:
     self.automatic_tokens = [ ]
     self.tokens = [ ]
     self.fragments = { }
+
+    # reduce list
+    self.reduce_list_head = "reduce_list_head"
+    self.reduce_list_tail = "reduce_list_tail"
 
   def accept(self,value):
     self.__cook_productions(False)
@@ -282,11 +288,7 @@ class __Reducer:
       pretty_printer = pprint.PrettyPrinter(depth=6, width=200)
     while idx < len(self.productions):
       prod = self.productions[idx]
-      if len(prod) != 2:
-        print "--->",prod
-        sys.exit(1)
-
-      assert(len(prod) == 2)
+      assert(len(prod) == 2 or len(prod) == 3)
       LH = prod[0]
       RH = prod[1]
       if type(RH) == type([]):
@@ -477,7 +479,7 @@ class __Reducer:
     return values[0]
 
   def reduce_prod_star(self,symbol,values):
-    return Star(values[0])
+    return Star(values[0],self.reduce_list_head,self.reduce_list_tail)
 
   def reduce_prod_question(self,symbol,values):
     return Question(values[0])
@@ -533,6 +535,9 @@ class __Reducer:
   def reduce_prec_ident(self,symbol,values):
      return [ values[1] ]
 
+  def reduce_list_specifier(self,symbol,value):
+    print "List:",values[1],values[3]
+
 __grammar = [
         [ "input",                [ "input_element"  ],                               "reduce_input" ],
         [ "input",                [ "input",  "input_element" ],                      "reduce_input" ],
@@ -542,9 +547,12 @@ __grammar = [
         [ "input_element",        [ "grammar_name" ],                               ],
         [ "input_element",        [ "token_def" ],                                    ],
         [ "input_element",        [ "precedence_specifier" ]],
+        [ "input_element",        [ "reduce_list_specifier" ]],
 
         [ "grammar_name", [ "tk_grammar", "quoted_string" ], "set_grammar_name" ],
         [ "accept_action", [ "tk_accept", "quoted_string" ], "set_accept_action" ],
+
+        [ "reduce_list_specifier", [ "tk_reduce_list", "ident", ",", "ident" ], "reduce_list_specifier"],
 
         [ "precedence_specifier", [ "tk_left", "prec_list" ], "reduce_precedence_left" ],
         [ "precedence_specifier", [ "tk_right", "prec_list" ], "reduce_precedence_right" ],
@@ -637,6 +645,8 @@ __tokens = [
         ["tk_right",      NFA.s("%right"),          None ],
         ["tk_fragment",NFA.s("%fragment"),              None ],
         ["tk_grammar",NFA.s("%grammar"),              None ],
+
+        ["tk_reduce_list",NFA.s("%list"),              None ],
 
         ["blanks",        NFA.plus(NFAlib.space()), HacketGenerator.Ignore ],
         ["char_const",    NFAlib.char_const(),      "char_const" ],
