@@ -7,8 +7,8 @@
 %accept "accept"
 
 %right "**"
-%right "*" "/"
-%right "+" "-"
+%right "*","/"
+%right "+","-"
 
 input : input_el ( ";" input_el <return_2nd>) * <build_list>
       ; 

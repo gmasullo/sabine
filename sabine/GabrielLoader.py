@@ -557,8 +557,8 @@ __grammar = [
         [ "precedence_specifier", [ "tk_left", "prec_list" ], "reduce_precedence_left" ],
         [ "precedence_specifier", [ "tk_right", "prec_list" ], "reduce_precedence_right" ],
 
-        [ "prec_list", [ "prec_list", "prec_element" ], "reduce_list" ],
-        [ "prec_list", [ "prec_element" ], "reduce_list" ],
+        [ "prec_list", [ "prec_list", ",",  "prec_element" ], "reduce_sep_list" ],
+        [ "prec_list", [ "prec_element" ], "reduce_sep_list" ],
 
         [ "prec_element", [ "ident" ], "reduce_prec_ident" ],
         [ "prec_element", [ "quoted_string" ] ],
