@@ -274,7 +274,10 @@ class HacketGenerator:
           assert(len(input_stack) >= n_symb_to_pull)
 
           if reduce_data != None:
-            sem = reduce_data(symb_to_push,sem_stack[-n_symb_to_pull:])
+            if n_symb_to_pull > 0:
+              sem = reduce_data(symb_to_push,sem_stack[-n_symb_to_pull:])
+            else:
+              sem = reduce_data(symb_to_push,[])
           else:
             sem = self.__default_reduce_action__(symb_to_push,sem_stack[-n_symb_to_pull:])
 
