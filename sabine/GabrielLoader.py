@@ -100,7 +100,6 @@ class Question:
     if type(lst) != type([]):
       lst = [lst]
     self.lst = deepcopy(lst)
-    self.descr = "?(" + lst[0].descr + ")"
   def get_name(self):
     return "question"
   def handle(self,LH):
@@ -158,8 +157,11 @@ class __Reducer:
     self.reduce_list_tail = "reduce_list_tail"
 
   def accept(self,value):
+    print "Cooking productions"
     self.__cook_productions(False)
+    print "Cooking last actions"
     self.__cook_last_action(False)
+    print "Cooking precedence"
     self.__cook_precedence()
 
     all_tokens = self.tokens
@@ -357,6 +359,9 @@ class __Reducer:
 
   def reduce_quoted_string(self,symbol,values):
     return NFA.s(values[0])
+
+  def reduce_case_insensitive(self,symbol,values):
+    return NFA.ic(values[1])
 
   def reduce_char_const(self,symbol,values):
     return NFA.i(values[0])
@@ -623,6 +628,7 @@ __grammar = [
         [ "regexp_0",             [ "[", "char_set", "]" ],                      "reduce_char_set"  ],
         [ "regexp_0",             [ "tk_negate_set", "char_set", "]" ],   "reduce_negate_char_set"  ],
         [ "regexp_0",             [ "(", "alternative", ")" ],                        "reduce_par"  ],
+        [ "regexp_0",             [ "#", "quoted_string" ], "reduce_case_insensitive"  ],
         [ "regexp_0",             [ "@", "ident" ], "reduce_fragment"  ],
 
         [ "repeat",             [ "{", "number", "}" ] , "reduce_interval" ],
@@ -670,6 +676,7 @@ __tokens = [
         [")",           NFA.i(")"),               None ],
         ["<",           NFA.i("<"),               None ],
         [">",           NFA.i(">"),               None ],
+        ["#",           NFA.i("#"),               None ],
 
         ["*",           NFA.i("*"),               "string" ],
         ["+",           NFA.i("+"),               "string" ],
