@@ -414,6 +414,10 @@ class NFA:
   def s(cls,inp,accept_action=None):
     return cls.string(inp,accept_action)
 
+  @classmethod
+  def ic(cls,inp,accept_action=None):
+    return cls.ic_string(inp,accept_action)
+
 
   @classmethod
   def single_input(cls,inp,accept_action=None):
@@ -482,6 +486,33 @@ class NFA:
       assert(nfa.add_state(new_state) == new_state_idx)
       new_state_idx = new_state_idx + 1
       state = new_state
+    state.set_accepting(accept_action)
+    nfa.descr = "\""+string+"\""
+    return nfa
+
+  @classmethod
+  def ic_string(cls,string,accept_action=None):
+    if type(string) != type(""):
+      raise TypeError("Expected a string but got '%s'"%string)
+    nfa = NFA("string")
+    state = NFA.State()
+    nfa.add_state(state)
+    new_state_idx = 1
+    for ch in string:
+      new_state = NFA.State()
+      state.add_transition(ch,new_state_idx)
+      ord_ch = ord(ch)
+
+      if ord_ch >= ord('a') and ord_ch <= ord('z'):
+        ch = chr(ord_ch - ord('a') + ord('A'))
+        state.add_transition(ch,new_state_idx)
+      elif ord_ch >= ord('A') and ord_ch <= ord('Z'):
+        ch = chr(ord_ch - ord('A') + ord('a'))
+        state.add_transition(ch,new_state_idx)
+      assert(nfa.add_state(new_state) == new_state_idx)
+      new_state_idx = new_state_idx + 1
+      state = new_state
+
     state.set_accepting(accept_action)
     nfa.descr = "\""+string+"\""
     return nfa
