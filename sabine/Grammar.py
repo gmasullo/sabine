@@ -152,7 +152,6 @@ class PDA:
       # actions contains shifts, gotos and reduces. indexed by symbol
       self.actions = { }
       self.data_lst = [ ]
-      grammar.calculate_first_and_follow_sets()
 
       for item in items:
         data = item.get_data()
@@ -679,7 +678,8 @@ class Grammar:
       if type(symbols) == type({}):
         cl = False
         for symbol in symbols:
-          cl = cl or self.add_symbols_to_follow_set(symbol)
+          res = self.add_symbols_to_follow_set(symbol) 
+          cl = cl or res
         return cl
       symb = symbols
       if type(symb) != type(""):
@@ -954,6 +954,24 @@ class Grammar:
 
     # follow set
     need_to_iterate = True
+    for prod in self.productions:
+      for idx in range(len(prod.RH)-1):
+        symb = prod.RH[idx]
+        if self.is_terminal(symb):
+          continue
+
+        nidx = idx + 1
+        while nidx < len(prod.RH):
+          nsymb = prod.RH[nidx]
+          save = deepcopy(self.symbols[symb].follow_set)
+          res = self.symbols[symb].add_symbols_to_follow_set(self.symbols[nsymb].first_set)
+          need_to_iterate = need_to_iterate or res
+
+          if not self.symbols[nsymb].nullable:
+            break
+          nidx = nidx + 1
+
+    need_to_iterate = True
     while need_to_iterate:
       need_to_iterate = False
       for prod in self.productions:
@@ -969,21 +987,21 @@ class Grammar:
             break
           nidx = nidx + 1
 
-        if len(prod.RH) <= 1:
-          continue
-        for idx in range(len(prod.RH)-1):
-          symb = prod.RH[idx]
-          if self.is_terminal(symb):
-            continue
-
-          nidx = idx + 1
-          while nidx < len(prod.RH):
-            nsymb = prod.RH[nidx]
-            need_to_iterate = need_to_iterate or \
-              self.symbols[symb].add_symbols_to_follow_set(self.symbols[nsymb].first_set)
-            if not self.symbols[nsymb].nullable:
-              break
-            nidx = nidx + 1
+#        if len(prod.RH) <= 1:
+#          continue
+#        for idx in range(len(prod.RH)-1):
+#          symb = prod.RH[idx]
+#          if self.is_terminal(symb):
+#            continue
+#
+#          nidx = idx + 1
+#          while nidx < len(prod.RH):
+#            nsymb = prod.RH[nidx]
+#            need_to_iterate = need_to_iterate or \
+#              self.symbols[symb].add_symbols_to_follow_set(self.symbols[nsymb].first_set)
+#            if not self.symbols[nsymb].nullable:
+#              break
+#            nidx = nidx + 1
 
   def item_closure(self,item,visited):
     closure = [ item ]
