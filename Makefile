@@ -1,6 +1,6 @@
 
 #main_target: show_targets
-main_target: infix
+main_target: sqltoy
 
 grammar:
 	@python sabine/HacketGenerator.py
@@ -8,12 +8,14 @@ grammar:
 gabriel:
 	@python sabine/GabrielLoader.py
 
+sqltoy:
+	python samples/GabrielSqlToy/sqltoy.py
+
 infix:
 	@python samples/GabrielInfixCalculator/infix.py
 
 infix-hacket:
 	@python samples/HacketInfixCalculator.py
-
 
 scanner:
 	python sabine/scan-compiler-collins.py
