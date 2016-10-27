@@ -349,6 +349,7 @@ class PDA:
     elif len(actions) > 1:
       print "Internal incosistency while handling conflicts on state %d"%state.idx 
       print "Actions: ",actions
+      state.describe(True)
       assert(False)
     return actions
 
@@ -662,10 +663,13 @@ class Grammar:
 
     def add_symbols_to_first_set(self,symbols):
       if type(symbols) == type({}):
-        cl = False
-        for symbol in symbols:
-          cl = cl or self.add_symbols_to_first_set(symbol)
-        return cl
+         len_1 = len(self.first_set)
+         self.first_set.update(symbols)
+         return len_1 != len(self.first_set)
+#        cl = False
+#        for symbol in symbols:
+#          cl = self.add_symbols_to_first_set(symbol) or cl
+#        return cl
       symb = symbols
       if type(symb) != type(""):
         raise TypeError("Symbol passed is not a string, it is '%s'"%(symb))
@@ -676,11 +680,14 @@ class Grammar:
 
     def add_symbols_to_follow_set(self,symbols):
       if type(symbols) == type({}):
-        cl = False
-        for symbol in symbols:
-          res = self.add_symbols_to_follow_set(symbol) 
-          cl = cl or res
-        return cl
+        len_1 = len(self.follow_set)
+        self.follow_set.update(symbols)
+        return len_1 != len(self.follow_set)
+#        cl = False
+#        for symbol in symbols:
+#          res = self.add_symbols_to_follow_set(symbol) 
+#          cl = cl or res
+#        return cl
       symb = symbols
       if type(symb) != type(""):
         raise TypeError("Symbol passed is not a string, it is '%s'"%(symb))
@@ -932,7 +939,7 @@ class Grammar:
 
   def calculate_first_and_follow_sets(self):
     # calculate first sets
-
+    print "First sets"
     for symb in self.symbols:
       if self.is_terminal(symb):
         self.symbols[symb].add_symbols_to_first_set(symb)
@@ -953,6 +960,7 @@ class Grammar:
 
 
     # follow set
+    print "Follow sets"
     need_to_iterate = True
     for prod in self.productions:
       for idx in range(len(prod.RH)-1):
@@ -986,22 +994,8 @@ class Grammar:
           if not self.symbols[symb].nullable:
             break
           nidx = nidx + 1
+    print "Done"
 
-#        if len(prod.RH) <= 1:
-#          continue
-#        for idx in range(len(prod.RH)-1):
-#          symb = prod.RH[idx]
-#          if self.is_terminal(symb):
-#            continue
-#
-#          nidx = idx + 1
-#          while nidx < len(prod.RH):
-#            nsymb = prod.RH[nidx]
-#            need_to_iterate = need_to_iterate or \
-#              self.symbols[symb].add_symbols_to_follow_set(self.symbols[nsymb].first_set)
-#            if not self.symbols[nsymb].nullable:
-#              break
-#            nidx = nidx + 1
 
   def item_closure(self,item,visited):
     closure = [ item ]
