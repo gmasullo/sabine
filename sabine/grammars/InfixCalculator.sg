@@ -18,8 +18,6 @@ input_el
   | assign
   ;
 
-
-
 assign : VAR '=' expr <set_var>;
 
 expr : expr  '+' expr <calc_plus>
