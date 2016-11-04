@@ -136,6 +136,9 @@ class Plus:
 class __Reducer:
   auto_rule_cnt = 0
   def __init__(self):
+    self.reset()
+
+  def reset(self):
     self.grammar_name = "grammar"
     self.first_symbol = None
 
@@ -156,12 +159,17 @@ class __Reducer:
     self.reduce_list_head = "reduce_list_head"
     self.reduce_list_tail = "reduce_list_tail"
 
+    self.verbose = False
+
   def accept(self,value):
-    print "Cooking productions"
+    if self.verbose:
+      print "Cooking productions"
     self.__cook_productions(False)
-    print "Cooking last actions"
+    if self.verbose:
+      print "Cooking last actions"
     self.__cook_last_action(False)
-    print "Cooking precedence"
+    if self.verbose:
+      print "Cooking precedence"
     self.__cook_precedence()
 
     all_tokens = self.tokens
@@ -468,8 +476,11 @@ class __Reducer:
 
   def __add_automatic_token(self,string):
     if string not in self.automatic_tokens_idx:
-      i = len(self.automatic_tokens_idx)
-      id = "tk_%i"%i
+      if len(string) == 1:
+        id = string
+      else:
+        i = len(self.automatic_tokens_idx)
+        id = "tk_%i"%i
       self.automatic_tokens_idx[string] = id
       #self.automatic_tokens.append( [id, NFA.s(string), HacketGenerator.Ignore] )
       self.automatic_tokens.append( [id, NFA.s(string), None] )
@@ -699,6 +710,8 @@ __rule_assoc = {
     10: "ident",   # rule 7 assoc get the assoc as "<"
     11: "ident",   # rule 7 assoc get the assoc as "<"
 }
+
+__reducer = __Reducer()
     
 #def __init__(self,name,tokens,grammar,associativity,type_manager,reducer,accept_action,options=None):
 __generator = HacketGenerator(
@@ -709,13 +722,23 @@ __generator = HacketGenerator(
      rule_assoc = __rule_assoc,
      accept_action = "accept",
      type_manager = SemanticValuesManager(),
-     reducer = __Reducer(),
+     reducer = __reducer,
      options = None #options
   )
 
 def get_parser_data(filename,opt_trace=False):
+  __reducer.reset()
   parser = __generator.generate()
   accepted, returned = parser.parseFile(filename,opt_trace)
+  if not accepted:
+    raise ValueError("Grammar loading failed with error:\n  %s"%returned)
+
+  return returned
+
+def get_parser_data_from_string(grammar_text,opt_trace=False):
+  __reducer.reset()
+  parser = __generator.generate()
+  accepted, returned = parser.parseString(grammar_text,opt_trace)
   if not accepted:
     raise ValueError("Grammar loading failed with error:\n  %s"%returned)
 

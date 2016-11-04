@@ -939,7 +939,6 @@ class Grammar:
 
   def calculate_first_and_follow_sets(self):
     # calculate first sets
-    print "First sets"
     for symb in self.symbols:
       if self.is_terminal(symb):
         self.symbols[symb].add_symbols_to_first_set(symb)
@@ -960,7 +959,6 @@ class Grammar:
 
 
     # follow set
-    print "Follow sets"
     need_to_iterate = True
     for prod in self.productions:
       for idx in range(len(prod.RH)-1):
@@ -994,7 +992,6 @@ class Grammar:
           if not self.symbols[symb].nullable:
             break
           nidx = nidx + 1
-    print "Done"
 
 
   def item_closure(self,item,visited):
