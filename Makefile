@@ -1,6 +1,6 @@
 
 #main_target: show_targets
-main_target: sqltoy
+main_target: tests
 
 grammar:
 	@python sabine/HacketGenerator.py
@@ -21,13 +21,16 @@ scanner:
 	python sabine/scan-compiler-collins.py
 	gcc -o collins  test.c sabine/collins-runtime.c test-main.c
 
-tests: test_nfa test_empty_rules
+tests: test_nfa test_empty_rules test_grammar test_gabriel
 
 test_nfa:
 	@cd tests && python test_nfa.py
 
 test_grammar:
 	@cd tests && python test_Grammar.py
+
+test_gabriel:
+	@python tests/test_building_sqltoy.py
 
 test_empty_rules:
 	@python  tests/test_Grammar_empty_rules.py  
@@ -40,6 +43,7 @@ show_targets:
 	@echo "  - tests"
 	@echo "  - test_nfa"
 	@echo "  - test_grammar"
+	@echo "  - test_gabriel"
 	@echo "  - infix - run infix"
 	@echo "  - gabriel - run 'small' test on GabrielLoader"
 
@@ -52,5 +56,5 @@ clean:
 	rm -f sabine/*.pyc
  
 
-.PHONY: scanner grammar test_grammar test_nfa tests clean show_targets main_target infix
+.PHONY: scanner grammar test_grammar test_gabrieltest_nfa tests clean show_targets main_target infix
 .PHONY: test_empty_rules

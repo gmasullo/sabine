@@ -16,17 +16,6 @@ grammar_1 = Grammar("grammar_1",[
     [ "expr", [ "NUM" ] ],
     ])
 
-grammar_5 = Grammar("grammar_5",
-    [
-          [ "production_def",       [ "ident", "prod_def_head", ";" ],                  "reduce_prod_def_1" ],
-          [ "production_def",       [ "ident", "prod_def_head", "prod_def_tail", ";" ], "reduce_prod_def_2" ],
-          [ "prod_def_head",        [ ':', "el_sequence" ],                             "reduce_prod_list"  ],
-          [ "prod_def_tail",        [ '|', "el_sequence" ],                             "reduce_prod_list"  ],
-          [ "prod_def_tail",        [ '|', "el_sequence", "prod_def_tail" ],            "reduce_prod_tail"  ],
-
-          [ "el_sequence",          [ "ident" ],                                        "reduce_el_sequence_1"],
-          [ "el_sequence",          [ "el_sequence", "ident" ],                         "reduce_el_sequence_2"]
-         ])
 
 grammar_2 = Grammar("grammar_2",[
     [ "expr", [ "expr", "+", "addpart" ] ],
@@ -76,6 +65,32 @@ grammar_4 = Grammar("sabine",[
           [ "prod" ,                [ "ident" ]],
           [ "prod" ,                [ "ident", "prod" ]]
          ])
+
+grammar_5 = Grammar("grammar_5",
+    [
+          [ "production_def",       [ "ident", "prod_def_head", ";" ],                  "reduce_prod_def_1" ],
+          [ "production_def",       [ "ident", "prod_def_head", "prod_def_tail", ";" ], "reduce_prod_def_2" ],
+          [ "prod_def_head",        [ ':', "el_sequence" ],                             "reduce_prod_list"  ],
+          [ "prod_def_tail",        [ '|', "el_sequence" ],                             "reduce_prod_list"  ],
+          [ "prod_def_tail",        [ '|', "el_sequence", "prod_def_tail" ],            "reduce_prod_tail"  ],
+
+          [ "el_sequence",          [ "ident" ],                                        "reduce_el_sequence_1"],
+          [ "el_sequence",          [ "el_sequence", "ident" ],                         "reduce_el_sequence_2"]
+         ])
+
+grammar_6 = Grammar("sabine",[
+  ['parse', ['auto_0']],
+  ['create_table_stmt', ['auto_1']],
+  ['auto_0', [], 'reduce_list_head'],
+  ['auto_0', ['auto_0', 'auto_2'], 'reduce_list_tail'],
+  ['auto_1', []],
+  ['auto_1', ['auto_3']],
+  ['auto_2', ['create_table_stmt']],
+  ['auto_3', ['K_A', 'auto_4']],
+  ['auto_4', []],
+  ['auto_4', ['auto_5']],
+  ['auto_5', ['K_B', 'K_C']]
+])
 
 
 def test_grammar_against_bison(test_name,
@@ -220,5 +235,6 @@ test_grammar_against_bison("test 2",grammar_3, [ "NUM", "+", "NUM" ], True)
 test_grammar_against_bison("test 4",grammar_4, [  ], True)
 test_grammar_against_bison("test 5",grammar_4, [  ], True)
 test_grammar_against_bison("test 6",grammar_0, [  ], True)
-test_grammar_against_bison("test 5",grammar_5, [ "ident", ":", "ident", "|", "ident", "|", "ident",  ";" ], True, delete_outputs=False)
+test_grammar_against_bison("test 5",grammar_5, [ "ident", ":", "ident", "|", "ident", "|", "ident",  ";" ], True, delete_outputs=True)
+test_grammar_against_bison("test 5",grammar_6, [ "K_A", "K_B", "K_C"  ], True, delete_outputs=False)
 
