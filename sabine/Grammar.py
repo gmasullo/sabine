@@ -123,9 +123,9 @@ class PDA:
         self.rule_data = rule_data
         self.generating_item = generating_item
       def __str__(self):
-        return "if '%s' then reduce using rule %d"%(self.symb,self.rule)
+        return "if '%s' then reduce using rule %d (%s)"%(self.symb,self.rule,self.reduced_symb)
       def __repr__(self):
-        return "if '%s' then reduce using rule %d"%(self.symb,self.rule)
+        return "if '%s' then reduce using rule %d (%s)"%(self.symb,self.rule,self.reduced_symb)
       def get_action_name(self):
         return "reduce"
 
@@ -322,8 +322,11 @@ class PDA:
 
     self.__add_shift_reduce_conflict(state,shift,reduce)
     
-    # first version always prefer reduce
-    return [ reduce ]
+    # first version always prefer shift
+    if self.prefer_reduce:
+      return [ reduce ]
+    else:
+      return [ shift ]
 
   def __resolve_reduce_reduce(self,state,symb,reduce_1,reduce_2,grammar):
     assert(reduce_1.get_action_name() == "reduce")
@@ -360,6 +363,12 @@ class PDA:
 
     self.terminals = { }
     self.nonterminals = { }
+
+    # this is used in shift/reduce conflicts
+    # 
+    # prefer_reduce = False  -> the conflict resolutor will prefer shift
+    # prefer_reduce = True  -> the conflict resolutor will prefer reduce
+    self.prefer_reduce = False
 
     for symbol in grammar.symbols:
       if grammar.is_terminal(symbol):
