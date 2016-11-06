@@ -35,12 +35,16 @@ def test_grammar(grammar_string, input_text, expected,test_descr,verbose=False):
 
 
 def run_all_test_sets(test_sets,verbose=False):
-  for test_set in test_sets:
+  
+  for group_n in range(len(test_sets)):
+    test_set = test_sets[group_n]
+    base_descr = "group_%d"%(group_n+1)
     assert(len(test_set)==2)
     grammar = test_set[0]
     input_list = test_set[1]
-    for input_text in input_list:
-      descr = "rallo"
+    for input_n in range(len(input_list)):
+      input_text = input_list[input_n]
+      descr = "%s_%d"%(base_descr,input_n+1)
       inputs = input_text[0]
       expected = input_text[1]
       ret = test_grammar(grammar, inputs, expected,descr,verbose)
@@ -79,6 +83,32 @@ K_A := "A"
 K_B := "B"
 K_C := "C"
 """
+grammar_4 = """
+parse
+ : sql_stmt*
+ ;
+
+sql_stmt_list
+ : sql_stmt 
+ ;
+
+sql_stmt
+ : (K_EXPLAIN (K_QUERY K_PLAN)?) ? create_table_stmt
+ ;
+
+create_table_stmt
+   : K_CREATE ( K_TEMP | K_TEMPORARY ) ?
+   ;
+
+
+K_EXPLAIN := #"explain"
+K_QUERY := #"query"
+K_PLAN := #"plan"
+K_CREATE := #"create"
+K_TEMP := #"temp"
+K_TEMPORARY := #"temporary"
+
+"""
 
 test_sets = [
   [
@@ -107,10 +137,25 @@ test_sets = [
       [ [ "K_A", ], True ],
       [ [ "K_A", "K_B", "K_C"  ], True ],
     ]
-  ]
+  ],
+  [
+    grammar_4,
+      [
+        [ [ ], True ],
+        [ [ "K_CREATE" ], True ],
+        [ [ "K_CREATE","K_TEMP" ], True ],
+        [ [ "K_CREATE","K_TEMPORARY" ], True ],
+        [ [ "K_EXPLAIN", "K_CREATE" ], True ],
+        [ [ "K_EXPLAIN", "K_CREATE","K_TEMP" ], True ],
+        [ [ "K_EXPLAIN", "K_CREATE","K_TEMPORARY" ], True ],
+        [ [ "K_EXPLAIN", "K_QUERY", "K_PLAN", "K_CREATE" ], True ],
+        [ [ "K_EXPLAIN", "K_QUERY", "K_PLAN", "K_CREATE","K_TEMP" ], True ],
+        [ [ "K_EXPLAIN", "K_QUERY", "K_PLAN", "K_CREATE","K_TEMPORARY" ], True ],
+      ]
+   ]
 ]
 
-run_all_test_sets(test_sets)
+run_all_test_sets(test_sets,False)
 sys.exit(0)
 
 

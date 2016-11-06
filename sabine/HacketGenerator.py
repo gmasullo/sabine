@@ -135,6 +135,7 @@ class HacketGenerator:
         self.token_accepting_states.append([dfa_state.is_accepting,dfa_state_data])
       
       self.syntax_states = [ ]
+      self.default_reduces = [ ]
       for pda_state in pda.states:
         state = { }
         for symb in pda_state.actions:
@@ -159,6 +160,15 @@ class HacketGenerator:
             raise AssertionError("Invalid action name: '%s'"%pda_action_name)
           state[symb] = action
         self.syntax_states.append(state)
+        if pda_state.default != None:
+          action = [ None, self.__REDUCE, 
+            pda_state.default.reduced_symb,
+            pda_state.default.rule_size,
+            pda_state.default.rule_data,
+            pda_state.default.rule ]
+        else:
+          action = None
+        self.default_reduces.append(action)
 
     def __default_reduce_action__(self,symb,values):
       if len(values) > 0:
@@ -240,14 +250,18 @@ class HacketGenerator:
         if trace_run:
           print "\nstate %d - Lookhaed: '%s' at %s"%(current_state_idx, lookahead,token_loc)
 
+        # determine the action given state and lookahead
         if lookahead in current_state and current_state[lookahead][0] == self.__LOOKAHEAD__:
           action = current_state[lookahead]
         else:
-          if lookahead == "$end":
-            error_text = "Unexpected end of input seen"
+          if self.default_reduces[current_state_idx]:
+            action = self.default_reduces[current_state_idx]
           else:
-            error_text = "Unexpected '%s' (%s) at %s"%(str,lookahead,token_loc)
-          return False, error_text
+            if lookahead == "$end":
+              error_text = "Unexpected end of input seen"
+            else:
+              error_text = "Unexpected '%s' (%s) at %s"%(str,lookahead,token_loc)
+            return False, error_text
 
         if trace_run:
           self.__print_trace_info(state_stack,sem_stack,input_stack)

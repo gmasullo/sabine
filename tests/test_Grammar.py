@@ -90,6 +90,25 @@ grammar_6 = Grammar("sabine",[
   ['auto_4', []],
   ['auto_4', ['auto_5']],
   ['auto_5', ['K_B', 'K_C']]
+])  
+
+grammar_7 =  Grammar("sabine",[
+  ['parse', ['auto_0']],
+  ['sql_stmt_list', ['sql_stmt']],
+  ['sql_stmt', ['auto_1', 'create_table_stmt']],
+  ['create_table_stmt', ['K_CREATE', 'auto_2']],
+  ['auto_0', [], 'reduce_list_head'],
+  ['auto_0', ['auto_0', 'sql_stmt'], 'reduce_list_tail'],
+  ['auto_1', []],
+  ['auto_1', ['auto_3']],
+  ['auto_2', []],
+  ['auto_2', ['auto_4']],
+  ['auto_3', ['K_EXPLAIN', 'auto_5']],
+  ['auto_4', ['K_TEMP']],
+  ['auto_4', ['K_TEMPORARY']],
+  ['auto_5', []],
+  ['auto_5', ['auto_6']],
+  ['auto_6', ['K_QUERY', 'K_PLAN']]
 ])
 
 
@@ -236,5 +255,7 @@ test_grammar_against_bison("test 4",grammar_4, [  ], True)
 test_grammar_against_bison("test 5",grammar_4, [  ], True)
 test_grammar_against_bison("test 6",grammar_0, [  ], True)
 test_grammar_against_bison("test 5",grammar_5, [ "ident", ":", "ident", "|", "ident", "|", "ident",  ";" ], True, delete_outputs=True)
-test_grammar_against_bison("test 5",grammar_6, [ "K_A", "K_B", "K_C"  ], True, delete_outputs=False)
+test_grammar_against_bison("test 6",grammar_6, [ "K_A", "K_B", "K_C"  ], True, delete_outputs=True)
+test_grammar_against_bison("test 7",grammar_7, [ "K_CREATE" ], True, delete_outputs=False)
+#test_grammar("test 7",grammar_7, [ "K_CREATE" ], True)
 

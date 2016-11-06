@@ -1,4 +1,4 @@
-"""
+""",
   Grammar.py is a module to model a grammar.
 
 
@@ -23,7 +23,8 @@
 
 """
 from copy import deepcopy
-import sys
+import sys,operator
+from collections import Counter
 
 
 class PDA:
@@ -123,9 +124,15 @@ class PDA:
         self.rule_data = rule_data
         self.generating_item = generating_item
       def __str__(self):
-        return "if '%s' then reduce using rule %d (%s)"%(self.symb,self.rule,self.reduced_symb)
+        if self.symb != None:
+          return "if '%s' then reduce using rule %d (%s)"%(self.symb,self.rule,self.reduced_symb)
+        else:
+          return "as default reduce using rule %d (%s)"%(self.rule,self.reduced_symb)
       def __repr__(self):
-        return "if '%s' then reduce using rule %d (%s)"%(self.symb,self.rule,self.reduced_symb)
+        if self.symb != None:
+          return "if '%s' then reduce using rule %d (%s)"%(self.symb,self.rule,self.reduced_symb)
+        else:
+          return "as default reduce using rule %d (%s)"%(self.rule,self.reduced_symb)
       def get_action_name(self):
         return "reduce"
 
@@ -152,6 +159,7 @@ class PDA:
       # actions contains shifts, gotos and reduces. indexed by symbol
       self.actions = { }
       self.data_lst = [ ]
+      self.default = None
 
       for item in items:
         data = item.get_data()
@@ -188,6 +196,33 @@ class PDA:
       else:
         self.actions[symb] = [ what ]
 
+    def calc_default_action(self,grammar):
+      if len(self.reduces)==0:
+        return
+      # get the most common rule
+      most_common= Counter([reduce.rule for reduce in self.reduces]).most_common(1)
+      most_common_rule_idx = most_common[0][0]
+      most_common_rule = grammar.productions[most_common_rule_idx]
+      most_common_occurences = most_common[0][1]
+
+      rdce = self.Reduce(None,
+          most_common_rule_idx,
+          len(most_common_rule.RH),
+          most_common_rule.LH,
+          None,
+          most_common_rule.data)
+
+      self.default = rdce
+
+
+      # remove default rule from list of reduces
+      self.reduces = [ k for k in self.reduces if k.rule != most_common_rule_idx ]
+
+      # remove the action from actions indexed by symbol
+      # please note that we must be called after
+      # conflicts resoultion, so for each symbol there will be
+      # only an action
+      self.actions = {k:v for k,v in  self.actions.iteritems() if v[0].get_action_name() != "reduce" or v[0].rule != most_common_rule_idx}
 
     def add_accept(self,symb,rule_number):
       self.__append_to_actions(symb,self.Accept(rule_number))
@@ -239,6 +274,9 @@ class PDA:
             print "     %s"%act
           else:
             print "     [%s]"%act
+
+      if self.default != None:
+            print "     $default: %s"%self.default
 
   def __hash_items__(self,items):
     ret = ""
@@ -370,6 +408,15 @@ class PDA:
     # prefer_reduce = True  -> the conflict resolutor will prefer reduce
     self.prefer_reduce = False
 
+    # this is used in state actions handling
+    # 
+    # use_default_action = True -> each state will calculate a 'default' reduce action
+    # use_default_action = False -> each state won't calculate a 'default' reduce action
+    #
+    # it looks like that without 'default reduce' some grammars cannot be parsed
+    # TODO: try to better explain this
+    self.use_default_action = True
+
     for symbol in grammar.symbols:
       if grammar.is_terminal(symbol):
         self.terminals[symbol] = "YES"
@@ -403,6 +450,11 @@ class PDA:
       for symbol in state.actions:
         actions = state.actions[symbol]
         state.actions[symbol] = self.__handle_conflicts(state,symbol,actions,grammar)
+
+    # calculate 'default' action
+    if self.use_default_action:
+      for state in self.states:
+        state.calc_default_action(grammar)
 
   def __add_shift_reduce_conflict(self,state,shift,reduce):
       conflict = self.ShiftReduceConflict(state,shift,reduce)
@@ -468,7 +520,10 @@ class PDA:
       if lookahead in state.actions:
         action = state.actions[lookahead][0]
       else:
-        return [False,"Unexpected '%s' after %d symbols"%(lookahead, input_index)]
+        if state.default != None:
+          action = state.default
+        else:
+          return [False,"Unexpected '%s' after %d symbols"%(lookahead, input_index)]
       action_name = action.get_action_name()
 
       if trace_run:

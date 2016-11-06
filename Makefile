@@ -1,6 +1,6 @@
 
 #main_target: show_targets
-main_target: tests
+main_target: test_gabriel
 
 grammar:
 	@python sabine/HacketGenerator.py

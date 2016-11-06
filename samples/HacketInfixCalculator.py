@@ -128,6 +128,7 @@ def generate_parser():
         [ HacketGenerator.ASSOC_LEFT, [ "*", "/" ] ],
         [ HacketGenerator.ASSOC_LEFT, [ "+", "-" ] ],
        ],
+       rule_assoc = None,
        type_manager = sem_mgr,
        reducer = Reducer(),
     )
