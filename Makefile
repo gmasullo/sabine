@@ -1,6 +1,6 @@
 
 #main_target: show_targets
-main_target: test_gabriel
+main_target: sqltoy
 
 grammar:
 	@python sabine/HacketGenerator.py

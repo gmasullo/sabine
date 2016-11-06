@@ -367,9 +367,7 @@ class HacketGenerator:
     if len(tokens) == 0:
       raise ValueError("Token list is empty")
 
-    print "Generating tokenizer"
     tokenizer, terminals_idx = self.__tokenizer__(tokens,type_manager)
-    print "Generating push-down automaton"
 
     if accept_action != None:
       if  accept_action not in dir(reducer):
@@ -379,7 +377,6 @@ class HacketGenerator:
         raise ValueError("Accept action '%s' is not a function of reducer"%accept_action)
     else:
       accept_action_func = None
-
 
     for p in grammar:
       if len(p) == 3:
@@ -412,7 +409,6 @@ class HacketGenerator:
 
     if len(pda.conflicts) > 0:
       print "Grammar has %d conflicts:"%len(pda.conflicts)
-      pda.describe()
       for confl in pda.conflicts:
         print " - %s"%confl
       
