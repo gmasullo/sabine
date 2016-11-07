@@ -549,7 +549,7 @@ class __Reducer:
     self.accept_action = values[1]
 
   def reduce_prec_ident(self,symbol,values):
-     return [ values[1] ]
+     return [ values[0] ]
 
   def reduce_list_specifier(self,symbol,value):
     print "List:",values[1],values[3]
