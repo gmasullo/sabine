@@ -218,7 +218,8 @@ class __Reducer:
       for idx in range(len(prec[1])):
         el = prec[1][idx]
         if type(el) == type([]):
-          prec[1][idx] = el
+          assert(len(el)==1)
+          prec[1][idx] = el[0]
         else:
           symb = self.__get_automatic_token(el)
           if symb == None:
@@ -549,7 +550,7 @@ class __Reducer:
     self.accept_action = values[1]
 
   def reduce_prec_ident(self,symbol,values):
-     return [ values[0] ]
+     return  [ values[0] ]
 
   def reduce_list_specifier(self,symbol,value):
     print "List:",values[1],values[3]
