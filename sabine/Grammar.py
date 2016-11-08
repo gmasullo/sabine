@@ -867,7 +867,7 @@ class Grammar:
      tpe = element[0]
      level = len(list_of_assoc) - element_idx
      for symbol in element[1]:
-       if not self.is_terminal(symbol):
+       if symbol in self.symbols and  not self.is_terminal(symbol):
          raise ValueError("Symbol must terminal (%s)"%symbol)
        if symbol in self.terminal_associativity:
          raise ValueError("Symbol has already an associativity set (%s)"%symbol)
