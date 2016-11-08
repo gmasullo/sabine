@@ -411,7 +411,8 @@ class HacketGenerator:
       print "Grammar has %d conflicts:"%len(pda.conflicts)
       for confl in pda.conflicts:
         print " - %s"%confl
-      
+        confl.state.describe(True)
+        print "\n\n"
 
     if describe:
       grammar.describe()
