@@ -1,13 +1,23 @@
 //grammar sqltoy
 
-//parse
-// : (sql_stmt_list)* 
-// ;
+%right '||'
+%right "*",'/',"%"
+%right "+","-"
+%right "<<",">>","&","|"
+%right "<","<=",">",">="
+%right "=","==","!=","<>",K_IS,K_IN,K_LIKE,K_GLOB,K_MATCH,K_REGEXP
+%right K_AND
+%right K_OR
 
-//sql_stmt_list
- //: ';'* sql_stmt ( ';'+ sql_stmt )* ';'*
- //: sql_stmt
- //;
+parse
+ : sql_stmt_list
+ ;
+
+'auto_0'  'sql_stmt'  'auto_1'  'auto_44'  'auto_2' 
+sql_stmt_list
+ : ';'* sql_stmt ( ';'+ sql_stmt )* 
+ ;
+
 
 sql_stmt
  : (K_EXPLAIN (K_QUERY K_PLAN)?)? 
@@ -39,52 +49,65 @@ sql_stmt
 //                                      | update_stmt_limited
 //                                      | vacuum_stmt )
 
+
+obj_name   : any_name ( '.' any_name)? ;
+db_name    : any_name ;
+col_name   : any_name ;
+complete_col_name
+           : any_name ( '.' any_name)* ;
+//table_name : obj_name ;
+
 create_table_stmt
-  : K_CREATE (K_TABLE | K_VIEW) (K_IF K_NOT K_EXISTS) ? 
+  : K_CREATE (K_TABLE | K_VIEW) (K_IF K_NOT K_EXISTS) ? obj_name
+    '('  col_def ( ',' col_def )*  ')'
   ;
 
+col_def
+ : col_name type_name?  col_constraint*
+ ;
+
 detach_stmt
- : K_DETACH K_DATABASE? database_name 
+ : K_DETACH K_DATABASE? db_name 
  ;
 
 drop_stmt
- : K_DROP (K_INDEX | K_TABLE | K_TRIGGER | K_VIEW) (K_IF K_EXISTS)? (database_name '.')? index_name
+ : K_DROP (K_INDEX | K_TABLE | K_TRIGGER | K_VIEW) (K_IF K_EXISTS)? obj_name
  ;
 
 vacuum_stmt
  : K_VACUUM
  ;
 
-//column_def
-// : column_name type_name? column_constraint*
-// ;
+column_def
+ : col_name type_name? col_constraint*
+ ;
 //
-//type_name
-// : name+ ( '(' signed_number ')'
-//         | '(' signed_number ',' signed_number ')' )?
-// ;
-//
-//column_constraint
-// : ( K_CONSTRAINT name )?
-//   ( K_PRIMARY K_KEY ( K_ASC | K_DESC )? conflict_clause K_AUTOINCREMENT?
-//   | K_NOT? K_NULL conflict_clause
-//   | K_UNIQUE conflict_clause
-//   | K_CHECK '(' expr ')'
-//   | K_DEFAULT (signed_number | literal_value | '(' expr ')')
-//   | K_COLLATE collation_name
-//   | foreign_key_clause
-//   )
-//   ;
-//
-//conflict_clause
-// : ( K_ON K_CONFLICT ( K_ROLLBACK
-//                     | K_ABORT
-//                     | K_FAIL
-//                     | K_IGNORE
-//                     | K_REPLACE
-//                     )
-//   )?
-// ;
+type_name
+ : name+ ( '(' signed_number ')'
+         | '(' signed_number ',' signed_number ')' )?
+ ;
+
+col_constraint
+ : ( K_CONSTRAINT name )?
+     ( K_PRIMARY K_KEY ( K_ASC | K_DESC )? conflict_clause K_AUTOINCREMENT?
+     | K_NOT? K_NULL conflict_clause
+     | K_UNIQUE conflict_clause
+     | K_CHECK '(' expr ')'
+     //| K_DEFAULT (signed_number | literal_value | '(' expr ')')
+     | K_COLLATE collation_name
+     | foreign_key_clause
+   )
+   ;
+
+conflict_clause
+ : ( K_ON K_CONFLICT ( K_ROLLBACK
+                     | K_ABORT
+                     | K_FAIL
+                     | K_IGNORE
+                     | K_REPLACE
+                     )
+   )?
+ ;
 //
 /////*
 ////    SQLite understands the following binary operators, in order from highest to
@@ -99,55 +122,106 @@ vacuum_stmt
 ////    AND
 ////    OR
 ////*/
-//expr
+literal_value
+  : STRING_LITERAL
+  ;
+
+bind_parameter
+  : obj_name
+  ;
+
+//                                    _             
+//   _____  ___ __  _ __ ___  ___ ___(_) ___  _ __  
+//  / _ \ \/ / '_ \| '__/ _ \/ __/ __| |/ _ \| '_ \ 
+// |  __/>  <| |_) | | |  __/\__ \__ \ | (_) | | | |
+//  \___/_/\_\ .__/|_|  \___||___/___/_|\___/|_| |_|
+//            |_|                                    
+expr
+  : term
+  | '(' expr ')'
+  | expr '||' expr
+  | expr "/" expr
+  | expr "*" expr
+  | expr "%" expr
+  | expr "+" expr
+  | expr "-" expr
+  | expr "<<" expr
+  | expr ">>" expr
+  | expr "&" expr
+  | expr "|" expr
+  | expr "<" expr
+  | expr "<=" expr
+  | expr ">" expr
+  | expr ">=" expr
+  | expr "=" expr
+  | expr "==" expr
+  | expr "!=" expr
+  | expr "<>" expr
+  | IDENTIFIER
+  | K_JOIN
+  ;
+
+
+nm : IDENTIFIER
+   | STRING_LITERAL
+   ;
+//nm ::= JOIN_KW(A).
+
+term
+  : K_NULL
+  ;
+
+
+
+//expr_ogno
 // : literal_value
 // | BIND_PARAMETER
-// | ( ( database_name '.' )? table_name '.' )? column_name
+// | complete_col_name
 // | unary_operator expr
 // | expr '||' expr
 // | expr ( '*' | '/' | '%' ) expr
 // | expr ( '+' | '-' ) expr
 // | expr ( '<<' | '>>' | '&' | '|' ) expr
 // | expr ( '<' | '<=' | '>' | '>=' ) expr
-// | expr ( '=' | '==' | '!=' | '<>' | K_IS | K_IS K_NOT | K_IN | K_LIKE | K_GLOB | K_MATCH | K_REGEXP ) expr
+// | expr ( '=' | '==' | '!=' | '<>' | K_IS | K_IS K_NOT | K_IN ) expr
+// | expr K_NOT? ( K_LIKE | K_GLOB | K_REGEXP | K_MATCH ) expr ( K_ESCAPE expr )?
 // | expr K_AND expr
 // | expr K_OR expr
 // | function_name '(' ( K_DISTINCT? expr ( ',' expr )* | '*' )? ')'
 // | '(' expr ')'
 // | K_CAST '(' expr K_AS type_name ')'
 // | expr K_COLLATE collation_name
-// | expr K_NOT? ( K_LIKE | K_GLOB | K_REGEXP | K_MATCH ) expr ( K_ESCAPE expr )?
 // | expr ( K_ISNULL | K_NOTNULL | K_NOT K_NULL )
-// | expr K_IS K_NOT? expr
 // | expr K_NOT? K_BETWEEN expr K_AND expr
-// | expr K_NOT? K_IN ( '(' ( select_stmt
-//                          | expr ( ',' expr )*
-//                          )? 
-//                      ')'
-//                    | ( database_name '.' )? table_name )
-// | ( ( K_NOT )? K_EXISTS )? '(' select_stmt ')'
 // | K_CASE expr? ( K_WHEN expr K_THEN expr )+ ( K_ELSE expr )? K_END
 // | raise_function
 // ;
 
-//foreign_key_clause
-// : K_REFERENCES foreign_table ( '(' column_name ( ',' column_name )* ')' )?
-//   ( ( K_ON ( K_DELETE | K_UPDATE ) ( K_SET K_NULL
-//                                    | K_SET K_DEFAULT
-//                                    | K_CASCADE
-//                                    | K_RESTRICT
-//                                    | K_NO K_ACTION )
-//     | K_MATCH name
-//     ) 
-//   )*
-//   ( K_NOT? K_DEFERRABLE ( K_INITIALLY K_DEFERRED | K_INITIALLY K_IMMEDIATE )? )?
-//   ;
-//
-//raise_function
-// : K_RAISE '(' ( K_IGNORE 
-//               | ( K_ROLLBACK | K_ABORT | K_FAIL ) ',' error_message )
-//           ')'
-// ;
+ //| expr K_NOT? K_IN ( '(' ( select_stmt
+                          //| expr ( ',' expr )*
+                          //)? 
+                      //')'
+                    //| ( database_name '.' )? table_name )
+ //| ( ( K_NOT )? K_EXISTS )? '(' select_stmt ')'
+
+foreign_key_clause
+ : K_REFERENCES foreign_table ( '(' column_name ( ',' column_name )* ')' )?
+   ( ( K_ON ( K_DELETE | K_UPDATE ) ( K_SET K_NULL
+                                    | K_SET K_DEFAULT
+                                    | K_CASCADE
+                                    | K_RESTRICT
+                                    | K_NO K_ACTION )
+     | K_MATCH name
+     ) 
+   )*
+   ( K_NOT? K_DEFERRABLE ( K_INITIALLY K_DEFERRED | K_INITIALLY K_IMMEDIATE )? )?
+   ;
+
+raise_function
+ : K_RAISE '(' ( K_IGNORE 
+               | ( K_ROLLBACK | K_ABORT | K_FAIL ) ',' error_message )
+           ')'
+ ;
 
 //indexed_column
 // : column_name ( K_COLLATE collation_name )? ( K_ASC | K_DESC )?
@@ -237,16 +311,16 @@ signed_number
  : ( '+' | '-' )? NUMERIC_LITERAL
  ;
 //
-//literal_value
-// : NUMERIC_LITERAL
-// | STRING_LITERAL
-// | BLOB_LITERAL
-// | K_NULL
-// | K_CURRENT_TIME
-// | K_CURRENT_DATE
-// | K_CURRENT_TIMESTAMP
-// ;
-//
+literal_value
+ : NUMERIC_LITERAL
+ | STRING_LITERAL
+ //| BLOB_LITERAL
+ | K_NULL
+ | K_CURRENT_TIME
+ | K_CURRENT_DATE
+ | K_CURRENT_TIMESTAMP
+ ;
+
 unary_operator
  : '-'
  | '+'
@@ -254,9 +328,9 @@ unary_operator
  | K_NOT
  ;
 
-//error_message
-// : STRING_LITERAL
-// ;
+error_message
+ : STRING_LITERAL
+ ;
 //
 //module_argument // TODO check what exactly is permitted here
 // : expr
@@ -470,33 +544,18 @@ transaction_name
 any_name
  : IDENTIFIER 
  | STRING_LITERAL
- | '(' any_name ')'
+ //| '(' any_name ')'
  ;
 
-SCOL := ';'
-DOT := '.'
-OPEN_PAR := '('
-CLOSE_PAR := ')'
-COMMA := ','
-ASSIGN := '='
-STAR := '*'
-PLUS := '+'
-MINUS := '-'
-TILDE := '~'
-PIPE2 := "||"
-DIV := '/'
-MOD := '%'
-LT2 := "<<"
-GT2 := ">>"
-AMP := '&'
-PIPE := '|'
-LT := '<'
-LT_EQ := "<="
-GT := '>'
-GT_EQ := ">="
-EQ := "=="
-NOT_EQ1 := "!="
-NOT_EQ2 := "<>"
+
+
+
+//   _        _                  
+//  | |_ ___ | | _____ _ __  ___ 
+//  | __/ _ \| |/ / _ \ '_ \/ __|
+//  | || (_) |   <  __/ | | \__ \
+//   \__\___/|_|\_\___|_| |_|___/
+//                                  
 
 // http://www.sqlite.org/lang_keywords.html
 K_ACTION:= #"ACTION"
@@ -647,8 +706,10 @@ BIND_PARAMETER :=
 
 STRING_LITERAL := '\'' ( ~['\''] | "''" )* '\''
 
-//BLOB_LITERAL
- //: X STRING_LITERAL
- //;
+BLOB_LITERAL
+ : 'X' STRING_LITERAL
+ ;
+
+BLANKS := [ ' ' '\t' '\r' '\n' ]+ %ignore
 
 
