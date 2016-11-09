@@ -124,6 +124,7 @@ class HacketGenerator:
       self.token_state_transitions = [ ]
       self.token_accepting_states = [ ]
       self.accept_func = accept_func
+      self.symb_descr = pda.symb_descr
       for i in range(len(dfa.states)):
         state = { }
         for tr in dfa.states[i].transitions:
@@ -176,13 +177,25 @@ class HacketGenerator:
       return None
 
     def __print_input_stack__(self,stack,max_symbols=5):
-      if len(stack) < max_symbols:
-        print stack
+      if len(stack) <= max_symbols:
+        if self.symb_descr != None:
+          print "[ ",
+          for el in stack:
+            if el in self.symb_descr:
+              print "%s "%self.symb_descr[el],
+            else:
+              print "%s "%el,
+          print "]"
+        else:
+          print stack
       else:
         print "%d [ ..."%len(stack),
         f = len(stack) - max_symbols 
         for i in range(f,f+max_symbols):
-          print " '%s'"%(stack[i]),
+          s = stack[i]
+          if self.symb_descr and s in self.symb_descr:
+            s = self.symb_descr[s]
+          print " '%s'"%(s),
         print "]"
 
     def __next_token(self,stream,loc):
@@ -249,6 +262,7 @@ class HacketGenerator:
         current_state = self.syntax_states[current_state_idx]
         if trace_run:
           print "\nstate %d - Lookhaed: '%s' at %s"%(current_state_idx, lookahead,token_loc)
+          self.__print_trace_info(state_stack,sem_stack,input_stack)
 
         # determine the action given state and lookahead
         if lookahead in current_state and current_state[lookahead][0] == self.__LOOKAHEAD__:
@@ -263,8 +277,6 @@ class HacketGenerator:
               error_text = "Unexpected '%s' (%s) at %s"%(str,lookahead,token_loc)
             return False, error_text
 
-        if trace_run:
-          self.__print_trace_info(state_stack,sem_stack,input_stack)
 
         assert(action[1] != self.__GOTO)
 
@@ -315,7 +327,9 @@ class HacketGenerator:
               self.__print_trace_info(state_stack,sem_stack,input_stack)
 
         elif action[1] == self.__ACCEPT :
-          value = self.accept_func(sem_stack[0])
+          value = None
+          if self.accept_func != None:
+            value = self.accept_func(sem_stack[0])
           return True, value 
         else:
           raise AssertionError("Internal incosinstency")
@@ -356,9 +370,10 @@ class HacketGenerator:
         type_manager,
         reducer,
         accept_action = dict_data["accept_action"],
+        symb_descr = dict_data["symb_descr"],
         options = options)
 
-  def __init__(self,name,tokens,grammar,associativity,rule_assoc,type_manager,reducer,accept_action,options=None):
+  def __init__(self,name,tokens,grammar,associativity,rule_assoc,type_manager,reducer,accept_action,symb_descr=None,options=None):
     self.__handle_options(options)
 
     if len(grammar) == 0:
@@ -388,7 +403,7 @@ class HacketGenerator:
           raise ValueError("Action to reduce rule '%s' is not a callable member in reducer object"%(p))
         p[2] = red_func
 
-    pda = self.__pda(name,grammar,associativity,rule_assoc,self.verbose)
+    pda = self.__pda(name,grammar,associativity,rule_assoc,symb_descr,self.verbose)
     
     for symb in pda.terminals:
       if symb not in terminals_idx and Grammar.AUGMENT_END_LABEL != symb:
@@ -403,8 +418,8 @@ class HacketGenerator:
   def generate(self):
     return self.HacketParser(self.pda,self.nfa,self.type_manager,self.reducer,self.accept_action)
 
-  def __pda(self,name,productions,associativity,rule_assoc,describe=False):
-    grammar = Grammar(name,productions,associativity,rule_assoc)
+  def __pda(self,name,productions,associativity,rule_assoc,symb_descr,describe=False):
+    grammar = Grammar(name,productions,associativity,rule_assoc,symb_descr=symb_descr)
     pda = PDA(grammar,trace_creation=describe)
 
     if len(pda.conflicts) > 0:

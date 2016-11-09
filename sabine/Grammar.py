@@ -22,7 +22,7 @@
   Each term must be a string.
 
 """
-from copy import deepcopy
+from copy import deepcopy,copy
 import sys,operator
 from collections import Counter
 
@@ -401,6 +401,7 @@ class PDA:
 
     self.terminals = { }
     self.nonterminals = { }
+    self.symb_descr = copy(grammar.symb_descr)
 
     # this is used in shift/reduce conflicts
     # 
@@ -788,13 +789,14 @@ class Grammar:
         ret = ret + " )"
       return ret
 
-  def __init__(self,name,productions,associativity=None,rule_assoc=None,start_symbol=None):
+  def __init__(self,name,productions,associativity=None,rule_assoc=None,start_symbol=None,symb_descr=None):
     if type(productions) != type([]):
       raise TypeError("Passed productions is not an array")
 
     self.name = name
     self.symbols = { }
     self.productions = [  ]
+    self.symb_descr = copy(symb_descr)
     self.start_symbol = start_symbol
 
     # the following structures are only for

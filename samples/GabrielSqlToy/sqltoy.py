@@ -5,14 +5,54 @@ from sabine import GabrielLoader
 from sabine.SemanticValuesManager import SemanticValuesManager
 from sabine.HacketGenerator import HacketGenerator
 
+import Schema
+
+class DotCommand(object):
+  def __init__(self,cmd,arg):
+    self.cmd = cmd
+    self.arg = arg
+  def execute(self):
+    print "Executing %s %s"%(self.cmd,self.arg)
+    if self.cmd == "load":
+      try:
+        accepted, value = parser.parseFile(self.arg)
+        if not accepted:
+          print "ERROR: ",value
+        else:
+          print "ACCEPTED: ",value
+      except IOError as err:
+        print "ERROR:",err
+
 class SqlReducer:
+  def return_2nd(self,s,values):
+    return values[1]
   def reduce_list_head(self,s,values):
     return  [ ]
   def reduce_list_tail(self,s,values):
     values[0].append(values[1])
     return  values[0]
+  def reduce_dot_command(self,s,values):
+    cmd = values[1]
+    arg = values[2]
+    return DotCommand(cmd,arg)
+  def reduce_create_table(self,s,values):
+    table_name = values[3]
+    col_def_list = [ values[5] ]
+    col_def_list.extend(values[6])
+    print "creating table: '%s'"%table_name
+    for col_def in col_def_list:
+      print "  -- ",col_def
+    
+  def reduce_col_def(self,s,values):
+    name = values[0]
+    tp = values[1]
+    ret = Schema.ColumnDef(name,tp)
+    return ret
 
-grammar_filename = context.get_grammar_bundled_grammar_full_path("sqlite.sg")
+  def accept(self,value):
+    return value
+
+grammar_filename = context.get_grammar_bundled_grammar_full_path("sqltoy.sg")
 
 grammar_data = GabrielLoader.get_parser_data(grammar_filename,False)
 
@@ -23,8 +63,13 @@ parser=generator.generate()
 
 prompt = ">> "
 cont_prompt = ".. "
-trace_parsing = True
+trace_parsing = False
 prev_input = ""
+
+
+# preload
+DotCommand("load","hello.sql").execute()
+
 while True:
  try:
    if prev_input != "":
@@ -47,5 +92,9 @@ while True:
      prev_input = ""
    else:
      prev_input = ""
+
+   if accepted and value != None:
+      value.execute()
+      
 print "Bye"
 

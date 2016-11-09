@@ -25,13 +25,39 @@ from copy import deepcopy
 import pprint
 
 
-class Alternative:
+class SyntaxOperator(object):
+  def __init__(self,sep=None,oper=None):
+    self.descr = None
+    if type(sep)!=type(""):
+      sep = ""
+    if type(oper) != type("") and oper != None:
+      oper = None
+    self.sep = sep
+    self.oper = oper
+  def append(self,el):
+    self.lst.append(el)
+    self.descr = None
+  def __calc_descr(self):
+    ret = self.sep.join(map(str,self.lst))
+    if self.oper != None:
+#if False and len(self.lst) == 1 and type(self.lst[0]) == type(""):
+#        ret =  ret + self.oper
+#      else:
+        ret = "(" + ret +  ")" + self.oper
+    return ret
+  def __str__(self):
+    return self.__repr__()
+  def __repr__(self):
+    if self.descr == None:
+      self.descr = self.__calc_descr()
+    return self.descr
+
+class Alternative(SyntaxOperator):
   cnt = 0
   def __init__(self,lst):
     assert(type(lst)!=type([]))
+    super(Alternative, self).__init__("|")
     self.lst = [lst]
-  def append(self,el):
-    self.lst.append(el)
   def get_name(self):
     return "alternative"
   def handle(self,LH):
@@ -40,12 +66,11 @@ class Alternative:
       ret_v.append([LH,p])
     return ret_v
 
-class Sequence:
+class Sequence(SyntaxOperator):
   cnt = 0
   def __init__(self,lst):
+    super(Sequence, self).__init__(" ")
     self.lst = deepcopy(lst)
-  def append(self,el):
-    self.lst.append(el)
   def get_name(self):
     return "sequence"
   def handle(self,LH):
@@ -55,7 +80,7 @@ class Sequence:
       seq.append(p)
     return [ ret_v ]
 
-class Star:
+class Star(SyntaxOperator):
   """
     Star is an operator returning the following:
 
@@ -70,6 +95,7 @@ class Star:
   """
   cnt = 0
   def __init__(self,lst,rdl_h,rdl_t):
+    super(Star, self).__init__(oper="*")
     assert(lst != None)
     if type(lst) != type([]):
       lst = [lst]
@@ -84,7 +110,7 @@ class Star:
     ret_t = [ [ LH, [], self.rdl_h], [ LH, rule, self.rdl_t] ]
     return ret_t
 
-class Question:
+class Question(SyntaxOperator):
   """ 
     Question is an operator returning the following:
 
@@ -97,6 +123,7 @@ class Question:
   """
   cnt = 0
   def __init__(self,lst):
+    super(Question, self).__init__(oper="?")
     if type(lst) != type([]):
       lst = [lst]
     self.lst = deepcopy(lst)
@@ -106,7 +133,7 @@ class Question:
     ret_v = [ [ LH, [] ], [ LH , self.lst] ]
     return ret_v
 
-class Plus:
+class Plus(SyntaxOperator):
   """
     Question is an operator returning the following:
 
@@ -119,6 +146,7 @@ class Plus:
   """
   cnt = 0
   def __init__(self,lst):
+    super(Plus, self).__init__(oper="+")
     if type(lst) != type([]):
       lst = [lst]
     self.lst = deepcopy(lst)
@@ -148,6 +176,8 @@ class __Reducer:
     self.symb_precedence = [ ]
     self.rule_precedence = { }
     self.accept_action = None
+
+    self.auto_rule_symb_descr = { }
 
     # tokenizer stuff
     self.automatic_tokens_idx = { }
@@ -187,12 +217,14 @@ class __Reducer:
       "rule_precedence": self.rule_precedence,
       "first_symbol": self.first_symbol,
       "accept_action": self.accept_action,
+      "symb_descr": self.auto_rule_symb_descr
     }
     return grammar_data
 
   def __get_auto_rule_symbol(self,obj):
     symb = "auto_%d"%self.auto_rule_cnt
     self.auto_rule_cnt = self.auto_rule_cnt + 1
+    self.auto_rule_symb_descr[symb] = "%s"%obj
     return symb
 
   def __add_to_prefixes(self,prefixes,symb):
