@@ -85,22 +85,26 @@ type_name
  ;
 
 col_constraint
- : ( K_CONSTRAINT name )?
-     (     K_PRIMARY K_KEY ( K_ASC | K_DESC )? conflict_clause K_AUTOINCREMENT?  
-         | K_NOT? K_NULL conflict_clause
-         | K_UNIQUE conflict_clause
-         | K_CHECK '(' expr ')'
-         | K_DEFAULT const_or_expr
-         | K_COLLATE collation_name
-         | foreign_key_clause
-     ) 
+ : ( K_CONSTRAINT name )? <return_2nd>
+     (     K_PRIMARY K_KEY ( K_ASC | K_DESC )? conflict_clause K_AUTOINCREMENT?   <reduce_constr_prim_key>
+         | K_NOT? K_NULL conflict_clause                                          <reduce_constr_confl_clause_null>
+         | K_UNIQUE conflict_clause                                               <reduce_constr_confl_clause_unique>
+         | K_CHECK '(' expr ')'                                                   <reduce_constr_expr>
+         | K_DEFAULT const_or_expr                                                <reduce_constr_default>
+         | K_COLLATE collation_name                                               <reduce_constr_collate>
+         | foreign_key_clause                                                     
+         | K_AUTOINCREMENT 
+     )  <reduce_col_constraint>
    ;
 
 
 const_or_expr
          : signed_number 
          | STRING_LITERAL
+         | K_NULL
          | '(' expr ')'
+         | K_TRUE
+         | K_FALSE
          ;
 
 
@@ -156,6 +160,7 @@ expr
   | expr "<>" expr
   | IDENTIFIER
   | K_JOIN
+  | K_NULL
   ;
 
  //| expr K_NOT? K_IN ( '(' ( select_stmt
@@ -288,130 +293,132 @@ any_name
 //                                  
 
 // http://www.sqlite.org/lang_keywords.html
-K_ACTION:= #"ACTION"
-K_ADD:= #"ADD"
-K_AFTER:= #"AFTER"
-K_ALL:= #"ALL"
-K_ALTER:= #"ALTER"
-K_ANALYZE:= #"ANALYZE"
-K_AND:= #"AND"
-K_ASC:= #"ASC"
-K_ATTACH:= #"ATTACH"
-K_AUTOINCREMENT:= #"AUTOINCREMENT"
-K_BEFORE:= #"BEFORE"
-K_BEGIN:= #"BEGIN"
-K_BETWEEN:= #"BETWEEN"
-K_BY:= #"BY"
-K_CASCADE:= #"CASCADE"
-K_CASE:= #"CASE"
-K_CAST:= #"CAST"
-K_CHECK:= #"CHECK"
-K_COLLATE:= #"COLLATE"
-K_COLUMN:= #"COLUMN"
-K_COMMIT:= #"COMMIT"
-K_CONFLICT:= #"CONFLICT"
-K_CONSTRAINT:= #"CONSTRAINT"
-K_CROSS:= #"CROSS"
-K_CURRENT_DATE:= #"CURRENT'_'DATE"
-K_CURRENT_TIME:= #"CURRENT'_'TIME"
-K_CURRENT_TIMESTAMP:= #"CURRENT'_'TIMESTAMP"
-K_DATABASE:= #"DATABASE"
-K_DEFAULT:= #"DEFAULT"
-K_DEFERRABLE:= #"DEFERRABLE"
-K_DEFERRED:= #"DEFERRED"
-K_DELETE:= #"DELETE"
-K_DESC:= #"DESC"
-K_DETACH:= #"DETACH"
-K_DISTINCT:= #"DISTINCT"
-K_DROP:= #"DROP"
-K_EACH:= #"EACH"
-K_ELSE:= #"ELSE"
-K_END:= #"END"
-K_ESCAPE:= #"ESCAPE"
-K_EXCEPT:= #"EXCEPT"
-K_EXCLUSIVE:= #"EXCLUSIVE"
-K_FAIL:= #"FAIL"
-K_FOR:= #"FOR"
-K_FOREIGN:= #"FOREIGN"
-K_FROM:= #"FROM"
-K_FULL:= #"FULL"
-K_GLOB:= #"GLOB"
-K_GROUP:= #"GROUP"
-K_HAVING:= #"HAVING"
-K_IGNORE:= #"IGNORE"
-K_IMMEDIATE:= #"IMMEDIATE"
-K_IN:= #"IN"
-K_INDEX:= #"INDEX"
-K_INDEXED:= #"INDEXED"
-K_INITIALLY:= #"INITIALLY"
-K_INNER:= #"INNER"
-K_INSERT:= #"INSERT"
-K_INSTEAD:= #"INSTEAD"
-K_INTERSECT:= #"INTERSECT"
-K_INTO:= #"INTO"
-K_IS:= #"IS"
-K_ISNULL:= #"ISNULL"
-K_JOIN:= #"JOIN"
-K_KEY:= #"KEY"
-K_LEFT:= #"LEFT"
-K_LIKE:= #"LIKE"
-K_LIMIT:= #"LIMIT"
-K_MATCH:= #"MATCH"
-K_NATURAL:= #"NATURAL"
-K_NO:= #"NO"
-K_NOTNULL:= #"NOTNULL"
-K_NULL:= #"NULL"
-K_OF:= #"OF"
-K_OFFSET:= #"OFFSET"
-K_ON:= #"ON"
-K_OR:= #"OR"
-K_ORDER:= #"ORDER"
-K_OUTER:= #"OUTER"
-K_PRAGMA:= #"PRAGMA"
-K_PRIMARY:= #"PRIMARY"
-K_RAISE:= #"RAISE"
-K_RECURSIVE:= #"RECURSIVE"
-K_REFERENCES:= #"REFERENCES"
-K_REGEXP:= #"REGEXP"
-K_REINDEX:= #"REINDEX"
-K_RELEASE:= #"RELEASE"
-K_RENAME:= #"RENAME"
-K_REPLACE:= #"REPLACE"
-K_RESTRICT:= #"RESTRICT"
-K_RIGHT:= #"RIGHT"
-K_ROLLBACK:= #"ROLLBACK"
-K_ROW:= #"ROW"
-K_SAVEPOINT:= #"SAVEPOINT"
-K_SELECT:= #"SELECT"
-K_SET:= #"SET"
-K_THEN:= #"THEN"
-K_TO:= #"TO"
-K_TRANSACTION:= #"TRANSACTION"
-K_TRIGGER:= #"TRIGGER"
-K_UNION:= #"UNION"
-K_UNIQUE:= #"UNIQUE"
-K_UPDATE:= #"UPDATE"
-K_USING:= #"USING"
-K_VALUES:= #"VALUES"
-K_VIEW:= #"VIEW"
-K_VIRTUAL:= #"VIRTUAL"
-K_WHEN:= #"WHEN"
-K_WHERE:= #"WHERE"
-K_WITH:= #"WITH"
-K_VACUUM := #"vacuum"
-K_PLAN := #"plan"
-K_QUERY := #"query"
-K_EXPLAIN := #"explain"
-K_CREATE := #"create"
-K_TEMP  := #"temp"
-K_TEMPORARY := #"temporary"
-K_TABLE  := #"table"
-K_IF  := #"if"
-K_NOT := #"not"
-K_EXISTS := #"exists"
-K_WITHOUT := #"without"
-K_AS := #"as"
-K_ABORT := #"ABORT"
+K_ACTION:= #"ACTION" <string>
+K_ADD:= #"ADD" <string>
+K_AFTER:= #"AFTER" <string>
+K_ALL:= #"ALL" <string>
+K_ALTER:= #"ALTER" <string>
+K_ANALYZE:= #"ANALYZE" <string>
+K_AND:= #"AND" <string>
+K_ASC:= #"ASC" <string> 
+K_ATTACH:= #"ATTACH" <string>
+K_AUTOINCREMENT:= #"AUTOINCREMENT" | #"AUTO_INCREMENT" <string>
+K_BEFORE:= #"BEFORE" <string>
+K_BEGIN:= #"BEGIN" <string>
+K_BETWEEN:= #"BETWEEN" <string>
+K_BY:= #"BY" <string>
+K_CASCADE:= #"CASCADE" <string>
+K_CASE:= #"CASE" <string>
+K_CAST:= #"CAST" <string>
+K_CHECK:= #"CHECK" <string>
+K_COLLATE:= #"COLLATE" <string>
+K_COLUMN:= #"COLUMN" <string>
+K_COMMIT:= #"COMMIT" <string>
+K_CONFLICT:= #"CONFLICT" <string>
+K_CONSTRAINT:= #"CONSTRAINT" <string>
+K_CROSS:= #"CROSS" <string>
+K_CURRENT_DATE:= #"CURRENT'_'DATE" <string>
+K_CURRENT_TIME:= #"CURRENT'_'TIME" <string>
+K_CURRENT_TIMESTAMP:= #"CURRENT'_'TIMESTAMP" <string>
+K_DATABASE:= #"DATABASE" <string>
+K_DEFAULT:= #"DEFAULT" <string>
+K_DEFERRABLE:= #"DEFERRABLE" <string>
+K_DEFERRED:= #"DEFERRED" <string>
+K_DELETE:= #"DELETE" <string>
+K_DESC:= #"DESC" <string>
+K_DETACH:= #"DETACH" <string>
+K_DISTINCT:= #"DISTINCT" <string>
+K_DROP:= #"DROP" <string>
+K_EACH:= #"EACH" <string>
+K_ELSE:= #"ELSE" <string>
+K_END:= #"END" <string>
+K_ESCAPE:= #"ESCAPE" <string>
+K_EXCEPT:= #"EXCEPT" <string>
+K_EXCLUSIVE:= #"EXCLUSIVE" <string>
+K_FAIL:= #"FAIL" <string>
+K_FOR:= #"FOR" <string>
+K_FOREIGN:= #"FOREIGN" <string>
+K_FROM:= #"FROM" <string>
+K_FULL:= #"FULL" <string>
+K_GLOB:= #"GLOB" <string>
+K_GROUP:= #"GROUP" <string>
+K_HAVING:= #"HAVING" <string>
+K_IGNORE:= #"IGNORE" <string>
+K_IMMEDIATE:= #"IMMEDIATE" <string>
+K_IN:= #"IN" <string>
+K_INDEX:= #"INDEX" <string>
+K_INDEXED:= #"INDEXED" <string>
+K_INITIALLY:= #"INITIALLY" <string>
+K_INNER:= #"INNER" <string>
+K_INSERT:= #"INSERT" <string>
+K_INSTEAD:= #"INSTEAD" <string>
+K_INTERSECT:= #"INTERSECT" <string>
+K_INTO:= #"INTO" <string>
+K_IS:= #"IS" <string>
+K_ISNULL:= #"ISNULL" <string>
+K_JOIN:= #"JOIN" <string>
+K_KEY:= #"KEY" <string>
+K_LEFT:= #"LEFT" <string>
+K_LIKE:= #"LIKE" <string>
+K_LIMIT:= #"LIMIT" <string>
+K_MATCH:= #"MATCH" <string>
+K_NATURAL:= #"NATURAL" <string>
+K_NO:= #"NO" <string>
+K_NOTNULL:= #"NOTNULL" <string>
+K_NULL:= #"NULL" <string>
+K_OF:= #"OF" <string>
+K_OFFSET:= #"OFFSET" <string>
+K_ON:= #"ON" <string>
+K_OR:= #"OR" <string>
+K_ORDER:= #"ORDER" <string>
+K_OUTER:= #"OUTER" <string>
+K_PRAGMA:= #"PRAGMA" <string>
+K_PRIMARY:= #"PRIMARY" <string>
+K_RAISE:= #"RAISE" <string>
+K_RECURSIVE:= #"RECURSIVE" <string>
+K_REFERENCES:= #"REFERENCES" <string>
+K_REGEXP:= #"REGEXP" <string>
+K_REINDEX:= #"REINDEX" <string>
+K_RELEASE:= #"RELEASE" <string>
+K_RENAME:= #"RENAME" <string>
+K_REPLACE:= #"REPLACE" <string>
+K_RESTRICT:= #"RESTRICT" <string>
+K_RIGHT:= #"RIGHT" <string>
+K_ROLLBACK:= #"ROLLBACK" <string>
+K_ROW:= #"ROW" <string>
+K_SAVEPOINT:= #"SAVEPOINT" <string>
+K_SELECT:= #"SELECT" <string>
+K_SET:= #"SET" <string>
+K_THEN:= #"THEN" <string>
+K_TO:= #"TO" <string>
+K_TRANSACTION:= #"TRANSACTION" <string>
+K_TRIGGER:= #"TRIGGER" <string>
+K_TRUE := #"true"
+K_UNION:= #"UNION" <string>
+K_UNIQUE:= #"UNIQUE" <string>
+K_UPDATE:= #"UPDATE" <string>
+K_USING:= #"USING" <string>
+K_VALUES:= #"VALUES" <string>
+K_VIEW:= #"VIEW" <string>
+K_VIRTUAL:= #"VIRTUAL" <string>
+K_WHEN:= #"WHEN" <string>
+K_WHERE:= #"WHERE" <string>
+K_WITH:= #"WITH" <string>
+K_VACUUM := #"vacuum" <string>
+K_PLAN := #"plan" <string>
+K_QUERY := #"query" <string>
+K_EXPLAIN := #"explain" <string>
+K_CREATE := #"create" <string>
+K_TEMP  := #"temp" <string>
+K_TEMPORARY := #"temporary" <string>
+K_TABLE  := #"table" <string>
+K_IF  := #"if" <string>
+K_NOT := #"not" <string>
+K_EXISTS := #"exists" <string>
+K_WITHOUT := #"without" <string>
+K_AS := #"as" <string>
+K_ABORT := #"ABORT" <string>
+K_FALSE := #"false"
 
 /// BUILTIN TYPES
 //K_INT := #"int"
@@ -444,5 +451,6 @@ BLOB_LITERAL
  ;
 
 BLANKS := [ ' ' '\t' '\r' '\n' ]+ %ignore
+COMMENT := "--" . * '\n' %ignore
 
 
