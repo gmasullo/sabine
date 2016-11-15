@@ -202,9 +202,13 @@ class __Reducer:
       print "Cooking precedence"
     self.__cook_precedence()
 
+
     all_tokens = self.tokens
     all_tokens.extend(self.automatic_tokens)
     all_productions = self.productions
+
+    if len(all_productions) == 0:
+      raise ValueError("Error: no productions in this grammar")
 
     if self.first_symbol == None:
       self.first_symbol = all_productions[0][0]
