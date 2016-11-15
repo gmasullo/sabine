@@ -6,6 +6,12 @@ from sabine import GabrielLoader
 from sabine.SemanticValuesManager import SemanticValuesManager
 from sabine.HacketGenerator import HacketGenerator
 from SqlReducer import SqlReducer
+from Table import Table
+
+prompt = ">> "
+cont_prompt = ".. "
+trace_parsing = True
+prev_input = ""
 
 
 class DotCommand(object):
@@ -16,11 +22,14 @@ class DotCommand(object):
     print "Executing %s %s"%(self.cmd,self.arg)
     if self.cmd == "load":
       try:
-        accepted, value = parser.parseFile(self.arg)
+        accepted, value = parser.parseFile(self.arg,False)
         if not accepted:
           print "ERROR: ",value
         else:
           print "ACCEPTED: ",value
+          if type(value) == type([]):
+            for schema in value:
+              table = Table(schema)
       except IOError as err:
         print "ERROR:",err
 
@@ -28,21 +37,19 @@ grammar_filename = context.get_grammar_bundled_grammar_full_path("sqltoy.sg")
 
 grammar_data = GabrielLoader.get_parser_data(grammar_filename,False)
 
-#pprint.PrettyPrinter(depth=6,width=200).pprint(grammar_data["grammar"])
-
+#pprint.PrettyPrinter(depth=6,width=200).pprint(grammar_data)
 generator =  HacketGenerator.fromDict(grammar_data,SqlReducer(),SemanticValuesManager(), {"verbose" : False })
 parser=generator.generate()
 
-prompt = ">> "
-cont_prompt = ".. "
-trace_parsing = False
-prev_input = ""
 
 
 # preload
-init_filename = context.get_bundled_samples_full_path() + "/GabrielSqlToy/sakila-db/sakila-tables.sql"
-print "Loading: ",init_filename
-DotCommand("load",init_filename).execute()
+#init_filename = context.get_bundled_samples_full_path() + "/GabrielSqlToy/sakila-db/sakila-tables.sql"
+#print "Loading: ",init_filename
+#DotCommand("load",init_filename).execute()
+data_filename = context.get_bundled_samples_full_path() + "/GabrielSqlToy/sakila-db/sakila-data-film.sql"
+print "Loading: ",data_filename
+DotCommand("load",data_filename).execute()
 
 while True:
  try:
@@ -67,8 +74,12 @@ while True:
    else:
      prev_input = ""
 
-   if accepted and value != None:
+   if accepted and value != None and type(value) != type([]):
       value.execute()
+   elif type(value) == type([]):
+     for schema in value:
+        table = Table(schema)
+
       
 print "Bye"
 

@@ -10,7 +10,6 @@ class ColumnConstraintPrimaryKey(ColumnConstraint):
   def __init__(self):
     pass
 
-
 class ColumnConstraintNull(ColumnConstraint):
   def __init__(self,nullable):
     self.nullable = nullable
@@ -34,9 +33,14 @@ class TableSchema(object):
   def __init__(self,name,columns):
     self.columns = deepcopy(columns)
     self.name = name
-    self.describe()
 
   def describe(self):
     print "TABLE %s"%(self.name)
     for col_def in self.columns:
       print "  -- ",col_def
+
+  def __repr__(self):
+    return "table:%s"%self.name
+
+  def __str__(self):
+    return "table:%s"%self.name

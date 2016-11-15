@@ -27,22 +27,23 @@ sql_stmt
         create_table_stmt
       | detach_stmt
       | drop_stmt
+      | insert_stmt 
+      | commit_stmt
+      | set_stmt
     )
  | "." IDENTIFIER STRING_LITERAL <reduce_dot_command>
   ;
 //                                        alter_table_stmt
 //                                      | analyze_stmt
 //                                      | attach_stmt
+      //| create_trigger_stmt
 //                                      | begin_stmt
-//                                      | commit_stmt
 //                                      | compound_select_stmt
 //                                      | create_index_stmt
-//                                      | create_trigger_stmt
 //                                      | create_virtual_table_stmt
 //                                      | delete_stmt
 //                                      | delete_stmt_limited
 //                                      | factored_select_stmt
-//                                      | insert_stmt
 //                                      | pragma_stmt
 //                                      | release_stmt
 //                                      | rollback_stmt
@@ -108,11 +109,6 @@ const_or_expr
          ;
 
 
-//builtin_type
-//  : K_INT
-//  | K_BOOL
-//  ;
-
 conflict_clause
  : ( K_ON K_CONFLICT ( K_ROLLBACK
                      | K_ABORT
@@ -123,13 +119,55 @@ conflict_clause
    )?
  ;
 
-literal_value
-  : STRING_LITERAL
-  ;
 
 bind_parameter
   : obj_name
   ;
+
+
+insert_stmt
+ : 
+    //with_clause? 
+               (  K_INSERT 
+                  | K_REPLACE
+                  | K_INSERT K_OR K_REPLACE
+                  | K_INSERT K_OR K_ROLLBACK
+                  | K_INSERT K_OR K_ABORT
+                  | K_INSERT K_OR K_FAIL
+                  | K_INSERT K_OR K_IGNORE ) K_INTO
+    table_name ( '(' column_name ( ',' column_name )* ')' )?
+        (     
+              K_VALUES literal_record ( ',' literal_record )*
+      //    | select_stmt
+            | K_DEFAULT K_VALUES
+        )
+        <reduce_insert_stmt>
+    ;
+
+literal_record
+  : '(' expr ( ',' expr)* ')' <reduce_literal_record>
+  ;
+
+commit_stmt
+ : ( K_COMMIT | K_END ) ( K_TRANSACTION transaction_name? )?
+ ;
+
+set_stmt
+  : K_SET (literal_value | IDENTIFIER )'=' expr
+  ;
+
+//with_clause
+// : K_WITH K_RECURSIVE? cte_table_name K_AS '(' select_stmt ')' ( ',' cte_table_name K_AS '(' select_stmt ')' )*
+//  ;
+
+
+// create_trigger_stmt
+// : K_CREATE ( K_TEMP | K_TEMPORARY )? K_TRIGGER ( K_IF K_NOT K_EXISTS )?
+//   ( database_name '.' )? trigger_name ( K_BEFORE  | K_AFTER | K_INSTEAD K_OF )? 
+//   ( K_DELETE | K_INSERT | K_UPDATE ( K_OF column_name ( ',' column_name )* )? ) K_ON ( database_name '.' )? table_name
+//   ( K_FOR K_EACH K_ROW )? ( K_WHEN expr )?
+//   K_BEGIN ( ( update_stmt | insert_stmt | delete_stmt | select_stmt ) ';' )+ K_END
+// ;
 
 //                                    _             
 //   _____  ___ __  _ __ ___  ___ ___(_) ___  _ __  
@@ -138,8 +176,7 @@ bind_parameter
 //  \___/_/\_\ .__/|_|  \___||___/___/_|\___/|_| |_|
 //            |_|                                    
 expr
-  : term
-  | '(' expr ')'
+  : '(' expr ')'
   | expr '||' expr
   | expr "/" expr
   | expr "*" expr
@@ -159,8 +196,7 @@ expr
   | expr "!=" expr
   | expr "<>" expr
   | IDENTIFIER
-  | K_JOIN
-  | K_NULL
+  | literal_value     <reduce_expr_literal_value>
   ;
 
  //| expr K_NOT? K_IN ( '(' ( select_stmt
@@ -175,12 +211,6 @@ nm : IDENTIFIER
    | STRING_LITERAL
    ;
 //nm ::= JOIN_KW(A).
-
-term
-  : K_NULL
-  ;
-
-
 
 
 foreign_key_clause
