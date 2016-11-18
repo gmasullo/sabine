@@ -455,8 +455,6 @@ K_FALSE := #"false"
 //K_BOOL := #"bool"
 
 %fragment IDENTIFIER := 
- //'"' (~'"' | '""')* '"'
- //| '`' (~'`' | '``')* '`'
  '[' ~[']']* ']'
  | ['a'..'z' 'A'..'Z' '_'] ['a'..'z''A'..'Z''_''0'..'9']* // TODO check: needs more chars in set
 
@@ -468,7 +466,7 @@ IDENTIFIER := @IDENTIFIER <string>
 
 NUMERIC_LITERAL :=
    @DIGIT+ ( '.' @DIGIT* )? ( @E ['-''+']? @DIGIT+ )?
- | '.' @DIGIT+ ( @E ['-''+']? @DIGIT+ )?
+ | '.' @DIGIT+ ( @E ['-''+']? @DIGIT+ )? <string>
 
 BIND_PARAMETER :=
   '?' @DIGIT*

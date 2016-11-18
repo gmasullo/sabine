@@ -1,6 +1,6 @@
 
 #main_target: show_targets
-main_target: sqltoy
+main_target: neural
 
 grammar:
 	@python sabine/HacketGenerator.py
@@ -8,8 +8,17 @@ grammar:
 gabriel:
 	@python sabine/GabrielLoader.py
 
+banks:
+	@python sabine/BanksGenerator.py irocca/hello.sg
+
+
 sqltoy:
 	python samples/GabrielSqlToy/sqltoy.py
+
+
+neural:
+	@echo "Building BanksNeuNet"
+	@cd samples/BanksNeuNet/ && make
 
 infix:
 	@python samples/GabrielInfixCalculator/infix.py

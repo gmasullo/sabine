@@ -22,6 +22,7 @@ from nfa import NFA
 from HacketGenerator import HacketGenerator
 from SemanticValuesManager import SemanticValuesManager
 from copy import deepcopy
+from Ignore import Ignore
 import pprint
 
 
@@ -396,7 +397,7 @@ class __Reducer:
       if len(values) == 4:
         sem_type = values[3]
         if sem_type == None:
-          sem_type = HacketGenerator.Ignore
+          sem_type = Ignore
       else:
         sem_type = None
       token_def = [ values[0], values[2], sem_type ]
@@ -702,12 +703,12 @@ __tokens = [
 
         ["tk_reduce_list",NFA.s("%list"),              None ],
 
-        ["blanks",        NFA.plus(NFAlib.space()), HacketGenerator.Ignore ],
+        ["blanks",        NFA.plus(NFAlib.space()), Ignore ],
         ["char_const",    NFAlib.char_const(),      "char_const" ],
         ["number",        NFAlib.int_const(),      "int_const" ],
         ["quoted_string", NFAlib.quoted_string(),  "string_literal" ],
         ["single_quoted_string", NFAlib.single_quoted_string(),  "string_literal" ],
-        ["cpp_style_comment", NFAlib.cpp_style_comment(), HacketGenerator.Ignore ],
+        ["cpp_style_comment", NFAlib.cpp_style_comment(), Ignore ],
 
         #  punctuation
         ["tk_is",       NFA.s(":="),              None ],

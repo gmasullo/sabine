@@ -5,6 +5,7 @@ from nfa import NFA
 from dfa import DFA
 from SemanticValuesManager import SemanticValuesManager
 from copy import deepcopy,copy
+from Ignore import Ignore
 
 class HacketGenerator:
   """
@@ -27,10 +28,6 @@ class HacketGenerator:
 
   ASSOC_RITE = Grammar.ASSOC_RITE
   ASSOC_LEFT = Grammar.ASSOC_LEFT
-
-  class Ignore:
-    def __init__(self):
-      pass
 
   class __TokenData__:
     def __init__(self, label, ttype, conv_func):
@@ -226,7 +223,7 @@ class HacketGenerator:
           accepting = acc_couple[0]
           data = acc_couple[1]
           if accepting:
-            if data.type == HacketGenerator.Ignore:
+            if data.type == Ignore:
               state_idx = 0
               buf = ""
               start_loc = loc.copy()
@@ -461,7 +458,7 @@ class HacketGenerator:
       if not self.__check_valid_token_type__(ttype):
         raise ValueError("Token type '%s' is not known"%ttype)
 
-      if conv_fun == None and ttype != None and ttype != HacketGenerator.Ignore:
+      if conv_fun == None and ttype != None and ttype != Ignore:
         raise ValueError("Token '%s' has unknown type '%s'"%(label,ttype))
 
       if label[0] == "$":
@@ -549,7 +546,7 @@ def generate_hacket_parser(options=None):
       tokens = [
           ["ident",         NFAlib.c_identifier(),    "string"],
           ["tk_token",      NFA.s("%token"),          None ],
-          ["blanks",        NFA.plus(NFAlib.space()), HacketGenerator.Ignore ],
+          ["blanks",        NFA.plus(NFAlib.space()), Ignore ],
           ["char_const",    NFAlib.char_const(),      "char_const" ],
           ["number",        NFAlib.int_const(),      "int_const" ],
           ["quoted_string", NFAlib.quoted_string(),  "string_literal" ],
