@@ -178,6 +178,8 @@ class __Reducer:
     self.rule_precedence = { }
     self.accept_action = None
 
+    self.types = { }
+
     self.auto_rule_symb_descr = { }
 
     # tokenizer stuff
@@ -203,10 +205,10 @@ class __Reducer:
       print "Cooking precedence"
     self.__cook_precedence()
 
-
     all_tokens = self.tokens
     all_tokens.extend(self.automatic_tokens)
     all_productions = self.productions
+    all_types = self.types.items()
 
     if len(all_productions) == 0:
       raise ValueError("Error: no productions in this grammar")
@@ -222,7 +224,8 @@ class __Reducer:
       "rule_precedence": self.rule_precedence,
       "first_symbol": self.first_symbol,
       "accept_action": self.accept_action,
-      "symb_descr": self.auto_rule_symb_descr
+      "symb_descr": self.auto_rule_symb_descr,
+      "types": all_types
     }
     return grammar_data
 
@@ -592,6 +595,13 @@ class __Reducer:
   def reduce_list_specifier(self,symbol,value):
     print "List:",values[1],values[3]
 
+  def reduce_type(self,symbol,values):
+    type_name = values[1]
+    type_string = values[3]
+    if type_name in self.types:
+      raise ValueError("Type: '%s' already defined"%(type_name))
+    self.types[type_name] = type_string
+
 __grammar = [
         [ "input",                [ "input_element"  ],                               "reduce_input" ],
         [ "input",                [ "input",  "input_element" ],                      "reduce_input" ],
@@ -602,9 +612,11 @@ __grammar = [
         [ "input_element",        [ "token_def" ],                                    ],
         [ "input_element",        [ "precedence_specifier" ]],
         [ "input_element",        [ "reduce_list_specifier" ]],
+        [ "input_element",        [ "type_specifier" ]],
 
         [ "grammar_name", [ "tk_grammar", "quoted_string" ], "set_grammar_name" ],
         [ "accept_action", [ "tk_accept", "quoted_string" ], "set_accept_action" ],
+        [ "type_specifier", [ "tk_type", "ident", "=", "quoted_string" ], "reduce_type" ],
 
         [ "reduce_list_specifier", [ "tk_reduce_list", "ident", ",", "ident" ], "reduce_list_specifier"],
 
@@ -694,6 +706,7 @@ __grammar = [
 
 __tokens = [
         ["tk_token",      NFA.s("%token"),          None ],
+        ["tk_type",      NFA.s("%type"),          None ],
         ["tk_accept",      NFA.s("%accept"),          None ],
         ["tk_ignore",      NFA.s("%ignore"),          None ],
         ["tk_left",      NFA.s("%left"),          None ],
@@ -734,6 +747,7 @@ __tokens = [
         ["}",           NFA.i("}"),               None ],
         ["?",           NFA.i("?"),               "string" ],
         [".",           NFA.i("."),               None ],
+        ["=",           NFA.i("="),               None ],
         ["ident",         NFAlib.c_identifier(),    "string"],
         ["double_dot", NFA.s(".."), None ],
       ]
