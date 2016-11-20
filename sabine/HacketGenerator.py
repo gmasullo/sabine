@@ -379,7 +379,7 @@ class HacketGenerator:
     if len(tokens) == 0:
       raise ValueError("Token list is empty")
 
-    tokenizer, terminals_idx = self.__tokenizer__(tokens,type_manager)
+    tokenizer, terminals_idx = self.__tokenizer(tokens,type_manager)
 
     if accept_action != None:
       if  accept_action not in dir(reducer):
@@ -434,7 +434,7 @@ class HacketGenerator:
   def __check_valid_token_type__(self,ttype):
     return True
    
-  def __tokenizer__(self,tokens,type_manager):
+  def __tokenizer(self,tokens,type_manager):
     if type(tokens) != type([]):
       raise TypeError("Tokens must be a list")
     lst = [ ]
