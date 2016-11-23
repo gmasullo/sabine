@@ -1,12 +1,23 @@
 
-grammar_file=../../sabine/grammars/neural-network.sg
+#grammar_file=./neural-network.sg
+grammar_file=../../sabine/grammars/sqltoy.sg
+parser_name=parser.c
+banks_runtime=../../sabine/BanksRunTime/stream.c \
+							../../sabine/BanksRunTime/tokenizer.c \
+							../../sabine/BanksRunTime/leading.c\
+							../../sabine/BanksRunTime/trailing.c 	
 
-neunet: parser.py
+neunet: parser.o
 	@echo "Build neunet"
+	@gcc -o neunet parser.o
+
+$(parser_name): $(grammar_file) ../../sabine/BanksGenerator.py $(banks_runtime)
+	@python ../../sabine/BanksGenerator.py  $(grammar_file) -o $(parser_name)  -r NeuNetReducer.NeuNetReducer
 
 
-parser.py: $(grammar_file)
-	@python ../../sabine/BanksGenerator.py  $(grammar_file) -o parser.py  -r NeuNetReducer.NeuNetReducer
-
+clean:
+	rm -f $(parser_name)
+	rm -f parser.o
+	rm -f neunet
 
 # vim:set noexpandtab:

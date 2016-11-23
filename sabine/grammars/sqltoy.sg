@@ -2,6 +2,9 @@
 %grammar "sqltoy"
 %accept "accept"
 
+%type any = "void *"
+%type any_2 = "void *"
+
 %right '||'
 %right "*",'/',"%"
 %right "+","-"

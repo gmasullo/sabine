@@ -210,9 +210,13 @@ class NFA:
     """
       Run the NFA against the input_string.
 
-      Returns a couple of values. the first is a boolean: True/False if the input is accepted.
-      If the input is not accepted the second is always an empty list, if the input is accepted
-      the second is the data associated with accepted state (that can be None if none is set)
+      returns an array. the first element is True/False, if the input is accpeted or not.
+      if the input is not accepted the 2nd element is an empty list.
+      if the input is accepted the are three more elements:
+        
+          - an array of data associate with accepting states
+          - an array of states in which the input has been accepted
+          - the string matched
         
     """
     if type(input_string) != type(""):
