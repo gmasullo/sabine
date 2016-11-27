@@ -402,6 +402,7 @@ class PDA:
     self.terminals = { }
     self.nonterminals = { }
     self.symb_descr = copy(grammar.symb_descr)
+    self.used_productions = grammar.productions
 
     # this is used in shift/reduce conflicts
     # 

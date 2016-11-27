@@ -16,9 +16,8 @@ class CBackend:
   trailing_code = "trailing.c"
   leading_code = "leading.c"
 
-
   @classmethod
-  def generate_terminal_table(cls,stream,terminals,used_terminal_types,other_types):
+  def generate_symbol_table(cls,stream,terminals,used_terminal_types,nonterminals,nonterminals_descr,other_types):
     stream.write("struct sab_sem_value {\n")
     stream.write("   unsigned char kind;\n")
     stream.write("   union {\n")
@@ -41,9 +40,13 @@ class CBackend:
     ###############################
 
     # terminal symbols
+    stream.write("""enum { chan_ignore = 0, chan_default = 1 };""");
+
     stream.write("""static struct {
       const char * label;
+      int          channel;
     } sab_terminals[] = {
+    // tokens
   """)
 
     max_len = 0
@@ -51,17 +54,215 @@ class CBackend:
       if len(term.label) > max_len:
         max_len = len(term.label)
     
-    tot_len = max_len + 24
+    tot_len = max_len + 50
     for i in range(len(terminals)):
       term = terminals[i]
-      str = "{ /* %4d */.label = \"%s\" }, "%(i,term.label)
-      w = stream.write(str)
+      str = "{ /* %4d */.label = \"%s\", "%(i,term.label)
+
+      if term.token_type == Ignore:  
+        str = str + " .channel = chan_ignore },"
+      else:
+        str = str + " .channel = chan_default },"
+
+      stream.write(str)
+
       stream.write(" " * (tot_len - len(str)))
-      if i % 4 == 3:
+      if i % 2 == 1:
         stream.write("\n  ")
+
+    stream.write("\n  // non terminal symbols\n")
+    i = 0
+    for nonterm in nonterminals:
+      label = nonterm
+      if label in nonterminals_descr:
+        label = nonterminals_descr[label]
+      str = "{ /* %4d */.label = \"%s\", .channel = chan_default },"%(i+len(terminals),label)
+      stream.write(str)
+      stream.write(" " * (tot_len - len(str)))
+      if i % 2 == 1:
+        stream.write("\n  ")
+      i = i + 1
           
     stream.write("\n};\n")
     stream.write("enum { sab_eof = %s };\n"%(len(terminals)))
+
+  @classmethod
+  def __generate_table(cls,output_stream,name,values,n_cols=15,digits=9):
+    output_stream.write("static int %s[%d] = {\n  "%(name,len(values)))
+    for i in range(len(values)):
+      n = values[i]
+      output_stream.write("%*d,"%(digits,n))
+      if i % n_cols == n_cols-1:
+        output_stream.write("\n  ")
+    output_stream.write("\n};\n");
+
+  @classmethod
+  def __generate_rules(cls,rules,nonterminals_dict,output_stream):
+    output_stream.write("static struct { int rule_id; const char * descr;int n_right_symbol; int reduced_symbol; } sab_rules[] = {\n") 
+    for i in range(len(rules)):
+      rule = rules[i]
+      str = "  { "
+      str = str + " .rule_id = %d, "%i
+      str = str + " .descr = \"%s\", "%rule
+      str = str + " .n_right_symbol = %d, "%len(rule.RH)
+      nonterm_id = nonterminals_dict[rule.LH]
+      str = str + " .reduced_symbol = %d, "%nonterm_id
+      str = str + " },\n"
+      output_stream.write(str)
+    output_stream.write("};\n")
+
+
+  @classmethod
+  def __update_min_max(cls,value,min,max):
+    if value < min:
+      min = value
+    if value > max:
+      max = value
+    return min,max
+
+  @classmethod
+  def __create_state_row(cls,
+      state,
+      nonterminals_dict,
+      terminals_dict,neg_inf):
+      
+    total_elements = (len(terminals_dict)+len(nonterminals_dict))
+
+    max_idx = -total_elements
+    min_idx = total_elements
+
+    vector = [neg_inf] * total_elements
+
+    for shift in state.shifts:
+      term = shift.symb
+      term_idx = terminals_dict[shift.symb]
+      assert(term_idx < total_elements)
+      assert(vector[term_idx] == neg_inf)
+      dest = shift.dest
+      vector[term_idx] = dest
+      min_idx, max_idx = cls.__update_min_max(term_idx,min_idx,max_idx)
+
+    for reduce in state.reduces:
+      term = reduce.symb
+      term_idx = terminals_dict[reduce.symb]
+      assert(term_idx < total_elements)
+      assert(vector[term_idx] == neg_inf)
+      dest = shift.dest
+      vector[term_idx] = -dest
+      min_idx, max_idx = cls.__update_min_max(term_idx,min_idx,max_idx)
+
+    for goto in state.gotos:
+      term = goto.symb
+      term_idx = nonterminals_dict[goto.symb]
+      assert(term_idx < total_elements)
+      assert(vector[term_idx] == neg_inf)
+      dest = goto.dest
+      vector[term_idx] = dest
+      min_idx, max_idx = cls.__update_min_max(term_idx,min_idx,max_idx)
+
+    if min_idx > max_idx:
+      return 0, []
+    vector = vector[min_idx:max_idx+1]
+    couples = [[0,vector[0],min_idx]]
+    idx = 1
+
+    while idx < len(vector):
+      if vector[idx] != neg_inf:
+        prev_couple  = couples[-1]
+        prev_couple[0] = idx - prev_couple[0]
+        couple = [idx, vector[idx], idx + min_idx  ] 
+        couples.append(couple)
+      idx = idx + 1
+
+    return min_idx,couples
+
+  @classmethod
+  def __check_consistency(cls,
+      nonterminals_dict,terminals_dict,
+      states,sab_pact,sab_check,sab_table,sab_def_reduces):
+    return
+    for st_i in range(len(states)):
+      state = states[st_i]
+      # check default reduce
+      if state.default != None:
+        assert(sab_def_reduces[st_i] == state.default.rule)
+
+      offset = sab_pact[st_i]
+      # check shifts
+      for shift in state.shifts:
+        symb = shift.symb
+        symb_idx = terminals_dict[symb]
+        idx = symb_idx + offset
+        assert(sab_check[idx] == symb_idx)
+      sys.exit(1)
+  
+
+  @classmethod
+  def generate_parser_tables(cls,
+      nonterminals,nonterminals_dict,
+      terminals,terminals_dict,
+      rules, states,output_stream):
+
+    # rules table
+    cls.__generate_rules(rules,nonterminals_dict,output_stream)
+
+
+    neg_inf = -len(rules)-10
+    output_stream.write("enum { sab_smallest = %d };\n"%neg_inf)
+    def_reduces = []
+    sab_pact = [ neg_inf ] * len(states)
+    sab_table = [ ]
+    sab_check = [ ]
+    for st_i in range(len(states)):
+      st = states[st_i]
+      assert(st_i == st.idx)
+
+      if st.default == None:
+        def_reduces.append(neg_inf)
+      else:
+        def_reduces.append(st.default.rule)
+
+      min_idx, state_couples = cls.__create_state_row(st,nonterminals_dict,terminals_dict,neg_inf)
+
+      if len(state_couples) == 0:
+        sab_pact[st_i] = neg_inf
+        continue
+
+      offset = 0
+      found = False
+      while not found:
+        found = True
+        idx = offset
+        for couple in state_couples:
+          if idx >= len(sab_table):
+            break
+          if sab_table[idx] != neg_inf:
+            found = False
+            offset = offset + 1
+            break
+          idx = idx + couple[0]
+
+      idx = offset
+      sab_pact[st_i] = offset - min_idx
+      for couple in state_couples:
+        if idx >= len(sab_table):
+          add = [ neg_inf ] * (idx - len(sab_table) + 1)
+          sab_table.extend(add)
+          sab_check.extend(add)
+        sab_table[idx] = couple[1]
+        sab_check[idx] = couple[2]
+
+        idx = idx + couple[0]
+
+    cls.__check_consistency(
+        nonterminals_dict,terminals_dict,
+        states,sab_pact,sab_check,sab_table,def_reduces)
+    output_stream.write("enum { sab_table_size = %d };\n"%len(sab_table))
+    cls.__generate_table(output_stream,"sab_def_reduces",def_reduces)
+    cls.__generate_table(output_stream,"sab_table",sab_table)
+    cls.__generate_table(output_stream,"sab_check",sab_check)
+    cls.__generate_table(output_stream,"sab_pact",sab_pact)
+
 
   @classmethod
   def generate_tokenizer_tables(cls,input_trans,states,states_data,output_file):
@@ -113,12 +314,39 @@ class BanksGenerator:
     self.__handle_options(options)
     print "Creating banks"
     grammar = Grammar(name,productions,associativity,rule_assoc,symb_descr=symb_descr)
-    tokenizer, used_terminals, used_types = self.__tokenizer(tokens,grammar)
+    pda = PDA(grammar,trace_creation=False)
+    tokenizer, terminals, used_types = self.__tokenizer(tokens,grammar)
+    nonterminals = [ ]
+    terminals_dict = { }
+    nonterminals_dict = { }
+    for i in range(len(terminals)):
+      term = terminals[i]
+      label = term.label
+      idx = term.idx
+      assert(idx == i)
+      terminals_dict[label] = idx
+
+    terminals_dict["$end"] = len(terminals)
+
+    for nonterm in pda.nonterminals:
+      idx = len(nonterminals) + len(terminals) + 1
+      nonterminals.append(nonterm)
+      nonterminals_dict[nonterm] = idx
+
+
+    self.terminals = terminals
+    self.terminals_dict = terminals_dict
+    self.nonterminals = nonterminals
+    self.nonterminals_dict = nonterminals_dict
     self.tokenizer = tokenizer
-    self.used_terminals = used_terminals
     self.used_types = used_types
     self.other_types = other_types
-
+    self.parser_states = pda.states
+    self.parser_rules = pda.used_productions
+    if symb_descr == None:
+      self.nonterminals_descr = { }
+    else:
+      self.nonterminals_descr = symb_descr
     self.__sanity_check()
     self.__prepare_path()
 
@@ -130,7 +358,19 @@ class BanksGenerator:
 
   def __generate_symbols_tables(self,output_stream):
     # terminals
-    self.backend_class.generate_terminal_table(output_stream,self.used_terminals,self.used_types,self.other_types)
+    self.backend_class.generate_symbol_table(output_stream,
+        self.terminals,
+        self.used_types,
+        self.nonterminals,
+        self.nonterminals_descr,
+        self.other_types)
+
+  def __generate_parser_tables(self,output_stream):
+    self.backend_class.generate_parser_tables(
+        self.nonterminals, self.nonterminals_dict,
+        self.terminals,self.terminals_dict,
+        self.parser_rules,
+        self.parser_states,output_stream)
 
   def __generate_tokenizer_tables(self,output_stream):
     inputs_trans = { }
@@ -142,8 +382,6 @@ class BanksGenerator:
         if not inp in inputs_trans:
           idx = len(inputs_trans)
           inputs_trans[inp] = len(inputs_trans)
-
-    print "Number of states: ",len(self.tokenizer.states)
 
     states = [ ]
     state_data = [ ]
@@ -176,6 +414,7 @@ class BanksGenerator:
 
     self.__generate_symbols_tables(output_stream)
     self.__generate_tokenizer_tables(output_stream)
+    self.__generate_parser_tables(output_stream)
 
     filename = os.path.join(self.runtime_path,self.backend_class.leading_code)
     self.__insert_file(output_stream,filename)
