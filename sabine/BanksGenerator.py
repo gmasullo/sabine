@@ -138,8 +138,7 @@ class CBackend:
       term_idx = terminals_dict[shift.symb]
       assert(term_idx < total_elements)
       assert(vector[term_idx] == neg_inf)
-      dest = shift.dest
-      vector[term_idx] = dest
+      vector[term_idx] = shift.dest
       min_idx, max_idx = cls.__update_min_max(term_idx,min_idx,max_idx)
 
     for reduce in state.reduces:
@@ -147,8 +146,7 @@ class CBackend:
       term_idx = terminals_dict[reduce.symb]
       assert(term_idx < total_elements)
       assert(vector[term_idx] == neg_inf)
-      dest = shift.dest
-      vector[term_idx] = -dest
+      vector[term_idx] = -reduce.rule
       min_idx, max_idx = cls.__update_min_max(term_idx,min_idx,max_idx)
 
     for goto in state.gotos:
@@ -156,8 +154,7 @@ class CBackend:
       term_idx = nonterminals_dict[goto.symb]
       assert(term_idx < total_elements)
       assert(vector[term_idx] == neg_inf)
-      dest = goto.dest
-      vector[term_idx] = dest
+      vector[term_idx] = goto.dest
       min_idx, max_idx = cls.__update_min_max(term_idx,min_idx,max_idx)
 
     if min_idx > max_idx:
@@ -180,7 +177,6 @@ class CBackend:
   def __check_consistency(cls,
       nonterminals_dict,terminals_dict,
       states,sab_pact,sab_check,sab_table,sab_def_reduces):
-    return
     for st_i in range(len(states)):
       state = states[st_i]
       # check default reduce
@@ -194,7 +190,24 @@ class CBackend:
         symb_idx = terminals_dict[symb]
         idx = symb_idx + offset
         assert(sab_check[idx] == symb_idx)
-      sys.exit(1)
+        assert(sab_table[idx] == shift.dest)
+
+      # check reduce
+      for reduce in state.reduces:
+        symb = reduce.symb
+        symb_idx = terminals_dict[symb]
+        idx = symb_idx + offset
+        assert(sab_check[idx] == symb_idx)
+        assert(sab_table[idx] == -reduce.rule)
+
+      # check goto
+      for goto in state.gotos:
+        symb = goto.symb
+        symb_idx = nonterminals_dict[symb]
+        idx = symb_idx + offset
+        assert(sab_check[idx] == symb_idx)
+        assert(sab_table[idx] == goto.dest)
+
   
 
   @classmethod
@@ -205,7 +218,6 @@ class CBackend:
 
     # rules table
     cls.__generate_rules(rules,nonterminals_dict,output_stream)
-
 
     neg_inf = -len(rules)-10
     output_stream.write("enum { sab_smallest = %d };\n"%neg_inf)
