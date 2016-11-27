@@ -89,9 +89,12 @@ class CBackend:
   @classmethod
   def __generate_table(cls,output_stream,name,values,n_cols=15,digits=9):
     output_stream.write("static int %s[%d] = {\n  "%(name,len(values)))
-    for i in range(len(values)):
+    ln = len(values)
+    for i in range(ln):
       n = values[i]
-      output_stream.write("%*d,"%(digits,n))
+      output_stream.write("%*d"%(digits,n))
+      if i < ln-1:
+        output_stream.write(",")
       if i % n_cols == n_cols-1:
         output_stream.write("\n  ")
     output_stream.write("\n};\n");
