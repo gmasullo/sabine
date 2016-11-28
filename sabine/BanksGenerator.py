@@ -57,7 +57,7 @@ class CBackend:
     stream.write("""static struct {
       const char * label;
       int          channel;
-    } sab_terminals[] = {
+    } sab_symbols[] = {
     // tokens
   """)
 
@@ -240,7 +240,7 @@ class CBackend:
     cls.__generate_rules(rules,nonterminals_dict,output_stream)
 
     neg_inf = -len(rules)-10
-    output_stream.write("enum { sab_smallest = %d };\n"%neg_inf)
+    output_stream.write("enum { sab_neg_inf = %d };\n"%neg_inf)
     def_reduces = []
     sab_pact = [ neg_inf ] * len(states)
     sab_table = [ ]
