@@ -6,6 +6,18 @@ from nfa import NFA
 from dfa import DFA
 from Ignore import Ignore
 
+
+def print_debug_idx(vec):
+  print "[",
+  for i in range(len(vec)):
+    print "%5d"%i,
+  print "]"
+def print_debug_formatted(vec):
+  print "[",
+  for i in vec:
+    print "%5d"%i,
+  print "]"
+
 class CBackend:
   descr = """ 
         This is a backend for BanksGenerator. It generate a C parser.
@@ -179,8 +191,12 @@ class CBackend:
   @classmethod
   def __check_consistency(cls,
       nonterminals_dict,terminals_dict,
-      states,sab_pact,sab_check,sab_table,sab_def_reduces):
-    for st_i in range(len(states)):
+      states,sab_pact,sab_check,sab_table,sab_def_reduces,first=0,last=-1):
+    if last == -1:  
+      last = len(states)
+    else:
+      last = last + 1
+    for st_i in range(first,last):
       state = states[st_i]
       # check default reduce
       if state.default != None:
@@ -209,8 +225,9 @@ class CBackend:
         symb_idx = nonterminals_dict[symb]
         idx = symb_idx + offset
         assert(sab_check[idx] == symb_idx)
+        if sab_table[idx] != goto.dest:
+          print "State: ",st_i," idx: ",idx," value present: ", sab_table[idx]," value wanted: ",goto.dest
         assert(sab_table[idx] == goto.dest)
-
   
 
   @classmethod
@@ -228,6 +245,7 @@ class CBackend:
     sab_pact = [ neg_inf ] * len(states)
     sab_table = [ ]
     sab_check = [ ]
+    sta = 0
     for st_i in range(len(states)):
       st = states[st_i]
       assert(st_i == st.idx)
@@ -251,7 +269,7 @@ class CBackend:
         for couple in state_couples:
           if idx >= len(sab_table):
             break
-          if sab_table[idx] != neg_inf:
+          if sab_table[idx] != neg_inf or sab_check[idx] == couple[2]:
             found = False
             offset = offset + 1
             break
@@ -267,7 +285,26 @@ class CBackend:
         sab_table[idx] = couple[1]
         sab_check[idx] = couple[2]
 
+        value = sab_check[sta]
+        for ii in range(sta,idx):
+          if sab_table[ii] == neg_inf:
+            sab_check[ii] = value 
+          value = value + 1
+        sta = idx
         idx = idx + couple[0]
+      if False:
+        print "state %d, start at: %s"%(st_i,offset)
+        print "couples:",state_couples
+        print_debug_idx(sab_check)
+        print_debug_formatted(sab_check)
+        print_debug_formatted(sab_table)
+        cls.__check_consistency(
+          nonterminals_dict,terminals_dict,
+          states,sab_pact,sab_check,sab_table,def_reduces,0,st_i)
+        
+    for i in range(len(sab_table)):
+      if sab_table[i] == neg_inf:
+        sab_check[i] = neg_inf
 
     cls.__check_consistency(
         nonterminals_dict,terminals_dict,
