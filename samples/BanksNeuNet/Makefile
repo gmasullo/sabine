@@ -12,7 +12,7 @@ neunet: parser.o
 	@gcc -o neunet parser.o
 
 $(parser_name): $(grammar_file) ../../sabine/BanksGenerator.py $(banks_runtime)
-	@python ../../sabine/BanksGenerator.py  $(grammar_file) -o $(parser_name)  -r NeuNetReducer.NeuNetReducer
+	@python ../../sabine/BanksGenerator.py  $(grammar_file) -o $(parser_name)  -r NeuNetReducer.NeuNetReducer -d grammar.output
 
 
 clean:

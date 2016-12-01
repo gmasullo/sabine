@@ -113,18 +113,27 @@ class CBackend:
 
   @classmethod
   def __generate_rules(cls,rules,nonterminals_dict,output_stream):
-    output_stream.write("static struct { int rule_id; const char * descr;int n_right_symbol; int reduced_symbol; } sab_rules[] = {\n") 
+    output_stream.write("static struct { int rule_id; const char * descr;int n_right_symbol; int reduced_symbol; }\nsab_rules[] = {\n") 
     for i in range(len(rules)):
       rule = rules[i]
       str = "  { "
       str = str + " .rule_id = %d, "%i
       str = str + " .descr = \"%s\", "%rule
-      str = str + " .n_right_symbol = %d, "%len(rule.RH)
+      #str = str + " .n_right_symbol = %d, "%len(rule.RH)
       nonterm_id = nonterminals_dict[rule.LH]
-      str = str + " .reduced_symbol = %d, "%nonterm_id
+      #str = str + " .reduced_symbol = %d, "%nonterm_id
       str = str + " },\n"
       output_stream.write(str)
     output_stream.write("};\n")
+
+    lhs = [ ]
+    rhs = [ ]
+    for rule in rules:
+      lhs.append(nonterminals_dict[rule.LH])
+      rhs.append(len(rule.RH))
+
+    cls.__generate_table(output_stream,"sab_rules_lh_symbol",lhs)
+    cls.__generate_table(output_stream,"sab_rules_rh_size",rhs)
 
 
   @classmethod
@@ -224,11 +233,31 @@ class CBackend:
         symb = goto.symb
         symb_idx = nonterminals_dict[symb]
         idx = symb_idx + offset
+           
         assert(sab_check[idx] == symb_idx)
         if sab_table[idx] != goto.dest:
           print "State: ",st_i," idx: ",idx," value present: ", sab_table[idx]," value wanted: ",goto.dest
         assert(sab_table[idx] == goto.dest)
   
+  @classmethod
+  def generate_reduce_function(cls,output_stream,states,rules):
+    reduced_rules = { }
+
+    for state in states:
+      state.describe()
+      if state.default != None:
+        rule = state.default.rule
+        if  rule not in reduced_rules:
+          reduced_rules[rule] = rule
+
+      for reduce in state.reduces:
+        rule = reduce.rule
+        if  rule not in reduced_rules:
+          reduced_rules[rule] = rule
+
+    for rule_id in reduced_rules:
+      print "Reduced rule: ",rules[rule_id],"-->",rule_id
+
 
   @classmethod
   def generate_parser_tables(cls,
@@ -240,7 +269,8 @@ class CBackend:
     cls.__generate_rules(rules,nonterminals_dict,output_stream)
 
     neg_inf = -len(rules)-10
-    output_stream.write("enum { sab_neg_inf = %d };\n"%neg_inf)
+    neg_inf_accept = neg_inf - 1
+    output_stream.write("enum { sab_neg_inf = %d, sab_neg_inf_accept = %d };\n"%(neg_inf,neg_inf_accept))
     def_reduces = []
     sab_pact = [ neg_inf ] * len(states)
     sab_table = [ ]
@@ -254,6 +284,10 @@ class CBackend:
         def_reduces.append(neg_inf)
       else:
         def_reduces.append(st.default.rule)
+
+      if st.accept != None:
+        assert(st.default == None)
+        def_reduces[-1] = neg_inf_accept
 
       min_idx, state_couples = cls.__create_state_row(st,nonterminals_dict,terminals_dict,neg_inf)
 
@@ -395,18 +429,27 @@ class BanksGenerator:
     self.other_types = other_types
     self.parser_states = pda.states
     self.parser_rules = pda.used_productions
+    self.pda = pda
     if symb_descr == None:
       self.nonterminals_descr = { }
     else:
       self.nonterminals_descr = symb_descr
     self.__sanity_check()
     self.__prepare_path()
+    if self.output_descr != None:
+      self.generate_pda_descr(self.output_descr)
 
   def __prepare_path(self):
     self.own_path = os.path.dirname(os.path.realpath(__file__)) 
     self.runtime_path = os.path.join(self.own_path,"BanksRunTime")
     print "Banks leaving in '%s'"%(self.own_path)
     print "Banks runtime leaving in '%s'"%(self.runtime_path)
+
+  def generate_pda_descr(self,filename):
+    f = open(filename,"w")
+    self.pda.describe(f)
+    f.close()
+
 
   def __generate_symbols_tables(self,output_stream):
     # terminals
@@ -423,6 +466,7 @@ class BanksGenerator:
         self.terminals,self.terminals_dict,
         self.parser_rules,
         self.parser_states,output_stream)
+    self.backend_class.generate_reduce_function(output_stream,self.parser_states,self.parser_rules)
 
   def __generate_tokenizer_tables(self,output_stream):
     inputs_trans = { }
@@ -464,6 +508,7 @@ class BanksGenerator:
 
     output_stream = open(self.output_file_name,"w")
 
+
     self.__generate_symbols_tables(output_stream)
     self.__generate_tokenizer_tables(output_stream)
     self.__generate_parser_tables(output_stream)
@@ -496,6 +541,8 @@ class BanksGenerator:
     self.verbose = self.__get_options("verbose",options,False)
     self.output_file_name = self.__get_options("output_file",options,None)
     self.backend_class = self.__get_options("backend",options,None)
+    self.output_descr = self.__get_options("output-descr",options,None)
+
 
   def __tokenizer(self,tokens,grammar):
     if type(tokens) != type([]):
@@ -597,7 +644,8 @@ def do_work():
 
   options = {
     "output_file": args.output,
-    "backend": CBackend
+    "backend": CBackend,
+    "output-descr": args.pda_descr
   }
 
   banks = BanksGenerator.fromDict(grammar_data,reducer,sem_convert(),options)
@@ -635,6 +683,7 @@ def parse_cmd_line():
   parser.add_argument('-o', '--output',help='output file name')
   parser.add_argument('-r', '--reducer',help="""class to be used as reducer. must be in the form 'module.class' and module must be reachable from PYTHON_PATH either in current directory""")
   parser.add_argument('-s', '--sem-convert',help="""class to be used as semanthic values convert (for terminal symbols). must be in the form 'module.class' and module must be reachable from PYTHON_PATH either in current directory""")
+  parser.add_argument('-d', '--pda-descr',help="""generate description of pda""")
 
   args = parser.parse_args()
 

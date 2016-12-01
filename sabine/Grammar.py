@@ -156,6 +156,7 @@ class PDA:
       self.shifts = [ ]
       self.gotos = [ ]
       self.reduces = [ ]
+      self.accept = None
       # actions contains shifts, gotos and reduces. indexed by symbol
       self.actions = { }
       self.data_lst = [ ]
@@ -225,7 +226,10 @@ class PDA:
       self.actions = {k:v for k,v in  self.actions.iteritems() if v[0].get_action_name() != "reduce" or v[0].rule != most_common_rule_idx}
 
     def add_accept(self,symb,rule_number):
-      self.__append_to_actions(symb,self.Accept(rule_number))
+      accept = self.Accept(rule_number)
+      self.__append_to_actions(symb,accept)
+      assert(self.accept == None)
+      self.accept = accept
 
     def add_reduce(self,symb,reducing_rule,rule_size,reduced_symbol,generating_item,rule_data):
       if type(symb) != type(""):
@@ -258,25 +262,28 @@ class PDA:
       self.__append_to_actions(symb,goto)
       return goto
 
-    def describe(self,describe_closure=False):
-      print "\nState: %d"%self.idx
+    def describe(self,describe_closure=False,output_stream=None):
+      if output_stream == None:
+        output_stream = sys.stdout
+        
+      output_stream.write("\nState: %d\n"%self.idx)
       if describe_closure:
         for item in self.closure:
-          print "  %s"%item
+          output_stream.write("  %s\n"%item)
       else:
         for item in self.core:
-          print "  %s"%item
+          output_stream.write("  %s\n"%item)
 
       for symb in self.actions:
         for act_idx in range(len(self.actions[symb])):
           act = self.actions[symb][act_idx]
           if act_idx == 0:
-            print "     %s"%act
+            output_stream.write("     %s\n"%act)
           else:
-            print "     [%s]"%act
+            output_stream.write("     [%s]\n"%act)
 
       if self.default != None:
-            print "     $default: %s"%self.default
+            output_stream.write("     $default: %s\n"%self.default)
 
   def __hash_items__(self,items):
     ret = ""
@@ -474,12 +481,14 @@ class PDA:
   def get_n_states(self):
     return len(self.states)
 
-  def describe(self):
-    print "This grammar has %d conflicts"%len(self.conflicts)
+  def describe(self,output_stream=None):
+    if output_stream == None:
+      output_stream = sys.stdout
+    output_stream.write("This grammar has %d conflicts\n"%len(self.conflicts))
     for conflict in self.conflicts:
-      print "  %s"%conflict
+      output_stream("  %s\n"%conflict)
     for state in self.states:
-      state.describe()
+      state.describe(False,output_stream)
 
   def __print_input_stack__(self,stack,max_symbols=5):
     print "[ ",
@@ -1078,28 +1087,30 @@ class Grammar:
 
     return closure
     
-  def describe(self):
-    print "Terminal Symbols:" 
+  def describe(self,output_stream=None):
+    if output_stream == None:
+      output_stream = sys.stdout
+    output_stream.write( "Terminal Symbols:\n" )
     for symb_name in self.symbols:
       symb = self.symbols[symb_name]
       if symb.is_terminal():
-        print "  %s" % symb
+        output_stream.write( "  %s\n" % symb)
 
-    print "Nonterminal Symbols:" 
+    output_stream.write( "Nonterminal Symbols:\n")
     for symb_name in self.symbols:
       symb = self.symbols[symb_name]
       if not symb.is_terminal():
-        print "  %s" % symb,
-        print " follow set: ",symb.follow_set.keys(),
-        print " first set: ",symb.first_set.keys(),
+        output_stream.write("  %s\n"%symb)
+        output_stream.write(" follow set: %s"%symb.follow_set.keys())
+        output_stream.write(" first set: %s"%symb.first_set.keys())
         if symb.nullable:
-          print " - NULLABLE"
+          output_stream.write(" - NULLABLE\n")
         else:
-          print 
+          output_stream.write("\n")
 
-    print "Rules:"
+    output_stream.write( "Rules:\n");
     for prod in self.productions:
-      print "  %s"%(prod)
+      output_stream.write( "  %s\n"%(prod))
 
 
  

@@ -70,6 +70,8 @@ int sab_tokenizer_next_token(sab_tokenizer_t * self, sab_stack_element_t * looka
 
     state = next_state;
   }
+  lookahead->idx = sab_eof;
+  lookahead->string = "$eof";
   return sab_eof;
 }
 
