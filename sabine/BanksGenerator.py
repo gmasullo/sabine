@@ -238,25 +238,47 @@ class CBackend:
         if sab_table[idx] != goto.dest:
           print "State: ",st_i," idx: ",idx," value present: ", sab_table[idx]," value wanted: ",goto.dest
         assert(sab_table[idx] == goto.dest)
+
+  @classmethod
+  def generate_reduce_function_proto(cls,output_stream,functions):
+    for func in functions:
+      rules = functions[func]
+      func_proto = "void %s(sab_stack_element_t * ret"%func
+      rule_id = rules.keys()[0]
+      rule = rules[rule_id]
+      n_args = len(rule.RH)
+      for n in range(n_args):
+        func_proto = func_proto + ",sab_stack_element_t *"
+      func_proto = func_proto + ");\n"
+      output_stream.write(func_proto)
+      
   
   @classmethod
-  def generate_reduce_function(cls,output_stream,states,rules):
-    reduced_rules = { }
+  def generate_reduce_function(cls,output_stream,functions):
+    cls.generate_reduce_function_proto(output_stream,functions)
+    output_stream.write("""
+void sab_reduce(sab_stack_element_t * ret, int rule, int n_elements, sab_stack_element_t * stack) {
+  switch(rule) {
+""")
+    for func in functions:
+      rules = functions[func]
+      for rule_id in rules:
+        rule = rules[rule_id]
+        n_args = len(rule.RH)
+        output_stream.write("    case %5d:"%rule.idx)
+        output_stream.write(" // %s\n"%rule)
+      func_call = "      %s(ret"%func
+      if n_args > 0:
+        for n in range(n_args):
+          func_call = func_call + ",&(stack[%d])"%n
 
-    for state in states:
-      state.describe()
-      if state.default != None:
-        rule = state.default.rule
-        if  rule not in reduced_rules:
-          reduced_rules[rule] = rule
+      func_call = func_call + ");\n"
+      output_stream.write(func_call);
+      output_stream.write("      break;\n")
+    output_stream.write("  };\n}\n")
 
-      for reduce in state.reduces:
-        rule = reduce.rule
-        if  rule not in reduced_rules:
-          reduced_rules[rule] = rule
 
-    for rule_id in reduced_rules:
-      print "Reduced rule: ",rules[rule_id],"-->",rule_id
+#print "Reduced rule: ",rule,"-->",func," args: ",n_args,"    FUNC CALL:",func_call
 
 
   @classmethod
@@ -466,7 +488,36 @@ class BanksGenerator:
         self.terminals,self.terminals_dict,
         self.parser_rules,
         self.parser_states,output_stream)
-    self.backend_class.generate_reduce_function(output_stream,self.parser_states,self.parser_rules)
+
+  def __generate_reduce_function_list(self,output_stream,states,rules):
+    functions = { }
+
+    for state in states:
+      if state.default != None and state.default.rule_data != None:
+        func = state.default.rule_data
+        rule_id = state.default.rule
+        rule = rules[rule_id]
+        if func is not None: 
+          if func not in functions:
+            functions[func] = { rule_id: rule }
+          else:
+            if rule_id not in functions[func]:
+              functions[func][rule_id] = rule
+
+      for reduce in state.reduces:
+        if reduce.rule_data == None:
+          continue
+        func = reduce.rule_data
+        rule_id = reduce.rule
+        rule = rules[rule_id]
+        if func not in functions:
+          functions[func] = { rule_id: rule }
+        else:
+          if rule_id not in functions[func]:
+            functions[func][rule_id] = rule
+
+    self.reduce_functions = functions
+
 
   def __generate_tokenizer_tables(self,output_stream):
     inputs_trans = { }
@@ -508,13 +559,16 @@ class BanksGenerator:
 
     output_stream = open(self.output_file_name,"w")
 
+    self.__generate_reduce_function_list(output_stream,self.parser_states,self.parser_rules)
 
     self.__generate_symbols_tables(output_stream)
     self.__generate_tokenizer_tables(output_stream)
     self.__generate_parser_tables(output_stream)
 
+
     filename = os.path.join(self.runtime_path,self.backend_class.leading_code)
     self.__insert_file(output_stream,filename)
+    self.backend_class.generate_reduce_function(output_stream,self.reduce_functions)
     filename = os.path.join(self.runtime_path,self.backend_class.streams)
     self.__insert_file(output_stream,filename)
     filename = os.path.join(self.runtime_path,self.backend_class.tokenizer)
