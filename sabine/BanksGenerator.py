@@ -28,8 +28,10 @@ class CBackend:
   trailing_code = "trailing.c"
   leading_code = "leading.c"
 
-  @classmethod
-  def generate_skeleton(cls,skeleton_filename,functions):
+  def generate_skeleton(selfV,skeleton_filename,functions):
+    if os.path.isfile(skeleton_filename):
+      print "Skeleton file '%s' already exists, won't overwrite"%skeleton_filename
+      sys.exit(1)
     print "Generating skeleton to file '%s'"%skeleton_filename
     output_stream = open(skeleton_filename,"w")
     output_stream.write("""
@@ -62,8 +64,7 @@ struct sab_stack_element_s {
 
     output_stream.close()
 
-  @classmethod
-  def generate_symbol_table(cls,stream,terminals,used_terminal_types,nonterminals,nonterminals_descr,other_types):
+  def generate_symbol_table(self,stream,terminals,used_terminal_types,nonterminals,nonterminals_descr,other_types):
     stream.write("struct sab_sem_value {\n")
     stream.write("   unsigned char kind;\n")
     stream.write("   union {\n")
@@ -132,8 +133,7 @@ struct sab_stack_element_s {
     stream.write("\n};\n")
     stream.write("enum { sab_eof = %s };\n"%(len(terminals)))
 
-  @classmethod
-  def __generate_table(cls,output_stream,name,values,n_cols=15,digits=9):
+  def __generate_table(self,output_stream,name,values,n_cols=15,digits=9):
     output_stream.write("static int %s[%d] = {\n  "%(name,len(values)))
     ln = len(values)
     for i in range(ln):
@@ -145,8 +145,7 @@ struct sab_stack_element_s {
         output_stream.write("\n  ")
     output_stream.write("\n};\n");
 
-  @classmethod
-  def __generate_rules(cls,rules,nonterminals_dict,output_stream):
+  def __generate_rules(self,rules,nonterminals_dict,output_stream):
     output_stream.write("static struct { int rule_id; const char * descr;int n_right_symbol; int reduced_symbol; }\nsab_rules[] = {\n") 
     for i in range(len(rules)):
       rule = rules[i]
@@ -166,20 +165,17 @@ struct sab_stack_element_s {
       lhs.append(nonterminals_dict[rule.LH])
       rhs.append(len(rule.RH))
 
-    cls.__generate_table(output_stream,"sab_rules_lh_symbol",lhs)
-    cls.__generate_table(output_stream,"sab_rules_rh_size",rhs)
+    self.__generate_table(output_stream,"sab_rules_lh_symbol",lhs)
+    self.__generate_table(output_stream,"sab_rules_rh_size",rhs)
 
-
-  @classmethod
-  def __update_min_max(cls,value,min,max):
+  def __update_min_max(self,value,min,max):
     if value < min:
       min = value
     if value > max:
       max = value
     return min,max
 
-  @classmethod
-  def __create_state_row(cls,
+  def __create_state_row(self,
       state,
       nonterminals_dict,
       terminals_dict,neg_inf):
@@ -197,7 +193,7 @@ struct sab_stack_element_s {
       assert(term_idx < total_elements)
       assert(vector[term_idx] == neg_inf)
       vector[term_idx] = shift.dest
-      min_idx, max_idx = cls.__update_min_max(term_idx,min_idx,max_idx)
+      min_idx, max_idx = self.__update_min_max(term_idx,min_idx,max_idx)
 
     for reduce in state.reduces:
       term = reduce.symb
@@ -205,7 +201,7 @@ struct sab_stack_element_s {
       assert(term_idx < total_elements)
       assert(vector[term_idx] == neg_inf)
       vector[term_idx] = -reduce.rule
-      min_idx, max_idx = cls.__update_min_max(term_idx,min_idx,max_idx)
+      min_idx, max_idx = self.__update_min_max(term_idx,min_idx,max_idx)
 
     for goto in state.gotos:
       term = goto.symb
@@ -213,7 +209,7 @@ struct sab_stack_element_s {
       assert(term_idx < total_elements)
       assert(vector[term_idx] == neg_inf)
       vector[term_idx] = goto.dest
-      min_idx, max_idx = cls.__update_min_max(term_idx,min_idx,max_idx)
+      min_idx, max_idx = self.__update_min_max(term_idx,min_idx,max_idx)
 
     if min_idx > max_idx:
       return 0, []
@@ -231,8 +227,7 @@ struct sab_stack_element_s {
 
     return min_idx,couples
 
-  @classmethod
-  def __check_consistency(cls,
+  def __check_consistency(self,
       nonterminals_dict,terminals_dict,
       states,sab_pact,sab_check,sab_table,sab_def_reduces,first=0,last=-1):
     if last == -1:  
@@ -273,9 +268,7 @@ struct sab_stack_element_s {
           print "State: ",st_i," idx: ",idx," value present: ", sab_table[idx]," value wanted: ",goto.dest
         assert(sab_table[idx] == goto.dest)
 
-
-  @classmethod
-  def generate_reduce_function_proto(cls,output_stream,functions):
+  def generate_reduce_function_proto(self,output_stream,functions):
     for func in functions:
       rules = functions[func]
       func_proto = "void %s(sab_stack_element_t * ret"%func
@@ -287,10 +280,8 @@ struct sab_stack_element_s {
       func_proto = func_proto + ");\n"
       output_stream.write(func_proto)
       
-  
-  @classmethod
-  def generate_reduce_function(cls,output_stream,functions):
-    cls.generate_reduce_function_proto(output_stream,functions)
+  def generate_reduce_function(self,output_stream,functions):
+    self.generate_reduce_function_proto(output_stream,functions)
     output_stream.write("""
 void sab_reduce(sab_stack_element_t * ret, int rule, int n_elements, sab_stack_element_t * stack) {
   switch(rule) {
@@ -316,14 +307,13 @@ void sab_reduce(sab_stack_element_t * ret, int rule, int n_elements, sab_stack_e
 #print "Reduced rule: ",rule,"-->",func," args: ",n_args,"    FUNC CALL:",func_call
 
 
-  @classmethod
-  def generate_parser_tables(cls,
+  def generate_parser_tables(self,
       nonterminals,nonterminals_dict,
       terminals,terminals_dict,
       rules, states,output_stream):
 
     # rules table
-    cls.__generate_rules(rules,nonterminals_dict,output_stream)
+    self.__generate_rules(rules,nonterminals_dict,output_stream)
 
     neg_inf = -len(rules)-10
     neg_inf_accept = neg_inf - 1
@@ -346,7 +336,7 @@ void sab_reduce(sab_stack_element_t * ret, int rule, int n_elements, sab_stack_e
         assert(st.default == None)
         def_reduces[-1] = neg_inf_accept
 
-      min_idx, state_couples = cls.__create_state_row(st,nonterminals_dict,terminals_dict,neg_inf)
+      min_idx, state_couples = self.__create_state_row(st,nonterminals_dict,terminals_dict,neg_inf)
 
       if len(state_couples) == 0:
         sab_pact[st_i] = neg_inf
@@ -389,7 +379,7 @@ void sab_reduce(sab_stack_element_t * ret, int rule, int n_elements, sab_stack_e
         print_debug_idx(sab_check)
         print_debug_formatted(sab_check)
         print_debug_formatted(sab_table)
-        cls.__check_consistency(
+        self.__check_consistency(
           nonterminals_dict,terminals_dict,
           states,sab_pact,sab_check,sab_table,def_reduces,0,st_i)
         
@@ -397,18 +387,17 @@ void sab_reduce(sab_stack_element_t * ret, int rule, int n_elements, sab_stack_e
       if sab_table[i] == neg_inf:
         sab_check[i] = neg_inf
 
-    cls.__check_consistency(
+    self.__check_consistency(
         nonterminals_dict,terminals_dict,
         states,sab_pact,sab_check,sab_table,def_reduces)
     output_stream.write("enum { sab_table_size = %d };\n"%len(sab_table))
-    cls.__generate_table(output_stream,"sab_def_reduces",def_reduces)
-    cls.__generate_table(output_stream,"sab_table",sab_table)
-    cls.__generate_table(output_stream,"sab_check",sab_check)
-    cls.__generate_table(output_stream,"sab_pact",sab_pact)
+    self.__generate_table(output_stream,"sab_def_reduces",def_reduces)
+    self.__generate_table(output_stream,"sab_table",sab_table)
+    self.__generate_table(output_stream,"sab_check",sab_check)
+    self.__generate_table(output_stream,"sab_pact",sab_pact)
 
 
-  @classmethod
-  def generate_tokenizer_tables(cls,input_trans,states,states_data,output_file):
+  def generate_tokenizer_tables(self,input_trans,states,states_data,output_file):
     output_file.write("enum { sab_n_inputs = %s };\n"%(len(input_trans)))
     input_trans_table = "static unsigned char sab_input_tr[] = {\n   "
     for i in range(0,256):
@@ -455,7 +444,6 @@ class TokenData:
 class BanksGenerator:
   def __init__(self,name,tokens,productions,associativity,rule_assoc,type_manager,reducer,accept_action,other_types,symb_descr=None,options=None):
     self.__handle_options(options)
-    print "Creating banks"
     grammar = Grammar(name,productions,associativity,rule_assoc,symb_descr=symb_descr)
     pda = PDA(grammar,trace_creation=False)
     tokenizer, terminals, used_types = self.__tokenizer(tokens,grammar)
@@ -500,8 +488,7 @@ class BanksGenerator:
   def __prepare_path(self):
     self.own_path = os.path.dirname(os.path.realpath(__file__)) 
     self.runtime_path = os.path.join(self.own_path,"BanksRunTime")
-    print "Banks leaving in '%s'"%(self.own_path)
-    print "Banks runtime leaving in '%s'"%(self.runtime_path)
+    print "Runtime living in '%s'"%(self.runtime_path)
 
   def generate_pda_descr(self,filename):
     f = open(filename,"w")
@@ -586,6 +573,7 @@ class BanksGenerator:
 ###########################################################
 
   def __insert_file(self,output_stream,file_name):
+    print "  inserting file '%s'"%file_name
     for line in open(file_name):
        output_stream.write(line) 
         
@@ -679,10 +667,9 @@ class BanksGenerator:
       lst.append(NFA.clone(nfa,token_data))
     nfa = NFA.alternative(lst)
     dfa = DFA(nfa)
-    if len(not_used_symbols) > 0:
-      print "This grammar has %d unused defined tokens"%len(not_used_symbols)
-    print "This grammar has %d used defined tokens"%len(used_symbols)
-    print "DFA has %s states"%len(dfa.states)
+    print "Tokenizer description:" 
+    print "  Tokens    : %s (used: %d + non used: %d)"%(len(not_used_symbols)+len(used_symbols),len(used_symbols),len(not_used_symbols))
+    print "  DFA states: %d (%.4f states per symbol)"%(len(dfa.states),float(len(dfa.states))/len(used_symbols))
     return dfa, used_symbols, used_types
 
   def __pda(self,name,productions,associativity,rule_assoc,symb_descr,describe=False):
@@ -737,10 +724,9 @@ def do_work():
   grammar_data = GabrielLoader.get_parser_data(args.grammar_file,opt_trace=False)
   print "ok"
 
-  print "---->",args
   options = {
     "output_file": args.output,
-    "backend": CBackend,
+    "backend": CBackend(),
     "output-descr": args.pda_descr,
     "generate-skeleton": args.reducer_skeleton
   }

@@ -13,10 +13,10 @@ neunet: parser.o reducer.o
 
 
 parser.o: parser.c
-	gcc -c -o parser.o parser.c
+	@gcc -c -o parser.o parser.c
 
 reducer.o: reducer.c
-	gcc -c -o reducer.o reducer.c
+	@gcc -c -o reducer.o reducer.c
 
 $(parser_name): $(grammar_file) ../../sabine/BanksGenerator.py $(banks_runtime)
 	@python ../../sabine/BanksGenerator.py  $(grammar_file) -o $(parser_name)  -r NeuNetReducer.NeuNetReducer -d grammar.output
@@ -31,5 +31,6 @@ clean:
 	rm -f parser.o
 	rm -f reducer.o
 	rm -f neunet
+	rm -f *.pyc
 
 # vim:set noexpandtab:

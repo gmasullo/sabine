@@ -94,7 +94,6 @@ reduce: // sab_n contains the rule to reduced
 
     stack_pointer -= sab_rules_rh_size[sab_n];
     sab_stack_element_t ret;
-    printf("Reducing with %d elements\n", sab_rules_rh_size[sab_n]);
     sab_reduce(&ret, sab_n, sab_rules_rh_size[sab_n], &(sem_stack[stack_pointer]));
 
     // check for a goto
@@ -138,6 +137,4 @@ int main() {
   file = (sab_stream_t*)sab_file_stream_new("/Users/gmasullo/dev/sabine/samples/GabrielSqlToy/sakila-db/sakila-tables.sql");
   tokenizer = sab_tokenizer_new(file);
   parse(tokenizer);
-
 }
-
