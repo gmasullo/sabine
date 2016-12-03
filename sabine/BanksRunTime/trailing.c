@@ -90,7 +90,12 @@ reduce: // sab_n contains the rule to reduced
 #endif
 
     assert(stack_pointer >= sab_rules_rh_size[sab_n]);
+
+
     stack_pointer -= sab_rules_rh_size[sab_n];
+    sab_stack_element_t ret;
+    printf("Reducing with %d elements\n", sab_rules_rh_size[sab_n]);
+    sab_reduce(&ret, sab_n, sab_rules_rh_size[sab_n], &(sem_stack[stack_pointer]));
 
     // check for a goto
     state = sta_stack[stack_pointer];

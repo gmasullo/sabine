@@ -29,6 +29,40 @@ class CBackend:
   leading_code = "leading.c"
 
   @classmethod
+  def generate_skeleton(cls,skeleton_filename,functions):
+    print "Generating skeleton to file '%s'"%skeleton_filename
+    output_stream = open(skeleton_filename,"w")
+    output_stream.write("""
+typedef struct sab_stack_element_s sab_stack_element_t;
+
+typedef struct sab_loc_s {
+  int line,col;
+} sab_loc_t;
+
+
+struct sab_stack_element_s {
+  sab_loc_t start_loc;
+  sab_loc_t end_loc;
+  int idx;
+  char * string;
+};
+""")
+    for func in functions:
+      rules = functions[func]
+      for rule_id in rules:
+        output_stream.write("// %s\n"%rules[rule_id])
+      func_proto = "void %s(sab_stack_element_t * ret"%func
+      rule_id = rules.keys()[0]
+      rule = rules[rule_id]
+      n_args = len(rule.RH)
+      for n in range(n_args):
+        func_proto = func_proto + ",sab_stack_element_t * arg_%d"%n
+      func_proto = func_proto + ") {\n\n}\n"
+      output_stream.write(func_proto)
+
+    output_stream.close()
+
+  @classmethod
   def generate_symbol_table(cls,stream,terminals,used_terminal_types,nonterminals,nonterminals_descr,other_types):
     stream.write("struct sab_sem_value {\n")
     stream.write("   unsigned char kind;\n")
@@ -238,6 +272,7 @@ class CBackend:
         if sab_table[idx] != goto.dest:
           print "State: ",st_i," idx: ",idx," value present: ", sab_table[idx]," value wanted: ",goto.dest
         assert(sab_table[idx] == goto.dest)
+
 
   @classmethod
   def generate_reduce_function_proto(cls,output_stream,functions):
@@ -452,6 +487,7 @@ class BanksGenerator:
     self.parser_states = pda.states
     self.parser_rules = pda.used_productions
     self.pda = pda
+
     if symb_descr == None:
       self.nonterminals_descr = { }
     else:
@@ -489,7 +525,7 @@ class BanksGenerator:
         self.parser_rules,
         self.parser_states,output_stream)
 
-  def __generate_reduce_function_list(self,output_stream,states,rules):
+  def __generate_reduce_function_list(self,states,rules):
     functions = { }
 
     for state in states:
@@ -555,31 +591,34 @@ class BanksGenerator:
         
   def generate(self):
     self.__sanity_check()
-    print "Generating '%s'"%self.output_file_name
+    self.__generate_reduce_function_list(self.parser_states,self.parser_rules)
+    if self.skeleton != None:
+      self.backend_class.generate_skeleton(self.skeleton,self.reduce_functions)
+    else:
+      print "Generating '%s'"%self.output_file_name
 
-    output_stream = open(self.output_file_name,"w")
-
-    self.__generate_reduce_function_list(output_stream,self.parser_states,self.parser_rules)
-
-    self.__generate_symbols_tables(output_stream)
-    self.__generate_tokenizer_tables(output_stream)
-    self.__generate_parser_tables(output_stream)
+      output_stream = open(self.output_file_name,"w")
 
 
-    filename = os.path.join(self.runtime_path,self.backend_class.leading_code)
-    self.__insert_file(output_stream,filename)
-    self.backend_class.generate_reduce_function(output_stream,self.reduce_functions)
-    filename = os.path.join(self.runtime_path,self.backend_class.streams)
-    self.__insert_file(output_stream,filename)
-    filename = os.path.join(self.runtime_path,self.backend_class.tokenizer)
-    self.__insert_file(output_stream,filename)
-    filename = os.path.join(self.runtime_path,self.backend_class.trailing_code)
-    self.__insert_file(output_stream,filename)
+      self.__generate_symbols_tables(output_stream)
+      self.__generate_tokenizer_tables(output_stream)
+      self.__generate_parser_tables(output_stream)
 
-    output_stream.close()
+
+      filename = os.path.join(self.runtime_path,self.backend_class.leading_code)
+      self.__insert_file(output_stream,filename)
+      self.backend_class.generate_reduce_function(output_stream,self.reduce_functions)
+      filename = os.path.join(self.runtime_path,self.backend_class.streams)
+      self.__insert_file(output_stream,filename)
+      filename = os.path.join(self.runtime_path,self.backend_class.tokenizer)
+      self.__insert_file(output_stream,filename)
+      filename = os.path.join(self.runtime_path,self.backend_class.trailing_code)
+      self.__insert_file(output_stream,filename)
+
+      output_stream.close()
 
   def __sanity_check(self):
-    if self.output_file_name == None:
+    if self.output_file_name == None and self.skeleton == None:
       raise ValueError("No output file name defined")
 
     if self.backend_class == None:
@@ -596,6 +635,7 @@ class BanksGenerator:
     self.output_file_name = self.__get_options("output_file",options,None)
     self.backend_class = self.__get_options("backend",options,None)
     self.output_descr = self.__get_options("output-descr",options,None)
+    self.skeleton = self.__get_options("generate-skeleton",options,None)
 
 
   def __tokenizer(self,tokens,grammar):
@@ -686,9 +726,10 @@ def do_work():
   backend = CBackend
   args = parse_cmd_line()
   get_current_working_directory()
-  print "Checking if reducer exists (%s)..."%args.reducer,
-  reducer = load_module(args.reducer)
-  print "ok"
+#  print "Checking if reducer exists (%s)..."%args.reducer,
+#  reducer = load_module(args.reducer)
+#  print "ok"
+  reducer = None
   print "Checking if semantic converter exists (%s)..."%args.sem_convert
   sem_convert = load_module(args.sem_convert)
   print "ok"
@@ -696,10 +737,12 @@ def do_work():
   grammar_data = GabrielLoader.get_parser_data(args.grammar_file,opt_trace=False)
   print "ok"
 
+  print "---->",args
   options = {
     "output_file": args.output,
     "backend": CBackend,
-    "output-descr": args.pda_descr
+    "output-descr": args.pda_descr,
+    "generate-skeleton": args.reducer_skeleton
   }
 
   banks = BanksGenerator.fromDict(grammar_data,reducer,sem_convert(),options)
@@ -738,6 +781,7 @@ def parse_cmd_line():
   parser.add_argument('-r', '--reducer',help="""class to be used as reducer. must be in the form 'module.class' and module must be reachable from PYTHON_PATH either in current directory""")
   parser.add_argument('-s', '--sem-convert',help="""class to be used as semanthic values convert (for terminal symbols). must be in the form 'module.class' and module must be reachable from PYTHON_PATH either in current directory""")
   parser.add_argument('-d', '--pda-descr',help="""generate description of pda""")
+  parser.add_argument('-k', '--reducer-skeleton',help="""generate reducer skeleton from reducing functions""")
 
   args = parser.parse_args()
 
@@ -745,8 +789,8 @@ def parse_cmd_line():
     print "FATAL: no source grammar"
     sys.exit(1)
 
-  if args.output == None:
-    args.output = self.__generate_output_filename(args.grammar_file)
+#if args.output == None:
+##    args.output = self.__generate_output_filename(args.grammar_file)
 
   if args.reducer == None:
     print "FATAL: please provide a reducer class (try '-h' for help)"
