@@ -146,7 +146,11 @@ while True:
  if line == 'stop':
    break
  if line != "":
-   accepted, value = parser.parseString(prev_input + line,trace_parsing)
+   try:
+     accepted, value = parser.parseString(prev_input + line,trace_parsing)
+   except TypeError,e:
+    accepted = False
+    value = "%s"%e
    
    ## very rudimental way to understand we can 'retry' adding more input
    if not accepted and value == "Unexpected end of input seen":
