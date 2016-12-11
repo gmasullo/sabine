@@ -167,10 +167,6 @@ class PDA:
         if data != None:
           self.data_lst.append(data)
       
-      if len(self.data_lst) != 0:
-        print "GNOGNGNGNGNG"
-
-
       if trace_creation:
         print "        creating state idx: %d Item: "%idx,items
       visited = {}
@@ -687,7 +683,12 @@ class Grammar:
       return self.prod.RH[-1]
 
     def get_data(self):
-      return self.prod.get_data_at_pos(self.pos)
+      if self.pos == 0:
+        return None
+      data = self.prod.get_data_at_pos(self.pos-1)
+      if data != None:
+        return [self.pos, data]
+      return None
 
 
   class Production:
@@ -758,11 +759,6 @@ class Grammar:
         len_1 = len(self.follow_set)
         self.follow_set.update(symbols)
         return len_1 != len(self.follow_set)
-#        cl = False
-#        for symbol in symbols:
-#          res = self.add_symbols_to_follow_set(symbol) 
-#          cl = cl or res
-#        return cl
       symb = symbols
       if type(symb) != type(""):
         raise TypeError("Symbol passed is not a string, it is '%s'"%(symb))

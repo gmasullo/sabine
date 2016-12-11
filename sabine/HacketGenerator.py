@@ -174,25 +174,34 @@ class HacketGenerator:
     __STACK__ = 5
     def __init__(self,pda,dfa,type_manager,reducer,accept_func=None):
       self.reducer = reducer
-#self.token_state_transitions = [ ]
-#self.token_accepting_states = [ ]
       self.accept_func = accept_func
       self.symb_descr = pda.symb_descr
       self.tokenizer = Tokenizer(dfa)
-#      for i in range(len(dfa.states)):
-#        state = { }
-#        for tr in dfa.states[i].transitions:
-#          assert(len(dfa.states[i].transitions[tr]) == 1)
-#          state[tr] = dfa.states[i].transitions[tr].keys()[0]
-#        dfa_state = dfa.states[i]
-#        self.token_state_transitions.append(state)
-#        dfa_state_data = dfa_state.data
-#        self.token_accepting_states.append([dfa_state.is_accepting,dfa_state_data])
       
       self.syntax_states = [ ]
       self.default_reduces = [ ]
+      self.state_actions = { }
       for pda_state in pda.states:
         state = { }
+
+        # state actions
+        state_callable = None
+        if len(pda_state.data_lst) > 0:
+          state_callable = pda_state.data_lst[0]
+          if len(pda_state.data_lst) > 1:
+            print "Warning: state %d has more than one action, using only the first"
+
+        if state_callable != None:
+          pos = state_callable[0]
+          action = state_callable[1]
+          if action not in dir(self.reducer):
+            raise ValueError("State action '%s' is not in reducer"%action)
+          action_func = getattr(self.reducer,action)
+          if not callable(action_func):
+            raise ValueError("Accept action '%s' is not a function of reducer"%action)
+          self.state_actions[pda_state.idx] = [ pos, action_func ]
+        #########################
+
         for symb in pda_state.actions:
           assert(len(pda_state.actions[symb]) == 1)
           pda_action = pda_state.actions[symb][0]
@@ -272,6 +281,15 @@ class HacketGenerator:
         assert(current_state_idx < len(self.syntax_states))
 
         current_state = self.syntax_states[current_state_idx]
+
+        # state action
+        if self.state_actions.has_key(current_state_idx):
+          couple = self.state_actions[current_state_idx]
+          pos = couple[0] 
+          func = couple[1]
+          assert(pos <= len(sem_stack))
+          sem = func(sem_stack[-pos:])
+
         if trace_run:
           print "\nstate %d - Lookhaed: '%s' at %s"%(current_state_idx, lookahead,token_loc)
           self.__print_trace_info(state_stack,sem_stack,input_stack)
@@ -561,6 +579,7 @@ def generate_hacket_parser(options=None):
       tokens = [
           ["ident",         NFAlib.c_identifier(),    "string"],
           ["tk_token",      NFA.s("%token"),          None ],
+          ["tk_tokenizer",  NFA.s("%tokenizer"),          None ],
           ["blanks",        NFA.plus(NFAlib.space()), Ignore ],
           ["char_const",    NFAlib.char_const(),      "char_const" ],
           ["number",        NFAlib.int_const(),      "int_const" ],
@@ -581,11 +600,19 @@ def generate_hacket_parser(options=None):
           ["?",           NFA.i("?"),               None ],
         ],
       grammar = [
-          # rules for productions
           [ "input",                [ "input_element"  ],                               "reduce_input" ],
           [ "input",                [ "input",  "input_element" ],                      "reduce_input" ],
+
           [ "input_element",        [ "production_def" ],                               "reduce_same" ],
           [ "input_element",        [ "token_def" ],                                    "reduce_same" ],
+          [ "input_element",        [ "tokenizer_definition" ] ]
+
+          # rules for additional tokenizer
+          [ "tokenizer_definition" [ "tk_tokenizer", "ident", "{", "token_def_list", "}" ] ],
+          [ "token_def_list" [ "token_def_list", "token_def_list" ]],
+          [ "token_def_list" [ "token_def_list" ]],
+
+          # rules for productions
           [ "production_def",       [ "ident", "prod_def_head", ";" ],                  "reduce_prod_def_1" ],
           [ "production_def",       [ "ident", "prod_def_head", "prod_def_tail", ";" ], "reduce_prod_def_2" ],
           [ "prod_def_head",        [ ':', "el_sequence" ],                             "reduce_prod_list"  ],
