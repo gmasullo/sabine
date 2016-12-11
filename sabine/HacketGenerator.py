@@ -7,6 +7,62 @@ from SemanticValuesManager import SemanticValuesManager
 from copy import deepcopy,copy
 from Ignore import Ignore
 
+class Tokenizer:
+  def __init__(self,dfa):
+    self.token_state_transitions = [ ]
+    self.token_accepting_states = [ ]
+    for i in range(len(dfa.states)):
+      state = { }
+      for tr in dfa.states[i].transitions:
+        assert(len(dfa.states[i].transitions[tr]) == 1)
+        state[tr] = dfa.states[i].transitions[tr].keys()[0]
+      dfa_state = dfa.states[i]
+      self.token_state_transitions.append(state)
+      dfa_state_data = dfa_state.data
+      self.token_accepting_states.append([dfa_state.is_accepting,dfa_state_data])
+
+  def next_token(self,stream,loc):
+    state_idx = 0
+    buf = ""
+    start_loc = loc.copy()
+    if stream.eof():
+      return True, "$end", buf, start_loc, None
+
+    while True:
+      assert(state_idx < len(self.token_state_transitions))
+      state = self.token_state_transitions[state_idx]
+      ch = stream.getc()
+      if ch != None:
+        ch_idx = ord(ch) 
+      else:
+        if state_idx == 0:
+          return True, "$end", buf, start_loc, None
+        ch_idx = -1
+      if ch_idx in state:
+        state_idx = state[ch_idx]
+        buf = buf + ch
+        loc.countChar(ch)
+      else:
+        if ch != None:
+          stream.ungetc(ch)
+        acc_couple = self.token_accepting_states[state_idx]
+        accepting = acc_couple[0]
+        data = acc_couple[1]
+        if accepting:
+          if data.type == Ignore:
+            state_idx = 0
+            buf = ""
+            start_loc = loc.copy()
+          else:
+            sem_value = None
+            if data.conv_func != None:
+              sem_value = data.conv_func(buf)
+            
+            return True, data.label,buf,start_loc,sem_value
+        else:
+          error_text =  "Unexpected char at %s: '%s' (read so far '%s')"%(loc,ch,buf)
+          return False, error_text, buf,loc, None
+
 class HacketGenerator:
   """
     Hacket generator is a generator that take:
@@ -118,19 +174,20 @@ class HacketGenerator:
     __STACK__ = 5
     def __init__(self,pda,dfa,type_manager,reducer,accept_func=None):
       self.reducer = reducer
-      self.token_state_transitions = [ ]
-      self.token_accepting_states = [ ]
+#self.token_state_transitions = [ ]
+#self.token_accepting_states = [ ]
       self.accept_func = accept_func
       self.symb_descr = pda.symb_descr
-      for i in range(len(dfa.states)):
-        state = { }
-        for tr in dfa.states[i].transitions:
-          assert(len(dfa.states[i].transitions[tr]) == 1)
-          state[tr] = dfa.states[i].transitions[tr].keys()[0]
-        dfa_state = dfa.states[i]
-        self.token_state_transitions.append(state)
-        dfa_state_data = dfa_state.data
-        self.token_accepting_states.append([dfa_state.is_accepting,dfa_state_data])
+      self.tokenizer = Tokenizer(dfa)
+#      for i in range(len(dfa.states)):
+#        state = { }
+#        for tr in dfa.states[i].transitions:
+#          assert(len(dfa.states[i].transitions[tr]) == 1)
+#          state[tr] = dfa.states[i].transitions[tr].keys()[0]
+#        dfa_state = dfa.states[i]
+#        self.token_state_transitions.append(state)
+#        dfa_state_data = dfa_state.data
+#        self.token_accepting_states.append([dfa_state.is_accepting,dfa_state_data])
       
       self.syntax_states = [ ]
       self.default_reduces = [ ]
@@ -195,48 +252,6 @@ class HacketGenerator:
           print " '%s'"%(s),
         print "]"
 
-    def __next_token(self,stream,loc):
-      state_idx = 0
-      buf = ""
-      start_loc = loc.copy()
-      if stream.eof():
-        return True, "$end", buf, start_loc, None
-
-      while True:
-        assert(state_idx < len(self.token_state_transitions))
-        state = self.token_state_transitions[state_idx]
-        ch = stream.getc()
-        if ch != None:
-          ch_idx = ord(ch) 
-        else:
-          if state_idx == 0:
-            return True, "$end", buf, start_loc, None
-          ch_idx = -1
-        if ch_idx in state:
-          state_idx = state[ch_idx]
-          buf = buf + ch
-          loc.countChar(ch)
-        else:
-          if ch != None:
-            stream.ungetc(ch)
-          acc_couple = self.token_accepting_states[state_idx]
-          accepting = acc_couple[0]
-          data = acc_couple[1]
-          if accepting:
-            if data.type == Ignore:
-              state_idx = 0
-              buf = ""
-              start_loc = loc.copy()
-            else:
-              sem_value = None
-              if data.conv_func != None:
-                sem_value = data.conv_func(buf)
-              
-              return True, data.label,buf,start_loc,sem_value
-          else:
-            error_text =  "Unexpected char at %s: '%s' (read so far '%s')"%(loc,ch,buf)
-            return False, error_text, buf,loc, None
-
     def __print_trace_info(self,state_stack,sem_stack,input_stack):
       print "  state stack : ",state_stack
       print "  sem stack   : ",sem_stack
@@ -249,7 +264,7 @@ class HacketGenerator:
       input_stack = [  ]
       sem_stack = []
       n_iterations = 0
-      acc, lookahead, str, token_loc, sem_value = self.__next_token(stream,loc)
+      acc, lookahead, str, token_loc, sem_value = self.tokenizer.next_token(stream,loc)
       if not acc:
         return False, lookahead
       while True:
@@ -281,7 +296,7 @@ class HacketGenerator:
           input_stack.append(lookahead)
           sem_stack.append(sem_value)
           state_stack.append(action[2])
-          acc, lookahead, str, token_loc,sem_value = self.__next_token(stream,loc)
+          acc, lookahead, str, token_loc,sem_value = self.tokenizer.next_token(stream,loc)
           if not acc:
             return False, lookahead
           if trace_run:
