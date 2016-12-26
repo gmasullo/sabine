@@ -7,6 +7,15 @@ from SemanticValuesManager import SemanticValuesManager
 from copy import deepcopy,copy
 from Ignore import Ignore
 
+class TokenizerPusher:
+  def __init__(self,reducer,tokenizer_to_be_pushed):
+    self.reducer = reducer
+    self.tokenizer_to_be_pushed = tokenizer_to_be_pushed
+    print "PUSHER ", tokenizer_to_be_pushed 
+
+  def __call__(self,values):
+    self.reducer.push(tokenizer_to_be_pushed)
+
 class Tokenizer:
   def __init__(self,dfa):
     self.token_state_transitions = [ ]
@@ -172,11 +181,12 @@ class HacketGenerator:
     __GOTO = 3
     __LOOKAHEAD__ = 4
     __STACK__ = 5
-    def __init__(self,pda,dfa,type_manager,reducer,accept_func=None):
+    def __init__(self,pda,dfa,type_manager,reducer,token_actions,accept_func=None):
       self.reducer = reducer
       self.accept_func = accept_func
       self.symb_descr = pda.symb_descr
       self.tokenizer = Tokenizer(dfa)
+      self.token_actions = token_actions
       
       self.syntax_states = [ ]
       self.default_reduces = [ ]
@@ -194,12 +204,15 @@ class HacketGenerator:
         if state_callable != None:
           pos = state_callable[0]
           action = state_callable[1]
-          if action not in dir(self.reducer):
-            raise ValueError("State action '%s' is not in reducer"%action)
-          action_func = getattr(self.reducer,action)
-          if not callable(action_func):
-            raise ValueError("Accept action '%s' is not a function of reducer"%action)
-          self.state_actions[pda_state.idx] = [ pos, action_func ]
+          if type(action) == type(""): #  if the action is a string, it must be a function member of reducer
+            if action not in dir(self.reducer):
+              raise ValueError("State action '%s' is not in reducer"%action)
+            action_func = getattr(self.reducer,action)
+            if not callable(action_func):
+              raise ValueError("Accept action '%s' is not a function of reducer"%action)
+            self.state_actions[pda_state.idx] = [ pos, action_func ]
+          else:
+            raise ValueError("Action '%s' is not handled"%action)
         #########################
 
         for symb in pda_state.actions:
@@ -274,6 +287,7 @@ class HacketGenerator:
       sem_stack = []
       n_iterations = 0
       acc, lookahead, str, token_loc, sem_value = self.tokenizer.next_token(stream,loc)
+
       if not acc:
         return False, lookahead
       while True:
@@ -288,7 +302,8 @@ class HacketGenerator:
           pos = couple[0] 
           func = couple[1]
           assert(pos <= len(sem_stack))
-          sem = func(sem_stack[-pos:])
+          if callable(func):
+            sem = func(sem_stack[-pos:])
 
         if trace_run:
           print "\nstate %d - Lookhaed: '%s' at %s"%(current_state_idx, lookahead,token_loc)
@@ -315,6 +330,9 @@ class HacketGenerator:
           sem_stack.append(sem_value)
           state_stack.append(action[2])
           acc, lookahead, str, token_loc,sem_value = self.tokenizer.next_token(stream,loc)
+          if lookahead in self.token_actions:
+            action = self.token_actions[lookahead]
+            print "Lookahead '%s' has action '%s'"%(lookahead,action)
           if not acc:
             return False, lookahead
           if trace_run:
@@ -401,10 +419,14 @@ class HacketGenerator:
         reducer,
         accept_action = dict_data["accept_action"],
         symb_descr = dict_data["symb_descr"],
+        token_actions = dict_data["token_actions"],
         options = options)
 
-  def __init__(self,name,tokens,grammar,associativity,rule_assoc,type_manager,reducer,accept_action,symb_descr=None,options=None):
+  def __init__(self,name,tokens,grammar,associativity,rule_assoc,type_manager,reducer,accept_action,symb_descr=None,token_actions=None,options=None):
     self.__handle_options(options)
+
+    if token_actions == None:
+      token_actions = {}
 
     if len(grammar) == 0:
       raise ValueError("Grammar is empty")
@@ -413,6 +435,8 @@ class HacketGenerator:
       raise ValueError("Token list is empty")
 
     tokenizer, terminals_idx = self.__tokenizer(tokens,type_manager)
+
+    self.token_actions = token_actions
 
     if accept_action != None:
       if  accept_action not in dir(reducer):
@@ -435,9 +459,9 @@ class HacketGenerator:
 
     pda = self.__pda(name,grammar,associativity,rule_assoc,symb_descr,self.verbose)
     
-    for symb in pda.terminals:
-      if symb not in terminals_idx and Grammar.AUGMENT_END_LABEL != symb:
-        raise ValueError("Symbol '%s' is a terminal in grammar but is not defined as token"%symb)
+#    for symb in pda.terminals:
+#      if symb not in terminals_idx and Grammar.AUGMENT_END_LABEL != symb:
+#        raise ValueError("Symbol '%s' is a terminal in grammar but is not defined as token"%symb)
 
     self.pda = pda
     self.nfa = tokenizer
@@ -446,7 +470,7 @@ class HacketGenerator:
     self.accept_action = accept_action_func
 
   def generate(self):
-    return self.HacketParser(self.pda,self.nfa,self.type_manager,self.reducer,self.accept_action)
+    return self.HacketParser(self.pda,self.nfa,self.type_manager,self.reducer,self.token_actions,self.accept_action)
 
   def __pda(self,name,productions,associativity,rule_assoc,symb_descr,describe=False):
     grammar = Grammar(name,productions,associativity,rule_assoc,symb_descr=symb_descr)

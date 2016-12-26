@@ -1,6 +1,6 @@
 
 #main_target: show_targets
-main_target: neural
+main_target: test_multiple_tokenizers
 
 grammar:
 	@python sabine/HacketGenerator.py
@@ -30,7 +30,7 @@ scanner:
 	python sabine/scan-compiler-collins.py
 	gcc -o collins  test.c sabine/collins-runtime.c test-main.c
 
-tests: test_nfa test_empty_rules test_grammar test_gabriel
+tests: test_nfa test_empty_rules test_grammar test_gabriel test_multiple_tokenizers
 
 test_nfa:
 	@cd tests && python test_nfa.py
@@ -43,6 +43,10 @@ test_gabriel:
 
 test_empty_rules:
 	@python  tests/test_Grammar_empty_rules.py  
+
+test_multiple_tokenizers:
+	@python  tests/test_hacket_tokenizers.py
+
 
 
 show_targets:

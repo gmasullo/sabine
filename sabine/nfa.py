@@ -130,7 +130,7 @@ class NFA:
         return inp
       if type(inp) == type("a"):
         if len(inp)!=1:
-          raise ValueError(inp)
+          raise ValueError("String is longer than 1 char '%s'"%inp)
         return ord(inp)
       raise TypeError(inp) 
 
