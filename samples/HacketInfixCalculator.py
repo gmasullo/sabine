@@ -8,6 +8,7 @@ from sabine.HacketGenerator import HacketGenerator
 from sabine.SemanticValuesManager import SemanticValuesManager
 from sabine import NFAlib
 from sabine.nfa import NFA
+from sabine.Ignore import Ignore
 
 prompt=">> "
 trace_parsing=False
@@ -96,7 +97,7 @@ def generate_parser():
           ["FNUM",    NFAlib.float_const(),    "mp_const"],
           ["INUM",    NFAlib.int_const(),      "mp_const"],
           ["ident",   NFAlib.c_identifier(),    "string"],
-          ["blanks",  NFA.plus(NFAlib.space()), HacketGenerator.Ignore ],
+          ["blanks",  NFA.plus(NFAlib.space()), Ignore ],
           ["+",       NFA.i("+"), None ],
           ["-",       NFA.i("-"), None ],
           ["*",       NFA.i("*"), None ],
