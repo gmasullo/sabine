@@ -17,9 +17,16 @@ class TokenizerPusher:
     self.reducer.push(tokenizer_to_be_pushed)
 
 class Tokenizer:
-  def __init__(self,dfa):
+  def __init__(self,dfa_data):
+    assert(dfa_data.has_key("matches"))
+    dfa = dfa_data["matches"]
+    if dfa_data.has_key("actions"):
+      token_actions = dfa_data["actions"]
+    else:
+      token_actions = { }
     self.token_state_transitions = [ ]
     self.token_accepting_states = [ ]
+    self.token_actions = token_actions
     for i in range(len(dfa.states)):
       state = { }
       for tr in dfa.states[i].transitions:
@@ -29,13 +36,17 @@ class Tokenizer:
       self.token_state_transitions.append(state)
       dfa_state_data = dfa_state.data
       self.token_accepting_states.append([dfa_state.is_accepting,dfa_state_data])
+    self.reset_buffer = True
+    self.buf = ""
 
   def next_token(self,stream,loc):
     state_idx = 0
-    buf = ""
+    if self.reset_buffer:
+      self.buf = ""
+    self.reset_buffer = True
     start_loc = loc.copy()
     if stream.eof():
-      return True, "$end", buf, start_loc, None
+      return True, "$end", self.buf, start_loc, None
 
     while True:
       assert(state_idx < len(self.token_state_transitions))
@@ -45,11 +56,11 @@ class Tokenizer:
         ch_idx = ord(ch) 
       else:
         if state_idx == 0:
-          return True, "$end", buf, start_loc, None
+          return True, "$end", self.buf, start_loc, None
         ch_idx = -1
       if ch_idx in state:
         state_idx = state[ch_idx]
-        buf = buf + ch
+        self.buf = self.buf + ch
         loc.countChar(ch)
       else:
         if ch != None:
@@ -58,19 +69,18 @@ class Tokenizer:
         accepting = acc_couple[0]
         data = acc_couple[1]
         if accepting:
+            return True, data.label,self.buf,start_loc,data
+#return True, data.label,self.buf,start_loc,data
+        if accepting:
           if data.type == Ignore:
             state_idx = 0
-            buf = ""
+            self.buf = ""
             start_loc = loc.copy()
           else:
-            sem_value = None
-            if data.conv_func != None:
-              sem_value = data.conv_func(buf)
-            
-            return True, data.label,buf,start_loc,sem_value
+            return True, data.label,self.buf,start_loc,data
         else:
-          error_text =  "Unexpected char at %s: '%s' (read so far '%s')"%(loc,ch,buf)
-          return False, error_text, buf,loc, None
+          error_text =  "Unexpected char at %s: '%s' (read so far '%s')"%(loc,ch,self.buf)
+          return False, error_text, self.buf,loc, None
 
 class HacketGenerator:
   """
@@ -181,12 +191,30 @@ class HacketGenerator:
     __GOTO = 3
     __LOOKAHEAD__ = 4
     __STACK__ = 5
-    def __init__(self,pda,dfa,type_manager,reducer,token_actions,accept_func=None):
+
+    def __get_tokenizer_actions(self,tknzr_name,token_actions):
+      assert(token_actions.has_key("$default"))
+      if token_actions.has_key(tknzr_name):
+        assert(type(token_actions[tknzr_name]) == type({}))
+        return token_actions[tknzr_name]
+      return {}
+
+    def __init__(self,pda,dfa,type_manager,reducer,token_actions,accept_func=None,tokenizers=None):
       self.reducer = reducer
       self.accept_func = accept_func
       self.symb_descr = pda.symb_descr
-      self.tokenizer = Tokenizer(dfa)
-      self.token_actions = token_actions
+#self.tokenizer = Tokenizer(dfa,token_actions)
+#self.tokenizer = Tokenizer({ "matches": dfa, "actions": token_actions})
+      self.tokenizer = Tokenizer({ "matches": dfa, "actions": self.__get_tokenizer_actions("$default",token_actions)})
+      self.tokenizers = {}
+
+      if tokenizers != None:
+        for ddfa in tokenizers:
+#self.tokenizers[ddfa] = Tokenizer(tokenizers[ddfa],token_actions)
+#self.tokenizers[ddfa] = Tokenizer({"matches":tokenizers[ddfa],"actions":token_actions})
+          self.tokenizers[ddfa] = Tokenizer({"matches":tokenizers[ddfa],"actions":self.__get_tokenizer_actions(ddfa,token_actions)})
+
+      self.tokenizers_stack = []
       
       self.syntax_states = [ ]
       self.default_reduces = [ ]
@@ -280,13 +308,30 @@ class HacketGenerator:
       print "  symbol stack: ",
       self.__print_input_stack__(input_stack)
 
+
+    def __next_token(self,stream,loc):
+      done = False
+      sem_value = None
+      while not done:
+        acc, lookahead, str, token_loc, value_data = self.tokenizer.next_token(stream,loc)
+        done = True
+        if value_data != None:
+          if value_data.type == Ignore:
+            done = False
+          if value_data.conv_func != None:
+            sem_value = value_data.conv_func(str)
+          if lookahead in self.tokenizer.token_actions:
+            action = self.tokenizer.token_actions[lookahead]
+            self.__handle_token_action(lookahead,action)
+      return acc, lookahead, str, token_loc, sem_value
+
     def __parse(self,stream,max_iterations=10000,trace_run=False):
       loc = HacketGenerator.ParsingLocation()
       state_stack = [ 0 ]
       input_stack = [  ]
       sem_stack = []
       n_iterations = 0
-      acc, lookahead, str, token_loc, sem_value = self.tokenizer.next_token(stream,loc)
+      acc, lookahead, str, token_loc, sem_value = self.__next_token(stream,loc)
 
       if not acc:
         return False, lookahead
@@ -329,10 +374,7 @@ class HacketGenerator:
           input_stack.append(lookahead)
           sem_stack.append(sem_value)
           state_stack.append(action[2])
-          acc, lookahead, str, token_loc,sem_value = self.tokenizer.next_token(stream,loc)
-          if lookahead in self.token_actions:
-            action = self.token_actions[lookahead]
-            print "Lookahead '%s' has action '%s'"%(lookahead,action)
+          acc, lookahead, str, token_loc,sem_value = self.__next_token(stream,loc)
           if not acc:
             return False, lookahead
           if trace_run:
@@ -386,7 +428,26 @@ class HacketGenerator:
         if n_iterations > max_iterations:
           print "Reached max iterations"
           break
-        
+
+    def __handle_token_action(self,token,action):
+      if type(action) == type(""):
+        cmd = action
+        arg = ""
+      else:
+        cmd = action[0]
+        arg = action[1]
+      if cmd == "pushtknr":
+        if arg not in self.tokenizers:
+          raise ValueError("Tokenizer '%s' not defined"%arg)
+        self.tokenizers_stack.append(self.tokenizer)
+        self.tokenizer = self.tokenizers[arg]
+      elif cmd == "poptknr":
+        assert(len(self.tokenizers_stack) != 0)
+        tknr = self.tokenizers_stack.pop()
+        self.tokenizer = tknr
+
+
+
 
     def parseString(self,string,trace_parsing=False,max_iterations=100000):
       stream = HacketGenerator.HacketStringStream(string)
@@ -409,6 +470,10 @@ class HacketGenerator:
 
   @classmethod
   def fromDict(cls,dict_data,reducer,type_manager,options=None):
+    if "tokenizers" in dict_data:
+      tokenizers = dict_data["tokenizers"]
+    else:
+      tokenziers = {}
     return HacketGenerator(
         dict_data["name"],
         dict_data["tokens"],
@@ -420,13 +485,17 @@ class HacketGenerator:
         accept_action = dict_data["accept_action"],
         symb_descr = dict_data["symb_descr"],
         token_actions = dict_data["token_actions"],
+        tokenizers=tokenizers,
         options = options)
 
-  def __init__(self,name,tokens,grammar,associativity,rule_assoc,type_manager,reducer,accept_action,symb_descr=None,token_actions=None,options=None):
+  def __init__(self,name,tokens,grammar,associativity,rule_assoc,type_manager,reducer,accept_action,symb_descr=None,token_actions=None,tokenizers=None,options=None):
     self.__handle_options(options)
 
     if token_actions == None:
-      token_actions = {}
+      token_actions = { "$default": {} }
+
+    if tokenizers == None:
+      tokenizers = {}
 
     if len(grammar) == 0:
       raise ValueError("Grammar is empty")
@@ -435,11 +504,18 @@ class HacketGenerator:
       raise ValueError("Token list is empty")
 
     tokenizer, terminals_idx = self.__tokenizer(tokens,type_manager)
+    self.tokenizers = {}
+
+    for tknzr_name in tokenizers:
+      tokens = tokenizers[tknzr_name]
+      tknzr, idx = self.__tokenizer(tokens,type_manager)
+      self.tokenizers[tknzr_name] = tknzr
+      terminals_idx.update(idx)
 
     self.token_actions = token_actions
 
     if accept_action != None:
-      if  accept_action not in dir(reducer):
+      if accept_action not in dir(reducer):
          raise ValueError("Accept action '%s' is not in reducer"%accept_action)
       accept_action_func = getattr(reducer,accept_action)
       if not callable(accept_action_func):
@@ -459,9 +535,9 @@ class HacketGenerator:
 
     pda = self.__pda(name,grammar,associativity,rule_assoc,symb_descr,self.verbose)
     
-#    for symb in pda.terminals:
-#      if symb not in terminals_idx and Grammar.AUGMENT_END_LABEL != symb:
-#        raise ValueError("Symbol '%s' is a terminal in grammar but is not defined as token"%symb)
+    for symb in pda.terminals:
+      if symb not in terminals_idx and Grammar.AUGMENT_END_LABEL != symb:
+        raise ValueError("Symbol '%s' is a terminal in grammar but is not defined as token"%symb)
 
     self.pda = pda
     self.nfa = tokenizer
@@ -470,7 +546,7 @@ class HacketGenerator:
     self.accept_action = accept_action_func
 
   def generate(self):
-    return self.HacketParser(self.pda,self.nfa,self.type_manager,self.reducer,self.token_actions,self.accept_action)
+    return self.HacketParser(self.pda,self.nfa,self.type_manager,self.reducer,self.token_actions,self.accept_action,self.tokenizers)
 
   def __pda(self,name,productions,associativity,rule_assoc,symb_descr,describe=False):
     grammar = Grammar(name,productions,associativity,rule_assoc,symb_descr=symb_descr)

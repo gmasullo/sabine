@@ -35,7 +35,6 @@ input : input_el ( ";" input_el ) *
 input_el 
   : expr
   | assign
-//| c_style_comment
   ;
 
 c_style_comment : c_style_start c_style_text c_style_stop ;
@@ -53,7 +52,7 @@ expr : expr  '+' expr
      | VAR   '(' (expr (',' expr )* )')' 
      ;
 
-c_style_start := "/*"
+c_style_start := "/*" %ignore
 
 %tokenact c_style_start <pushtknr:c_comment>
 
@@ -80,10 +79,10 @@ NUM := "-" ? (@float_const_1 | @float_const_2 | @float_const_3) <float_const>
 VAR := @start_ident @rest_ident * <string>
 BLANKS := [ ' ' '\\t' '\\r' '\\n' ]+ %ignore
 
-%tokenizer c_comment{
-c_style_stop := "*/"
-c_style_text := .*
-%tokenact c_style_stop <poptknr>
+%tokenizer c_comment {
+  c_style_stop := "*/" %ignore
+  c_style_text := . %ignore
+  %tokenact c_style_stop <poptknr>
 }
 """
 
@@ -93,5 +92,5 @@ pp = pprint.PrettyPrinter(indent=4)
 generator =  HacketGenerator.fromDict(grammar_data,Reducer(),SemanticValuesManager(), { "verbose" : False })
 parser = generator.generate()
 
-ret = parser.parseString("3+3 /*")
+ret = parser.parseString("1+2 /* commento commento*/; 3+4",False)
 print ret

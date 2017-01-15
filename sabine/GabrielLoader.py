@@ -179,7 +179,7 @@ class __Reducer:
     self.accept_action = None
 
     self.types = { }
-    self.token_actions = { }
+    self.token_actions = { "$default": {} }
 
     self.auto_rule_symb_descr = { }
 
@@ -231,7 +231,6 @@ class __Reducer:
       "types": all_types,
       "tokenizers": self.tokenizers,
       "token_actions": self.token_actions
-       
     }
     return grammar_data
 
@@ -416,11 +415,16 @@ class __Reducer:
         self.tokens.append(token_def)
 
   def reduce_token_action(self,symbol,values):
-#    if self.current_tokenizer != None:
-#      print "TOKEN ACTION: token: %s, action: %s on tokenizer '%s'"%(values[1],values[2],self.current_tokenizer)
-#    else:
-#      print "TOKEN ACTION: token: %s, action: %s on tokenizer '$default'"%(values[1],values[2])
-    self.token_actions[values[1]] = values[2]
+    tknzr_name = "$default"
+    if self.current_tokenizer != None:
+      tknzr_name = self.current_tokenizer_name
+
+    if not self.token_actions.has_key(tknzr_name):
+      self.token_actions[tknzr_name] = { }
+
+    symb_name = values[1]
+    action = values[2]
+    self.token_actions[tknzr_name][symb_name] = action
 
   def reduce_quoted_string(self,symbol,values):
     return NFA.s(values[0])
@@ -622,6 +626,10 @@ class __Reducer:
       tokenizer = [ ]
       self.tokenizers[tokenizer_name] = tokenizer
     self.current_tokenizer = tokenizer
+    self.current_tokenizer_name = tokenizer_name
+
+  def end_tokenizer_def(self,symbol,values):
+    self.current_tokenizer = None
 
   def reduce_type(self,symbol,values):
     type_name = values[1]
@@ -662,7 +670,7 @@ __grammar = [
         [ "prec_element", [ "char_const" ] ],
 
         # additional tokenizer
-        [ "tokenizer_def",  [ "tk_tokenizer", [ "ident", "start_tokenizer_def"], "{", "tokenizer_def_list", "}"] ],
+        [ "tokenizer_def",  [ "tk_tokenizer", [ "ident", "start_tokenizer_def"], "{", "tokenizer_def_list", "}"], "end_tokenizer_def" ],
         [ "tokenizer_def_list", [ "tokenizer_def_list", "tokenizer_def_element" ] ],
         [ "tokenizer_def_list", [ "tokenizer_def_element" ] ],
         [ "tokenizer_def_element", [ "token_def"  ] ],
@@ -795,10 +803,12 @@ __tokens = [
         ["double_dot", NFA.s(".."), None ],
       ]
 
-__tokens_actions = [
-   ["tk_close_action", NFA.s("%}"),               None ],
-   ["tk_action_long_string", NFA.star("."),               None ],
-]
+__additional_tokenizers = {
+  "long_action" : [
+     ["tk_close_action", NFA.s("%}"),               None ],
+     ["tk_action_long_string", NFA.star("."),               None ],
+   ]
+}
 
 __associativity = [
   [ HacketGenerator.ASSOC_LEFT, [ "ident" ] ]
@@ -823,6 +833,7 @@ __generator = HacketGenerator(
      accept_action = "accept",
      type_manager = SemanticValuesManager(),
      reducer = __reducer,
+     tokenizers =  __additional_tokenizers,
      options = None #options
   )
 

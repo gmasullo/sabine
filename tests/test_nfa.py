@@ -53,6 +53,27 @@ dot_tests = [
   ]
 ]
 
+dot_tests_2 = [
+  "dot 2" ,
+  NFA.alternative([ 
+      NFA.s("/*","hello") ,
+      NFA.star(NFAlib.dot("dot"),"dot star")
+      ]),
+  [
+    ["1", True,   "dot star"],
+    ["12345", True,   "dot star"],
+    ["/*", True,   "hello"],
+    ["2", True,   "dot star"],
+    ["9", True,   "dot star"],
+    ["a", True,   "dot star"],
+    ["z", True,   "dot star"],
+    ["A", True,   "dot star"],
+    ["Z", True,   "dot star"],
+    ["|", True,   "dot star"],
+    ["\n", False, None],
+  ]
+]
+
 exclude_char_tests = [
   "exclude char set" ,
   NFAlib.exclude_char_set(["!"],"dot"),
@@ -435,6 +456,7 @@ all_groups = [
   integer_const_tests,
   float_or_integer_const_tests,
   dot_tests,
+  dot_tests_2,
   exclude_char_tests,
   exclude_char_tests_2,
   quoted_string_tests,

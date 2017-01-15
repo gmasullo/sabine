@@ -52,8 +52,8 @@ expr : expr  '+' expr <calc_plus>
   := [ 'A'..'Z' 'a'..'z' '_' '0'..'9']
 
 
-NUM := "-" ? (@float_const_1 | @float_const_2 | @float_const_3) <float_const>
-VAR := @start_ident @rest_ident * <string>
+NUM    := "-" ? (@float_const_1 | @float_const_2 | @float_const_3) <float_const>
+VAR    := @start_ident @rest_ident * <string>
 BLANKS := [ ' ' '\t' '\r' '\n' ]+ %ignore
 
  
