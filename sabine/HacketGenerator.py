@@ -44,8 +44,6 @@ class Tokenizer:
     state_idx = 0
     if self.reset_buffer:
       self.buf = ""
-    else:
-      print "More input on: ",self.buf
     self.reset_buffer = True
     start_loc = loc.copy()
     if stream.eof():
@@ -311,8 +309,6 @@ class HacketGenerator:
         acc, lookahead, str, token_loc, value_data = self.tokenizer.next_token(stream,loc)
         done = True
         if value_data != None:
-          if len(self.tokenizer.token_actions):
-            print "-->",lookahead,self.tokenizer.token_actions
           if value_data.type == Ignore:
             done = False
           if value_data.type == MoreInput:
@@ -321,7 +317,6 @@ class HacketGenerator:
           if value_data.conv_func != None:
             sem_value = value_data.conv_func(str)
           if lookahead in self.tokenizer.token_actions:
-            print "FAFFO"
             action = self.tokenizer.token_actions[lookahead]
             self.__handle_token_action(lookahead,action)
       return acc, lookahead, str, token_loc, sem_value
