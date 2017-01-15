@@ -6,6 +6,7 @@ from dfa import DFA
 from SemanticValuesManager import SemanticValuesManager
 from copy import deepcopy,copy
 from Ignore import Ignore
+from Ignore import MoreInput
 
 class TokenizerPusher:
   def __init__(self,reducer,tokenizer_to_be_pushed):
@@ -43,6 +44,8 @@ class Tokenizer:
     state_idx = 0
     if self.reset_buffer:
       self.buf = ""
+    else:
+      print "More input on: ",self.buf
     self.reset_buffer = True
     start_loc = loc.copy()
     if stream.eof():
@@ -69,14 +72,6 @@ class Tokenizer:
         accepting = acc_couple[0]
         data = acc_couple[1]
         if accepting:
-            return True, data.label,self.buf,start_loc,data
-#return True, data.label,self.buf,start_loc,data
-        if accepting:
-          if data.type == Ignore:
-            state_idx = 0
-            self.buf = ""
-            start_loc = loc.copy()
-          else:
             return True, data.label,self.buf,start_loc,data
         else:
           error_text =  "Unexpected char at %s: '%s' (read so far '%s')"%(loc,ch,self.buf)
@@ -316,11 +311,17 @@ class HacketGenerator:
         acc, lookahead, str, token_loc, value_data = self.tokenizer.next_token(stream,loc)
         done = True
         if value_data != None:
+          if len(self.tokenizer.token_actions):
+            print "-->",lookahead,self.tokenizer.token_actions
           if value_data.type == Ignore:
             done = False
+          if value_data.type == MoreInput:
+            done = False
+            self.tokenizer.reset_buffer = False
           if value_data.conv_func != None:
             sem_value = value_data.conv_func(str)
           if lookahead in self.tokenizer.token_actions:
+            print "FAFFO"
             action = self.tokenizer.token_actions[lookahead]
             self.__handle_token_action(lookahead,action)
       return acc, lookahead, str, token_loc, sem_value
@@ -445,6 +446,8 @@ class HacketGenerator:
         assert(len(self.tokenizers_stack) != 0)
         tknr = self.tokenizers_stack.pop()
         self.tokenizer = tknr
+      else:
+        raise ValueError("Tokenizer action '%s' underfined"%cmd)
 
 
 
@@ -591,7 +594,7 @@ class HacketGenerator:
       if not self.__check_valid_token_type__(ttype):
         raise ValueError("Token type '%s' is not known"%ttype)
 
-      if conv_fun == None and ttype != None and ttype != Ignore:
+      if conv_fun == None and ttype != None and ttype != Ignore and ttype != MoreInput:
         raise ValueError("Token '%s' has unknown type '%s'"%(label,ttype))
 
       if label[0] == "$":

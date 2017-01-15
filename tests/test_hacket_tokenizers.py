@@ -50,7 +50,13 @@ expr : expr  '+' expr
      | NUM
      | VAR
      | VAR   '(' (expr (',' expr )* )')' 
+     | long_string
      ;
+
+long_string : triple_quotation long_string_body ;
+%tokenact triple_quotation <pushtknr:long_string>
+
+triple_quotation := "---"
 
 c_style_start := "/*" %ignore
 
@@ -74,7 +80,6 @@ c_style_start := "/*" %ignore
 %fragment rest_ident
   := [ 'A'..'Z' 'a'..'z' '_' '0'..'9']
 
-
 NUM := "-" ? (@float_const_1 | @float_const_2 | @float_const_3) <float_const>
 VAR := @start_ident @rest_ident * <string>
 BLANKS := [ ' ' '\\t' '\\r' '\\n' ]+ %ignore
@@ -82,7 +87,15 @@ BLANKS := [ ' ' '\\t' '\\r' '\\n' ]+ %ignore
 %tokenizer c_comment {
   c_style_stop := "*/" %ignore
   c_style_text := . %ignore
+  c_style_text_new_line := '\\n' %ignore
   %tokenact c_style_stop <poptknr>
+}
+
+%tokenizer long_string {
+  long_string_body := "---"
+  long_string_char := . %moreinput
+  long_string_new_line := '\\n' %moreinput
+  %tokenact long_string_body <poptknr>
 }
 """
 
@@ -92,5 +105,13 @@ pp = pprint.PrettyPrinter(indent=4)
 generator =  HacketGenerator.fromDict(grammar_data,Reducer(),SemanticValuesManager(), { "verbose" : False })
 parser = generator.generate()
 
-ret = parser.parseString("1+2 /* commento commento*/; 3+4",False)
+ret = parser.parseString("""
+/* header header 
+         rullo
+      */
+      1+2;/* commento commento*/
+      3+4;
+      --- this is a long string ---;
+      5+6
+""",False)
 print ret

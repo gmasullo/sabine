@@ -23,6 +23,7 @@ from HacketGenerator import HacketGenerator
 from SemanticValuesManager import SemanticValuesManager
 from copy import deepcopy
 from Ignore import Ignore
+from Ignore import MoreInput
 import pprint
 
 
@@ -396,6 +397,24 @@ class __Reducer:
     elif len(values) == 2:
       pass 
 
+  def reduce_token_definition_more_input(self,symbol,values):
+    if len(values) == 4 and values[0] == None:
+      frag_name = values[1]
+      frag_nfa = values[3]
+      self.fragments[frag_name] = frag_nfa
+    else:  
+      if len(values) == 4:
+        sem_type = values[3]
+        if sem_type == None:
+          sem_type = MoreInput
+      else:
+        sem_type = None
+      token_def = [ values[0], values[2], sem_type ]
+      if self.current_tokenizer != None:
+        self.current_tokenizer.append(token_def)
+      else:
+        self.tokens.append(token_def)
+
   def reduce_token_definition(self,symbol,values):
     if len(values) == 4 and values[0] == None:
       frag_name = values[1]
@@ -706,6 +725,7 @@ __grammar = [
         # rules for token ##############################################################
         [ "token_def",            [ "ident", "tk_is", "alternative", "sem_type" ],  "reduce_token_definition"],
         [ "token_def",            [ "ident", "tk_is", "alternative", "tk_ignore" ], "reduce_token_definition"],
+        [ "token_def",            [ "ident", "tk_is", "alternative", "tk_moreinput" ], "reduce_token_definition_more_input"],
         [ "token_def",            [ "ident", "tk_is", "alternative"  ],             "reduce_token_definition"],
         [ "token_def",            [ 'tk_fragment', "ident", "tk_is", "alternative"  ],             "reduce_token_definition"],
 
@@ -752,6 +772,7 @@ __grammar = [
 
 __tokens = [
         ["tk_token",      NFA.s("%token"),          None ],
+        ["tk_moreinput",      NFA.s("%moreinput"),          None ],
         ["tk_token_action",      NFA.s("%tokenact"),          None ],
         ["tk_tokenizer",      NFA.s("%tokenizer"),          None ],
         ["tk_type",      NFA.s("%type"),          None ],
