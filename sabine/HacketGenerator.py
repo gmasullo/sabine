@@ -1,4 +1,5 @@
 import NFAlib,nfa,sys,imp
+
 from GrammarDescribingVisitor import GrammarDescribingVisitor 
 from Grammar import Grammar, PDA
 from nfa import NFA
