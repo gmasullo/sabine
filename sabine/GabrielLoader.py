@@ -22,7 +22,7 @@ from nfa import NFA
 from HacketGenerator import HacketGenerator
 from SemanticValuesManager import SemanticValuesManager
 from copy import deepcopy
-from Ignore import Ignore
+from Ignore import Ignore, ActionLiteral
 from Ignore import MoreInput
 import pprint
 
@@ -612,7 +612,8 @@ class __Reducer:
     return values[0]
 
   def reduce_long_action_specifier(self,symbol,values):
-    return values[0]
+    text = values[1][:-2]
+    return ActionLiteral(text)
 
   def reduce_action_specifier(self,symbol,values):
     if len(values) == 3:
@@ -698,7 +699,7 @@ __grammar = [
         # rules for productions ########################################################
         [ "action_specifier",       [ "<", "ident", ">" ], "reduce_action_specifier"],
         [ "action_specifier",       [ "<", "ident", ":" ,"ident", ">" ], "reduce_action_specifier"],
-        [ "action_specifier",       [ "tk_open_action", "tk_action_long_string", "tk_close_action" ], "reduce_long_action_specifier"],
+        [ "action_specifier",       [ "tk_open_action", "tk_close_action" ], "reduce_long_action_specifier"],
 
         [ "production_def",       [ "ident", ":", "prod_alternative", ";" ], "reduce_prod_def" ],
 
@@ -783,8 +784,7 @@ __tokens = [
         ["tk_fragment",NFA.s("%fragment"),              None ],
         ["tk_grammar",NFA.s("%grammar"),              None ],
         ["#",           NFA.i("#"),               None ],
-        ["tk_open_action",  NFA.s("%{"),               None ],
-        ["tk_close_action", NFA.s("%}"),               None ],
+        ["tk_open_action",  NFA.s("%{"),          None ],
 
         ["tk_reduce_list",NFA.s("%list"),              None ],
 
@@ -826,8 +826,9 @@ __tokens = [
 
 __additional_tokenizers = {
   "long_action" : [
-     ["tk_close_action", NFA.s("%}"),               None ],
-     ["tk_action_long_string", NFA.star("."),               None ],
+     ["tk_close_action", NFA.s("%}"),               "string" ],
+     ["tk_action_long_string_2", NFA.i("\n"),               MoreInput ],
+     ["tk_action_long_string", NFAlib.dot(),               MoreInput ],
    ]
 }
 
@@ -840,6 +841,15 @@ __rule_assoc = {
     7: "ident",   # rule 7 assoc get the assoc as "<"
     10: "ident",   # rule 7 assoc get the assoc as "<"
     11: "ident",   # rule 7 assoc get the assoc as "<"
+}
+
+__token_actions = {
+  "$default" : {
+    "tk_open_action": [ "pushtknr", "long_action" ]
+  },
+  "long_action": {
+    "tk_close_action":  "poptknr" 
+  }
 }
 
 __reducer = __Reducer()
@@ -855,6 +865,7 @@ __generator = HacketGenerator(
      type_manager = SemanticValuesManager(),
      reducer = __reducer,
      tokenizers =  __additional_tokenizers,
+     token_actions = __token_actions,
      options = None #options
   )
 

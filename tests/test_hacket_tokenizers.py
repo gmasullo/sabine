@@ -41,7 +41,8 @@ c_style_comment : c_style_start c_style_text c_style_stop ;
 
 assign : VAR '=' expr ;
 
-expr : expr  '+' expr 
+expr : expr  '+' expr  %{ hello { russo } 
+         %}
      | expr '-' expr  
      | expr '*' expr  
      | expr '/' expr  
@@ -92,7 +93,7 @@ BLANKS := [ ' ' '\\t' '\\r' '\\n' ]+ %ignore
 }
 
 %tokenizer long_string {
-  long_string_body := "---"
+  long_string_body := "---" <string>
   long_string_char := . %moreinput
   long_string_new_line := '\\n' %moreinput
   %tokenact long_string_body <poptknr>
@@ -111,7 +112,11 @@ ret = parser.parseString("""
       */
       1+2;/* commento commento*/
       3+4;
-      --- this is a long string ---;
+      ---this is a long string 
+with newlines on it
+      
+ zes
+      ---;
       5+6
 """,False)
 print ret

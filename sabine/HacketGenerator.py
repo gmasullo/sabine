@@ -5,8 +5,7 @@ from nfa import NFA
 from dfa import DFA
 from SemanticValuesManager import SemanticValuesManager
 from copy import deepcopy,copy
-from Ignore import Ignore
-from Ignore import MoreInput
+from Ignore import Ignore,MoreInput,ActionLiteral,Action
 
 class TokenizerPusher:
   def __init__(self,reducer,tokenizer_to_be_pushed):
@@ -433,6 +432,7 @@ class HacketGenerator:
         cmd = action[0]
         arg = action[1]
       if cmd == "pushtknr":
+        print "PUSHING TOKNIZER",arg
         if arg not in self.tokenizers:
           raise ValueError("Tokenizer '%s' not defined"%arg)
         self.tokenizers_stack.append(self.tokenizer)
@@ -524,6 +524,8 @@ class HacketGenerator:
     for p in grammar:
       if len(p) == 3:
         red_func_name = p[2]
+        if type(red_func_name) != type(""):
+           raise ValueError("HacketGenerator onAly handle 'function call' actionsi (received instead '%s')"%red_func_name)
         if red_func_name not in dir(reducer):
           raise ValueError("Action to reduce rule '%s' is not a method of reducer object"%(p))
         red_func = getattr(reducer, red_func_name)
