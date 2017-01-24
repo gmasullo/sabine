@@ -526,7 +526,7 @@ class HacketGenerator:
       if len(p) == 3:
         red_func_name = p[2]
         if type(red_func_name) != type(""):
-           raise ValueError("HacketGenerator onAly handle 'function call' actionsi (received instead '%s')"%red_func_name)
+           raise ValueError("HacketGenerator only handle 'function call' actions (received instead '%s')"%red_func_name)
         if red_func_name not in dir(reducer):
           raise ValueError("Action to reduce rule '%s' is not a method of reducer object"%(p))
         red_func = getattr(reducer, red_func_name)

@@ -1,6 +1,6 @@
 
 #main_target: show_targets
-main_target: test_multiple_tokenizers
+main_target: banks
 
 grammar:
 	@python sabine/HacketGenerator.py
@@ -9,7 +9,9 @@ gabriel:
 	@python sabine/GabrielLoader.py
 
 banks:
-	@python sabine/BanksGenerator.py irocca/hello.sg
+	python sabine/BanksGenerator.py ./samples/BanksNeuNet/neural-network.sg     -r hl -o ./hello.c
+	gcc -o hello hello.c hello-main.c
+  
 
 
 sqltoy:

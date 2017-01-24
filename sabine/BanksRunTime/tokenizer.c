@@ -2,20 +2,8 @@
    this is the tokenizer for BanksGenerator CBackEnd
 */
 
-typedef struct sab_tokenizer_s sab_tokenizer_t;
 
-int sab_tokenizer_next_token(sab_tokenizer_t * self, sab_stack_element_t * lookahead);
-
-struct sab_tokenizer_s {
-  int (*next_token)(sab_tokenizer_t * self, sab_stack_element_t * lookahead);
-
-  int            status;
-  sab_stream_t * stream;
-  sab_loc_t      loc;
-  char *         buf;
-  int            buf_len;
-};
-
+#include <ctype.h>
 
 sab_tokenizer_t * sab_tokenizer_new(sab_stream_t * stream) {
   sab_tokenizer_t * self;
@@ -31,12 +19,19 @@ sab_tokenizer_t * sab_tokenizer_new(sab_stream_t * stream) {
   return self;
 }
 
-int sab_tokenizer_next_token(sab_tokenizer_t * self, sab_stack_element_t * lookahead) {
+
+#define TRACK_ME printf("HERE %s:%d\n",__FILE__,__LINE__)
+
+int sab_tokenizer_next_token(sab_tokenizer_t * self, 
+    struct sab_tknzr_tables * tables,
+    sab_stack_element_t * lookahead) {
   sab_stream_t * stream = self->stream;
   int * state_pntr;
   int state;
   int buf_len,buf_ptr;
   sab_loc_t start_loc; 
+
+  tables = current_tknzr;
 
   state = 0;
   buf_ptr = 0;
@@ -49,10 +44,10 @@ int sab_tokenizer_next_token(sab_tokenizer_t * self, sab_stack_element_t * looka
     ch = stream->get_char(stream);
     if(ch == -1) 
       continue;
-    input = sab_input_tr[ch];
-    state_pntr = sab_state_vector[state];
+    input = tables->input_translation[ch];
+    state_pntr = tables->state_vectors[state];
     next_state = state_pntr[input];
-    accepting = state_pntr[sab_n_inputs];
+    accepting = state_pntr[tables->n_inputs];
 
     if(next_state == -1) {
       stream->unget_char(stream,ch);
@@ -60,13 +55,14 @@ int sab_tokenizer_next_token(sab_tokenizer_t * self, sab_stack_element_t * looka
       SAB_LOC_COPY(self->loc,lookahead->end_loc);
       lookahead->idx = accepting;
       lookahead->string = self->buf;
+      printf("NEXT STATE_ %d,%d\n",next_state,accepting);
       return accepting;
     }
     SAB_LOC_UPDATE(self->loc,ch);
     self->buf[buf_ptr++] = ch; self->buf[buf_ptr] = 0;
 
     //printf("input: %d, curr_state: %d, next_state: %d, accepting: %d, buf: '%s'\n",
-    //    input,state,next_state,accepting,buf);
+    //    input,state,next_state,accepting,self->buf);
 
     state = next_state;
   }
