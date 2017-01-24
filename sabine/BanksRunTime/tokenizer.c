@@ -55,7 +55,6 @@ int sab_tokenizer_next_token(sab_tokenizer_t * self,
       SAB_LOC_COPY(self->loc,lookahead->end_loc);
       lookahead->idx = accepting;
       lookahead->string = self->buf;
-      printf("NEXT STATE_ %d,%d\n",next_state,accepting);
       return accepting;
     }
     SAB_LOC_UPDATE(self->loc,ch);
@@ -73,3 +72,9 @@ int sab_tokenizer_next_token(sab_tokenizer_t * self,
 
 
 
+const char * sab_get_token_string(int tok_id) {
+  if(tok_id >= 0 && tok_id < sizeof(token_description)/sizeof(token_description[0])) {
+    return token_description[tok_id].name;
+  }
+  return "<invalid_tok_id>";
+}
