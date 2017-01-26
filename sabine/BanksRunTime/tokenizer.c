@@ -14,6 +14,8 @@ sab_tokenizer_t * sab_tokenizer_new(sab_stream_t * stream) {
   self->next_token = sab_tokenizer_next_token;
   self->buf_len = 1024;
   self->buf = malloc(self->buf_len);
+  self->tknzr_stack[0] = 0;
+  self->tknzr_stack_ptr = 0;
   SAB_LOC_RESET(self->loc);
 
   return self;
@@ -24,17 +26,22 @@ sab_tokenizer_t * sab_tokenizer_new(sab_stream_t * stream) {
 
 int sab_tokenizer_next_token(sab_tokenizer_t * self, 
     struct sab_tknzr_tables * tables,
-    sab_stack_element_t * lookahead) {
+    sab_stack_element_t * lookahead,
+    int get_more_input) {
   sab_stream_t * stream = self->stream;
   int * state_pntr;
   int state;
   int buf_len,buf_ptr;
   sab_loc_t start_loc; 
 
-  tables = current_tknzr;
+
+  int tknzr_idx = self->tknzr_stack[self->tknzr_stack_ptr];
+
+  tables = &sab_tokenizers[tknzr_idx];
 
   state = 0;
-  buf_ptr = 0;
+  if(!get_more_input) 
+    buf_ptr = 0;
   SAB_LOC_COPY(self->loc,start_loc);
   while(!stream->is_eof(stream)) {
     int ch;
@@ -47,7 +54,7 @@ int sab_tokenizer_next_token(sab_tokenizer_t * self,
     input = tables->input_translation[ch];
     state_pntr = tables->state_vectors[state];
     next_state = state_pntr[input];
-    accepting = state_pntr[tables->n_inputs];
+    accepting = state_pntr[tables->n_inputs+1];
 
     if(next_state == -1) {
       stream->unget_char(stream,ch);
@@ -55,13 +62,14 @@ int sab_tokenizer_next_token(sab_tokenizer_t * self,
       SAB_LOC_COPY(self->loc,lookahead->end_loc);
       lookahead->idx = accepting;
       lookahead->string = self->buf;
+      lookahead->type = state_pntr[tables->n_inputs];
       return accepting;
     }
     SAB_LOC_UPDATE(self->loc,ch);
     self->buf[buf_ptr++] = ch; self->buf[buf_ptr] = 0;
 
     //printf("input: %d, curr_state: %d, next_state: %d, accepting: %d, buf: '%s'\n",
-    //    input,state,next_state,accepting,self->buf);
+        //input,state,next_state,accepting,self->buf);
 
     state = next_state;
   }
@@ -69,7 +77,6 @@ int sab_tokenizer_next_token(sab_tokenizer_t * self,
   lookahead->string = "$eof";
   return sab_eof;
 }
-
 
 
 const char * sab_get_token_string(int tok_id) {

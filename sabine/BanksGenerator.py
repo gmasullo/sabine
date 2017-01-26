@@ -1,3 +1,5 @@
+# TODO:
+#       add a check that every token is defined somewhere
 import argparse,os,sys,imp
 from copy import deepcopy,copy
 import GabrielLoader 
@@ -6,6 +8,34 @@ from Grammar import Grammar,PDA
 from nfa import NFA
 from dfa import DFA
 from Ignore import Ignore
+from Ignore import MoreInput
+
+IgnoreId = -33
+MoreInputId = -34
+NoTypeId = -35
+
+def generate_token_action(banks,output_stream,tok_idx,tok_name,data,tknzr_idx):
+  if type(data) == type(""):
+    data = [ data ]
+  if type(data) != type([]):
+    raise ValueError("Wrong action for token '%s' (idx:%d) is not an array"%(tok_name,tok_idx))
+
+  cmd = data[0]
+
+  if cmd == 'pushtknr':
+    tname = data[1]
+    tkzr = tknzr_idx[tname]
+    output_stream.write("       // PUSHING\n")
+    output_stream.write("       printf(\"Pushing tokenizer: %s, %d\\n\");\n"%(tname,tkzr));
+    output_stream.write("       tknzr->tknzr_stack[++(tknzr->tknzr_stack_ptr)] = %d;\n"%tkzr)
+  elif cmd == 'poptknr':
+    output_stream.write("       // POPPIN\n")
+    output_stream.write("       (tknzr->tknzr_stack_ptr)--;\n");
+  else:
+    raise ValueError("Wrong action for token '%s' (idx:%d) is not handled  '%s'"%(tok_name,tok_idx,cmd))
+    
+
+
 
 def generate_table(output_stream,name,values,n_cols=15,digits=9):
   output_stream.write("static int %s[%d] = {\n  "%(name,len(values)))
@@ -54,7 +84,7 @@ class TokenData:
 class BanksGenerator:
 
   class TokenizerTables:
-    def __init__(self,name,pda,terminals_idx):
+    def __init__(self,name,_id,pda,terminals_idx,token_actions):
       inputs_trans = { }
       for i in range(len(pda.states)):
         state = pda.states[i]
@@ -71,8 +101,17 @@ class BanksGenerator:
         t_state = pda.states[i]
         state =  [-1] * len(inputs_trans)
         if t_state.is_accepting:
+          if t_state.data.token_type == Ignore:
+            state.append(IgnoreId)
+          elif t_state.data.token_type == MoreInput:
+            state.append(MoreInputId)
+          elif t_state.data.token_type == None:
+            state.append(NoTypeId)
+          else:
+            raise ValueError("Token type '%s' not handled by this tokenizer"%t_state.data.token_type)
           state.append(t_state.data.idx)
         else:
+          state.append(-1)
           state.append(-1)
         for direct_inp in t_state.transitions:
           dest_state = t_state.transitions[direct_inp].keys()[0]
@@ -83,6 +122,7 @@ class BanksGenerator:
         if t_state.is_accepting:
           idx = terminals_idx[t_state.data.label]
           state_data.append([t_state.is_accepting,t_state.data])
+#print "State: %d is having "%i,t_state.data
         else:
           state_data.append(None)
 
@@ -93,10 +133,12 @@ class BanksGenerator:
           self.input_trans_table[i] = inputs_trans[i]
 
       self.name = name
+      self.id = _id
       self.states = states
       self.state_data = state_data
       self.input_trans = inputs_trans
       self.terminals_idx = terminals_idx
+      self.token_actions = token_actions
 
   def __init__(self,name,
       tokenizers,
@@ -107,27 +149,24 @@ class BanksGenerator:
       reducer,
       accept_action,
       other_types,
-      symb_descr=None,options=None):
+      symb_descr=None,
+      token_actions={},
+      options=None):
     self.__handle_options(options)
     grammar = Grammar(name,productions,associativity,rule_assoc,symb_descr=symb_descr)
     pda = PDA(grammar,trace_creation=False)
 
-    self.__create_tokenizers(pda.terminals,tokenizers)
+    self.__create_tokenizers(pda.terminals,tokenizers,token_actions)
     self.terminals_idx["$end"] = len(self.terminals_idx)
     self.__prepare_path()
 
 
-  def __create_tokenizers(self,grammar_terminals,tokenizers):
-    self.tokenizers = {}
+  def __create_tokenizers(self,grammar_terminals,tokenizers,token_actions):
+    self.tokenizers = [ ]
     self.terminals_idx = {}
     self.used_types = {}
     self.tokenizers_not_used_symbols = []
     self.tknzr_idx = {}
-
-    self.tknzr_idx = { "$default": 0 }
-    for name in tokenizers:
-      if name != "$default":
-        self.tknzr_idx[name] = len(self.tknzr_idx)
 
     dfas = {}
 
@@ -135,9 +174,25 @@ class BanksGenerator:
     for tok_name in tokenizers:
       dfas[tok_name] = self.__tokenizer(tok_name,tokenizers[tok_name],grammar_terminals)
 
+    dfa = dfas["$default"]
+    self.tknzr_idx = { "$default": 0 }
+    if token_actions.has_key("$default"):
+      acts = token_actions["$default"]
+    else:
+      acts = {}
+    self.tokenizers = [
+      self.TokenizerTables("$default",0,dfa,self.terminals_idx,acts)
+    ]
     for dfa_name in dfas:
-      dfa = dfas[dfa_name]
-      self.tokenizers[dfa_name] = self.TokenizerTables(dfa_name,dfa,self.terminals_idx)
+      if dfa_name != "$default":
+        _id = len(self.tokenizers)
+        self.tknzr_idx[dfa_name] = _id 
+        dfa = dfas[dfa_name]
+        if token_actions.has_key(dfa_name):
+          acts = token_actions[dfa_name]
+        else:
+          acts = {}
+        self.tokenizers.append(self.TokenizerTables(dfa_name,_id,dfa,self.terminals_idx,acts))
 
   def __prepare_path(self):
     self.own_path = os.path.dirname(os.path.realpath(__file__)) 
@@ -260,7 +315,7 @@ class BanksGenerator:
         self.f.write(line) 
         self.line_count = self.line_count + 1
       self.line_count = self.line_count + 2
-      self.f.write("\n#line %d \"generate_file\"\n"%(self.line_count))
+      self.f.write("\n#line %d \"%s\"\n"%(self.line_count,self.name))
 
     def __exit__(self,type,value,traceback):
       self.f.close()
@@ -279,6 +334,29 @@ class BanksGenerator:
        return "sab_token_%d"%ord(tok_name)
     return "sab_token_%s"%tok_name
 
+  def __generate_token_actions(self,output_stream,tokens_idx,tknzr_idx):
+    output_stream.write("""static void do_token_action(
+      sab_tokenizer_t * tknzr,
+      int tknzr_idx,
+      sab_stack_element_t * lookahead) {\n""")
+
+    output_stream.write("  switch(tknzr_idx) {\n")
+    for tok_idx in range(len(self.tokenizers)):
+      tok = self.tokenizers[tok_idx]
+      output_stream.write("    case %d: // %s\n"%(tok_idx,tok.name))
+      output_stream.write("      switch(lookahead->idx) {\n");
+      for tok_name in tok.token_actions:
+        data = tok.token_actions[tok_name]
+        tk_idx = tokens_idx[tok_name]
+        output_stream.write("       case %d: // %s action: %s\n"%(tk_idx,tok_name,data))
+        generate_token_action(self,output_stream,tok_idx,tok_name,data,tknzr_idx)
+        output_stream.write("       break;\n");
+      output_stream.write("      }\n")
+      output_stream.write("    break;\n");
+    output_stream.write("  }")
+
+    output_stream.write("}")
+
   def generate(self):
     self.__sanity_check()
     output_stream = open(self.output_file_name,"w")
@@ -295,25 +373,29 @@ class BanksGenerator:
         else:
           output_stream.write("  sab_eof = %d,\n"%(self.terminals_idx[token]))
       output_stream.write("};\n")
+
+      output_stream.write("enum { token_type_ignore = %d, token_type_more_input = %d, token_type_no_type = %d };\n"%
+                      (IgnoreId, MoreInputId, NoTypeId))
       output_stream.write("#endif // HELLO_H\n")
 
     with self.OutputFile(self.output_file_name) as output_stream:
-      i = 0
       filename = os.path.join(self.runtime_path,"definitions.h")
       output_stream.insert_file(filename)
       filename = os.path.join(self.runtime_path,"leading.c")
       output_stream.insert_file(filename)
 
-      for tok_name in self.tokenizers:
-        tok = self.tokenizers[tok_name]
-        output_stream.write("// tokenizer name: '%s'\n"%tok_name)
+      output_stream.write("enum { token_type_ignore = %d, token_type_more_input = %d, token_type_no_type = %d };\n"%
+                      (IgnoreId, MoreInputId, NoTypeId))
+
+      for tok in self.tokenizers:
+        i = tok.id
+        output_stream.write("// tokenizer name: '%s'\n"%tok.name)
         t_name = "input_trans_%d"%i
         generate_table(output_stream,t_name,tok.input_trans_table)
         for idx in range(len(tok.states)):
           state_ori = tok.states[idx]
           t_name = "state_transictions_%d_%d"%(i,idx)
           generate_table(output_stream,t_name,state_ori)
-        i = i + 1
 
       output_stream.write("enum tokens {\n")
       for t in sorted(self.terminals_idx.items(), key=operator.itemgetter(1)):
@@ -330,9 +412,8 @@ class BanksGenerator:
         output_stream.write("  { .name = \"%s\" }, // token id: %d\n"%(token,self.terminals_idx[token]))
       output_stream.write("};\n")
 
-      for couple in sorted(self.tknzr_idx.items(), key=operator.itemgetter(1)):
-        tok = self.tokenizers[couple[0]]
-        i = couple[1]
+      for tok in self.tokenizers:
+        i = tok.id
         output_stream.write("static int * sab_state_vectors_%d[] = {\n"%i)
         for idx in range(len(tok.states)):
           t_name = "state_transictions_%d_%d"%(i,idx)
@@ -340,19 +421,19 @@ class BanksGenerator:
         output_stream.write("\n};\n")
 
       output_stream.write("static struct sab_tknzr_tables sab_tokenizers[] = {\n")
-      for tok in sorted(self.tknzr_idx.items(), key=operator.itemgetter(1)):
-        tok_tables = self.tokenizers[tok[0]]
+      for tok_tables in self.tokenizers:
         output_stream.write("{\n")
         output_stream.write("  .name = \"%s\",\n"%tok_tables.name)
         output_stream.write("  .n_inputs = %d,\n"%len(tok_tables.input_trans))
-        output_stream.write("  .state_vectors = sab_state_vectors_%d,\n"%tok[1])
-        output_stream.write("  .input_translation = input_trans_%d,\n"%tok[1])
+        output_stream.write("  .state_vectors = sab_state_vectors_%d,\n"%tok_tables.id)
+        output_stream.write("  .input_translation = input_trans_%d,\n"%tok_tables.id)
         output_stream.write("},\n")
       output_stream.write("};\n")
 
-      output_stream.write("struct sab_tknzr_tables * current_tknzr = &sab_tokenizers[0];\n")
-
+      self.__generate_token_actions(output_stream,self.terminals_idx,self.tknzr_idx)
       filename = os.path.join(self.runtime_path,"tokenizer.c")
+      output_stream.insert_file(filename)
+      filename = os.path.join(self.runtime_path,"parser.c")
       output_stream.insert_file(filename)
 
 
@@ -406,7 +487,7 @@ class BanksGenerator:
       nfa = token[1]
       ttype = token[2]
 
-      if label not in grammar_terminals and ttype != Ignore:
+      if label not in grammar_terminals and ttype != Ignore and ttype != MoreInput:
         self.tokenizers_not_used_symbols.append(label)
         continue
 
@@ -455,9 +536,8 @@ class BanksGenerator:
     else:
       tokenizers = {}
 
-
     tokenizers["$default"] = dict_data["tokens"]
-    
+
     if dict_data.has_key("types"):
       other_types = dict_data["types"]
     else:
@@ -474,6 +554,7 @@ class BanksGenerator:
         accept_action = dict_data["accept_action"],
         symb_descr = dict_data["symb_descr"],
         other_types = other_types,
+        token_actions = dict_data["token_actions"],
         options = options)
 
 def do_work():
