@@ -68,8 +68,8 @@ int sab_tokenizer_next_token(sab_tokenizer_t * self,
     SAB_LOC_UPDATE(self->loc,ch);
     self->buf[buf_ptr++] = ch; self->buf[buf_ptr] = 0;
 
-    //printf("input: %d, curr_state: %d, next_state: %d, accepting: %d, buf: '%s'\n",
-        //input,state,next_state,accepting,self->buf);
+//    printf("input: %d, curr_state: %d, next_state: %d, accepting: %d, buf: '%s'\n",
+//       input,state,next_state,accepting,self->buf);
 
     state = next_state;
   }
