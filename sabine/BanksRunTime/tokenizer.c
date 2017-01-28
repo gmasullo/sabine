@@ -25,23 +25,23 @@ sab_tokenizer_t * sab_tokenizer_new(sab_stream_t * stream) {
 #define TRACK_ME printf("HERE %s:%d\n",__FILE__,__LINE__)
 
 int sab_tokenizer_next_token(sab_tokenizer_t * self, 
-    struct sab_tknzr_tables * tables,
-    sab_stack_element_t * lookahead,
-    int get_more_input) {
+    sab_stack_element_t * lookahead) {
   sab_stream_t * stream = self->stream;
   int * state_pntr;
   int state;
   int buf_len,buf_ptr;
   sab_loc_t start_loc; 
+  struct sab_tknzr_tables * tables;
+  int tknzr_idx;
 
 
-  int tknzr_idx = self->tknzr_stack[self->tknzr_stack_ptr];
 
+reset_buffer:
+  buf_ptr = 0;
+get_more_input:
+  tknzr_idx = self->tknzr_stack[self->tknzr_stack_ptr];
   tables = &sab_tokenizers[tknzr_idx];
-
   state = 0;
-  if(!get_more_input) 
-    buf_ptr = 0;
   SAB_LOC_COPY(self->loc,start_loc);
   while(!stream->is_eof(stream)) {
     int ch;
@@ -63,19 +63,33 @@ int sab_tokenizer_next_token(sab_tokenizer_t * self,
       lookahead->idx = accepting;
       lookahead->string = self->buf;
       lookahead->type = state_pntr[tables->n_inputs];
-      return accepting;
+      goto handle_post_actions;
     }
     SAB_LOC_UPDATE(self->loc,ch);
     self->buf[buf_ptr++] = ch; self->buf[buf_ptr] = 0;
-
-//    printf("input: %d, curr_state: %d, next_state: %d, accepting: %d, buf: '%s'\n",
-//       input,state,next_state,accepting,self->buf);
 
     state = next_state;
   }
   lookahead->idx = sab_eof;
   lookahead->string = "$eof";
   return sab_eof;
+
+handle_post_actions:
+  do_token_action(self,tknzr_idx,lookahead);
+
+  switch(lookahead->type) {
+    case token_type_more_input:
+      goto get_more_input;
+    case token_type_ignore:
+      goto reset_buffer;
+    case token_type_no_type:
+      break;
+    default:
+      // should do conversion
+      sab_semanthic_switch(lookahead);
+      break;
+  }
+  return lookahead->idx;
 }
 
 

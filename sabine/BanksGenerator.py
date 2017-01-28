@@ -75,6 +75,7 @@ def generate_token_action(banks,output_stream,tok_idx,tok_name,data,tknzr_idx):
     output_stream.write("       tknzr->tknzr_stack[++(tknzr->tknzr_stack_ptr)] = %d;\n"%tkzr)
   elif cmd == 'poptknr':
     output_stream.write("       // POPPIN\n")
+    output_stream.write("       printf(\"poppingd\\n\");\n")
     output_stream.write("       (tknzr->tknzr_stack_ptr)--;\n");
   else:
     raise ValueError("Wrong action for token '%s' (idx:%d) is not handled  '%s'"%(tok_name,tok_idx,cmd))
@@ -549,8 +550,9 @@ class BanksGenerator:
         self.tokenizers_not_used_symbols.append(label)
         continue
 
-      _id = len(self.used_types)
-      self.used_types[ttype] = _id
+      if ttype not in self.used_types:
+        _id = len(self.used_types)
+        self.used_types[ttype] = _id
 
       if not label in self.terminals_idx:
         _id =  len(self.terminals_idx)
