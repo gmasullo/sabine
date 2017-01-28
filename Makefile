@@ -9,11 +9,9 @@ gabriel:
 	@python sabine/GabrielLoader.py
 
 banks:
-	python sabine/BanksGenerator.py ./samples/BanksNeuNet/neural-network.sg     -r hl -o ./hello.c
+	python sabine/BanksGenerator.py ./samples/BanksNeuNet/neural-network.sg     -r hl -o ./hello
 	gcc -o hello hello.c hello-main.c
   
-
-
 sqltoy:
 	python samples/GabrielSqlToy/sqltoy.py
 
