@@ -44,6 +44,7 @@ class BanksGenerator:
       self.neg_inf = neg_inf
       self.neg_inf_accept = neg_inf_accept
 
+      self.states = states
       self.rules = rules
       self.def_reduces = []
       self.sab_pact = [ neg_inf ] * len(states)

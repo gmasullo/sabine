@@ -196,15 +196,11 @@ class HacketGenerator:
       self.reducer = reducer
       self.accept_func = accept_func
       self.symb_descr = pda.symb_descr
-#self.tokenizer = Tokenizer(dfa,token_actions)
-#self.tokenizer = Tokenizer({ "matches": dfa, "actions": token_actions})
       self.tokenizer = Tokenizer({ "matches": dfa, "actions": self.__get_tokenizer_actions("$default",token_actions)})
       self.tokenizers = {}
 
       if tokenizers != None:
         for ddfa in tokenizers:
-#self.tokenizers[ddfa] = Tokenizer(tokenizers[ddfa],token_actions)
-#self.tokenizers[ddfa] = Tokenizer({"matches":tokenizers[ddfa],"actions":token_actions})
           self.tokenizers[ddfa] = Tokenizer({"matches":tokenizers[ddfa],"actions":self.__get_tokenizer_actions(ddfa,token_actions)})
 
       self.tokenizers_stack = []
