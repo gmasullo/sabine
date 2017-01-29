@@ -1,6 +1,6 @@
 
 #main_target: show_targets
-main_target: banks
+main_target: turing
 
 grammar:
 	@python sabine/HacketGenerator.py
@@ -8,9 +8,13 @@ grammar:
 gabriel:
 	@python sabine/GabrielLoader.py
 
+
+turing:
+	@cd samples/BanksTuringMachine && make
+
 banks:
 	python sabine/BanksGenerator.py ./samples/BanksNeuNet/neural-network.sg     -r hl -o ./hello
-	gcc -o hello hello.c hello-main.c
+	gcc -o hello hello.c hello-main.c 
   
 sqltoy:
 	python samples/GabrielSqlToy/sqltoy.py

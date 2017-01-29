@@ -242,6 +242,9 @@ class BanksGenerator:
     grammar = Grammar(name,productions,associativity,rule_assoc,symb_descr=symb_descr)
     pda = PDA(grammar,trace_creation=False)
 
+
+
+
     self.__create_tokenizers(pda.terminals,tokenizers,token_actions)
     self.terminals_idx["$end"] = len(self.terminals_idx)
     self.__prepare_path()
@@ -381,6 +384,7 @@ class BanksGenerator:
         raise TypeError("Each single Token must be a list")
       if len(token) != 3:
         raise ValueError("Each token must be formed as [<TOKEN_LABEL>, <TOKEN_NFA>, <TOKEN_TYPE>] instead is '%s'"%(token))
+
       label = token[0]
       nfa = token[1]
       ttype = token[2]
@@ -442,6 +446,11 @@ class BanksGenerator:
       tokenizers = {}
 
     tokenizers["$default"] = dict_data["tokens"]
+#    for tok in tokenizers:
+#      print "--->",tok
+#      for t in tokenizers[tok]:
+#        print "   ->",t
+
 
     if dict_data.has_key("types"):
       other_types = dict_data["types"]

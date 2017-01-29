@@ -1,0 +1,36 @@
+// This is the syntax file to define
+// a turing machine
+
+input 
+  : "machine" IDENTIFIER "{" machine_elements "}"
+  ;
+
+name
+  : IDENTIFIER
+  ;
+
+machine_elements
+  : "regsize" 
+  ;
+
+// main tokenizer tokens
+IDENTIFIER      := '[' ~[']']* ']' | ['a'..'z' 'A'..'Z' '_'] ['a'..'z''A'..'Z''_''0'..'9']*  <string>
+BIN_NUM         := ('0' | '1')+                                                              <string>
+DEC_NUM         := ['0'..'9']+                                                               <int_const>
+HEX_NUM         := "0x" ['0'..'9' 'a'..'f' 'A'..'F']+                                        <int_const>
+
+//
+// tokenizer to parse c-style comments
+//
+c_style_start    := "/*" %ignore
+%tokenact c_style_start    <pushtknr:c_comment>
+%tokenizer c_comment {
+  c_style_stop := "*/"          %ignore
+  c_style_text := .             %ignore
+  c_style_text_new_line := '\n' %ignore
+
+  %tokenact c_style_stop        <poptknr>
+}
+
+
+

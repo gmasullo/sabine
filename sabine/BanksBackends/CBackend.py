@@ -1,0 +1,257 @@
+from Ignore import Ignore
+from Ignore import MoreInput
+import os,operator
+
+type_descriptors = {
+    "string":         [ "char *", "string",         "sem_to_string" ],
+    "string_literal": [ "char *", "string_literal", "sem_to_string_literal" ],
+    "float_const":    [ "double", "float_const",    "sem_to_double" ],
+  }
+
+class CBackend:
+  def __init__(self):
+    pass
+
+  def __generate_rules(self,output_stream,rules,nonterminals_idx):
+    output_stream.write("static struct { int rule_id; const char * descr;int n_right_symbol; int reduced_symbol; }\nsab_rules[] = {\n") 
+    for i in range(len(rules)):
+      rule = rules[i]
+      str = "  { "
+      str = str + " .rule_id = %d, "%i
+      str = str + " .descr = \"%s\", "%rule
+      #str = str + " .n_right_symbol = %d, "%len(rule.RH)
+      nonterm_id = nonterminals_idx[rule.LH]
+      #str = str + " .reduced_symbol = %d, "%nonterm_id
+      str = str + " },\n"
+      output_stream.write(str)
+    output_stream.write("};\n")
+
+  def generate_symbol_tables(self,output_stream,nonterminals,terminals):
+    output_stream.write("""static struct {
+        const char * label;
+        } sab_symbols[] = {
+""")
+    output_stream.write("// NON TERMINAL\n")
+    for t in sorted(terminals.items(), key=operator.itemgetter(1)):
+      output_stream.write("  { .label=\"%s\"/* %d */ },\n"%(t[0],t[1]))
+    output_stream.write("// TERMINAL\n")
+    for t in sorted(nonterminals.items(), key=operator.itemgetter(1)):
+      output_stream.write("  { .label=\"%s\"/* %d */ },\n"%(t[0],t[1]))
+
+    output_stream.write("};\n")
+
+  def generate_reduce_function(self,output_stream,states,rules):
+    output_stream.write("""
+        static void sab_reduce(sab_stack_element_t * res,
+        int reduced_rule,
+        int reduced_rule_size,
+        sab_stack_element_t * sem_values) {
+""")
+
+    output_stream.write("}\n")
+
+
+  def generate_table(self,output_stream,name,values,n_cols=15,digits=9):
+    output_stream.write("static int %s[%d] = {\n  "%(name,len(values)))
+    ln = len(values)
+    must_write_idx = True
+    for i in range(ln):
+      n = values[i]
+      if must_write_idx:
+        output_stream.write(" /* %04d */ "%i)
+      must_write_idx = False
+      output_stream.write("%*d"%(digits,n))
+      if i < ln-1:
+        output_stream.write(",")
+      if i % n_cols == n_cols-1:
+        output_stream.write("\n  ")
+        must_write_idx = True
+    output_stream.write("\n};\n")
+
+  def __get_token_name(self,tok_name):
+    if len(tok_name) == 1:
+       return "sab_token_%d"%ord(tok_name)
+    return "sab_token_%s"%tok_name
+
+  def __generate_token_actions(self,output_stream,tokenizers,tokens_idx,tknzr_idx):
+    output_stream.write("""static void do_token_action(
+      sab_tokenizer_t * tknzr,
+      int tknzr_idx,
+      sab_stack_element_t * lookahead) {\n""")
+
+    output_stream.write("  switch(tknzr_idx) {\n")
+    for tok_idx in range(len(tokenizers)):
+      tok = tokenizers[tok_idx]
+      output_stream.write("    case %d: // %s\n"%(tok_idx,tok.name))
+      output_stream.write("      switch(lookahead->idx) {\n");
+      for tok_name in tok.token_actions:
+        data = tok.token_actions[tok_name]
+        tk_idx = tokens_idx[tok_name]
+        output_stream.write("       case %d: // %s action: %s\n"%(tk_idx,tok_name,data))
+        self.generate_token_action(self,output_stream,tok_idx,tok_name,data,tknzr_idx)
+        output_stream.write("       break;\n");
+      output_stream.write("      }\n")
+      output_stream.write("    break;\n");
+    output_stream.write("  }")
+
+    output_stream.write("}")
+
+  def generate_token_action(self,banks,output_stream,tok_idx,tok_name,data,tknzr_idx):
+    if type(data) == type(""):
+      data = [ data ]
+    if type(data) != type([]):
+      raise ValueError("Wrong action for token '%s' (idx:%d) is not an array"%(tok_name,tok_idx))
+
+    cmd = data[0]
+
+    if cmd == 'pushtknr':
+      tname = data[1]
+      tkzr = tknzr_idx[tname]
+      output_stream.write("       // PUSHING\n")
+      output_stream.write("       printf(\"Pushing tokenizer: %s, %d\\n\");\n"%(tname,tkzr));
+      output_stream.write("       tknzr->tknzr_stack[++(tknzr->tknzr_stack_ptr)] = %d;\n"%tkzr)
+    elif cmd == 'poptknr':
+      output_stream.write("       // POPPIN\n")
+      output_stream.write("       (tknzr->tknzr_stack_ptr)--;\n");
+      output_stream.write("       printf(\"Popped toknizer: %d\\n\",tknzr->tknzr_stack[tknzr->tknzr_stack_ptr]);\n")
+    else:
+      raise ValueError("Wrong action for token '%s' (idx:%d) is not handled  '%s'"%(tok_name,tok_idx,cmd))
+
+  def generate(self,banks_data):
+    with banks_data.OutputFile(banks_data.output_file_name + ".h") as output_stream:
+      output_stream.write("#ifndef HELLO_H\n#define HELLO_H\n")
+      self.generate_semanthic_type(output_stream,banks_data.used_types)
+      filename = os.path.join(banks_data.runtime_path,"definitions.h")
+      output_stream.insert_file(filename)
+      output_stream.write("enum tokens {\n")
+      for t in sorted(banks_data.terminals_idx.items(), key=operator.itemgetter(1)):
+        token = t[0]
+        if token != "$end":
+          output_stream.write("  %s = %d,\n"%(self.__get_token_name(token),banks_data.terminals_idx[token]))
+        else:
+          output_stream.write("  sab_eof = %d,\n"%(banks_data.terminals_idx[token]))
+      output_stream.write("};\n")
+
+      output_stream.write("enum { token_type_ignore = %d, token_type_more_input = %d, token_type_no_type = %d };\n"%
+                      (banks_data.TokenizerTables.IgnoreId, banks_data.TokenizerTables.MoreInputId, banks_data.TokenizerTables.NoTypeId))
+      output_stream.write("#endif // HELLO_H\n")
+
+    with banks_data.OutputFile(banks_data.output_file_name + ".c") as output_stream:
+      self.generate_semanthic_type(output_stream,banks_data.used_types)
+      filename = os.path.join(banks_data.runtime_path,"definitions.h")
+      output_stream.insert_file(filename)
+      self.generate_semanthic_type_calls(output_stream,banks_data.used_types)
+      filename = os.path.join(banks_data.runtime_path,"leading.c")
+      output_stream.insert_file(filename)
+      filename = os.path.join(banks_data.runtime_path,"sem_value.c")
+      output_stream.insert_file(filename)
+
+      output_stream.write("enum { token_type_ignore = %d, token_type_more_input = %d, token_type_no_type = %d };\n"%
+                      (banks_data.TokenizerTables.IgnoreId, banks_data.TokenizerTables.MoreInputId, banks_data.TokenizerTables.NoTypeId))
+
+      for tok in banks_data.tokenizers:
+        i = tok.id
+        output_stream.write("// tokenizer name: '%s'\n"%tok.name)
+        t_name = "input_trans_%d"%i
+        self.generate_table(output_stream,t_name,tok.input_trans_table)
+        for idx in range(len(tok.states)):
+          state_ori = tok.states[idx]
+          t_name = "state_transictions_%d_%d"%(i,idx)
+          self.generate_table(output_stream,t_name,state_ori)
+
+      output_stream.write("enum tokens {\n")
+      for t in sorted(banks_data.terminals_idx.items(), key=operator.itemgetter(1)):
+        token = t[0]
+        if token != "$end":
+          output_stream.write("  %s = %d,\n"%(self.__get_token_name(token),banks_data.terminals_idx[token]))
+        else:
+          output_stream.write("  sab_eof = %d,\n"%(banks_data.terminals_idx[token]))
+      output_stream.write("};\n")
+
+      output_stream.write("static struct token_description token_description[] =  {\n")
+      for t in sorted(banks_data.terminals_idx.items(), key=operator.itemgetter(1)):
+        token = t[0]
+        output_stream.write("  { .name = \"%s\" }, // token id: %d\n"%(token,banks_data.terminals_idx[token]))
+      output_stream.write("};\n")
+
+      for tok in banks_data.tokenizers:
+        i = tok.id
+        output_stream.write("static int * sab_state_vectors_%d[] = {\n"%i)
+        for idx in range(len(tok.states)):
+          t_name = "state_transictions_%d_%d"%(i,idx)
+          output_stream.write("  %s,"%t_name)
+        output_stream.write("\n};\n")
+
+      output_stream.write("static struct sab_tknzr_tables sab_tokenizers[] = {\n")
+      for tok_tables in banks_data.tokenizers:
+        output_stream.write("{\n")
+        output_stream.write("  .name = \"%s\",\n"%tok_tables.name)
+        output_stream.write("  .n_inputs = %d,\n"%len(tok_tables.input_trans))
+        output_stream.write("  .state_vectors = sab_state_vectors_%d,\n"%tok_tables.id)
+        output_stream.write("  .input_translation = input_trans_%d,\n"%tok_tables.id)
+        output_stream.write("},\n")
+      output_stream.write("};\n")
+
+      output_stream.write("enum { sab_neg_inf=%d, sab_neg_inf_accept=%d };\n"%(
+            banks_data.parser.neg_inf,banks_data.parser.neg_inf_accept))
+      output_stream.write("enum { sab_table_size = %d };\n"%len(banks_data.parser.sab_table))
+      self.generate_table(output_stream,"sab_check",banks_data.parser.sab_check)
+      self.generate_table(output_stream,"sab_pact",banks_data.parser.sab_pact)
+      self.generate_table(output_stream,"sab_table",banks_data.parser.sab_table)
+      self.generate_table(output_stream,"sab_def_reduces",banks_data.parser.def_reduces)
+
+      lhs = [ ]
+      rhs = [ ]
+      for rule in banks_data.parser.rules:
+        lhs.append(banks_data.nonterminals_idx[rule.LH])
+        rhs.append(len(rule.RH))
+
+      self.generate_table(output_stream,"sab_rules_lh_symbol",lhs)
+      self.generate_table(output_stream,"sab_rules_rh_size",rhs)
+      self.generate_symbol_tables(output_stream,banks_data.nonterminals_idx,banks_data.terminals_idx)
+      self.__generate_rules(output_stream,banks_data.parser.rules,banks_data.nonterminals_idx)
+      self.generate_reduce_function(output_stream,banks_data.parser.states,banks_data.parser.rules)
+
+      self.__generate_token_actions(output_stream,banks_data.tokenizers,banks_data.terminals_idx,banks_data.tknzr_idx)
+      filename = os.path.join(banks_data.runtime_path,"tokenizer.c")
+      output_stream.insert_file(filename)
+      filename = os.path.join(banks_data.runtime_path,"parser.c")
+      output_stream.insert_file(filename)
+
+  def generate_semanthic_type(self,output_stream,used_type):
+    output_stream.write("union sem_type {\n")
+    for ty in used_type:
+      if ty == None or ty == Ignore or ty == MoreInput:
+        continue
+      if ty not in type_descriptors:
+         raise ValueError("Token type '%s' not handled by this tokenizer"%ty)
+      d = type_descriptors[ty]
+      target_type = d[0]
+      member_name = d[1]
+      output_stream.write("  %s %s;\n"%(target_type,member_name))
+    output_stream.write("};\n")
+
+  def generate_semanthic_type_calls(self,output_stream,used_type):
+    for ty in used_type:
+      if ty == None or ty == Ignore or ty == MoreInput:
+        continue
+      if ty not in type_descriptors:
+         raise ValueError("Token type '%s' not handled by this tokenizer"%ty)
+      d = type_descriptors[ty]
+      target_type = d[0]
+      target_func = d[2]
+      output_stream.write("%s %s(const char *);\n"%(target_type,target_func))
+    output_stream.write("static void sab_semanthic_switch(struct sab_stack_element_s * lookahead) {\n")
+    output_stream.write("switch(lookahead->type) {\n")
+    for ty in used_type:
+      if ty == None or ty == Ignore or ty == MoreInput:
+        continue
+      if ty not in type_descriptors:
+         raise ValueError("Token type '%s' not handled by this tokenizer"%ty)
+      d = type_descriptors[ty]
+      target_member = d[1]
+      target_function = d[2]
+      output_stream.write("case %d: lookahead->sem_value.%s = %s(lookahead->string); break;\n"%(used_type[ty],target_member,target_function))
+    output_stream.write("}\n")
+    output_stream.write("}\n")
+ 
