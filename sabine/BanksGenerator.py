@@ -12,14 +12,6 @@ from Ignore import MoreInput
 
 from BanksBackends.CBackend import CBackend
 
-
-
-   
-    
-
-
-
-
 def print_debug_idx(vec):
   print "[",
   for i in range(len(vec)):
@@ -44,6 +36,135 @@ class TokenData:
     return "<label:'%s',idx=%d, token_type=%s>"%(self.label,self.idx,self.token_type)
 
 class BanksGenerator:
+
+  class ParserTables:
+    def __init__(self,rules,states,nonterminals_dict,terminals_dict):
+      neg_inf = -len(rules)-10
+      neg_inf_accept = neg_inf - 1
+      self.neg_inf = neg_inf
+      self.neg_inf_accept = neg_inf_accept
+
+      self.rules = rules
+      self.def_reduces = []
+      self.sab_pact = [ neg_inf ] * len(states)
+      self.sab_table = [ ]
+      self.sab_check = [ ]
+
+      sta = 0
+      for st_i in range(len(states)):
+        st = states[st_i]
+        assert(st_i == st.idx)
+
+        if st.default == None:
+          self.def_reduces.append(neg_inf)
+        else:
+          self.def_reduces.append(st.default.rule)
+
+        if st.accept != None:
+          assert(st.default == None)
+          self.def_reduces[-1] = neg_inf_accept
+
+        min_idx, state_couples = self.__create_state_row(st,nonterminals_dict,terminals_dict,neg_inf)
+
+        if len(state_couples) == 0:
+          self.sab_pact[st_i] = neg_inf
+          continue
+
+        offset = 0
+        found = False
+        while not found:
+          found = True
+          idx = offset
+          for couple in state_couples:
+            if idx >= len(self.sab_table):
+              break
+            if self.sab_table[idx] != neg_inf or self.sab_check[idx] == couple[2]:
+              found = False
+              offset = offset + 1
+              break
+            idx = idx + couple[0]
+
+        idx = offset
+        self.sab_pact[st_i] = offset - min_idx
+        for couple in state_couples:
+          if idx >= len(self.sab_table):
+            add = [ neg_inf ] * (idx - len(self.sab_table) + 1)
+            self.sab_table.extend(add)
+            self.sab_check.extend(add)
+          self.sab_table[idx] = couple[1]
+          self.sab_check[idx] = couple[2]
+
+          value = self.sab_check[sta]
+          for ii in range(sta,idx):
+            if self.sab_table[ii] == neg_inf:
+              self.sab_check[ii] = value 
+            value = value + 1
+          sta = idx
+          idx = idx + couple[0]
+          
+      for i in range(len(self.sab_table)):
+        if self.sab_table[i] == neg_inf:
+          self.sab_check[i] = neg_inf
+
+    def __update_min_max(self,value,min,max):
+      if value < min:
+        min = value
+      if value > max:
+        max = value
+      return min,max
+
+    def __create_state_row(self,
+        state,
+        nonterminals_dict,
+        terminals_dict,neg_inf):
+        
+      total_elements = (len(terminals_dict)+len(nonterminals_dict))
+
+      max_idx = -total_elements
+      min_idx = total_elements
+
+      vector = [neg_inf] * total_elements
+
+      for shift in state.shifts:
+        term = shift.symb
+        term_idx = terminals_dict[shift.symb]
+        assert(term_idx < total_elements)
+        assert(vector[term_idx] == neg_inf)
+        vector[term_idx] = shift.dest
+        min_idx, max_idx = self.__update_min_max(term_idx,min_idx,max_idx)
+
+      for reduce in state.reduces:
+        term = reduce.symb
+        term_idx = terminals_dict[reduce.symb]
+        assert(term_idx < total_elements)
+        assert(vector[term_idx] == neg_inf)
+        vector[term_idx] = -reduce.rule
+        min_idx, max_idx = self.__update_min_max(term_idx,min_idx,max_idx)
+
+      for goto in state.gotos:
+        term = goto.symb
+        term_idx = nonterminals_dict[goto.symb]
+        assert(term_idx < total_elements)
+        assert(vector[term_idx] == neg_inf)
+        vector[term_idx] = goto.dest
+        min_idx, max_idx = self.__update_min_max(term_idx,min_idx,max_idx)
+
+      if min_idx > max_idx:
+        return 0, []
+      vector = vector[min_idx:max_idx+1]
+      couples = [[0,vector[0],min_idx]]
+      idx = 1
+
+      while idx < len(vector):
+        if vector[idx] != neg_inf:
+          prev_couple  = couples[-1]
+          prev_couple[0] = idx - prev_couple[0]
+          couple = [idx, vector[idx], idx + min_idx  ] 
+          couples.append(couple)
+        idx = idx + 1
+
+      return min_idx,couples
+
 
   class TokenizerTables:
     IgnoreId = -33
@@ -124,6 +245,16 @@ class BanksGenerator:
     self.terminals_idx["$end"] = len(self.terminals_idx)
     self.__prepare_path()
 
+    base = len(self.terminals_idx)
+    self.nonterminals_idx = { }
+
+    for nonterm in pda.nonterminals:
+      if nonterm not in self.nonterminals_idx:
+        _id = len(self.nonterminals_idx) + base
+        self.nonterminals_idx[nonterm] = _id
+
+    self.parser = self.ParserTables(grammar.productions,pda.states,self.nonterminals_idx,self.terminals_idx)
+
 
   def __create_tokenizers(self,grammar_terminals,tokenizers,token_actions):
     self.tokenizers = [ ]
@@ -167,82 +298,6 @@ class BanksGenerator:
     f = open(filename,"w")
     self.pda.describe(f)
     f.close()
-
-
-#  def __generate_symbols_tables(self,output_stream):
-#    # terminals
-#    self.backend_class.generate_symbol_table(output_stream,
-#        self.terminals,
-#        self.used_types,
-#        self.nonterminals,
-#        self.nonterminals_descr,
-#        self.other_types)
-
-#  def __generate_parser_tables(self,output_stream):
-#    self.backend_class.generate_parser_tables(
-#        self.nonterminals, self.nonterminals_dict,
-#        self.terminals,self.terminals_dict,
-#        self.parser_rules,
-#        self.parser_states,output_stream)
-
-#  def __generate_reduce_function_list(self,states,rules):
-#    functions = { }
-#
-#    for state in states:
-#      if state.default != None and state.default.rule_data != None:
-#        func = state.default.rule_data
-#        rule_id = state.default.rule
-#        rule = rules[rule_id]
-#        if func is not None: 
-#          if func not in functions:
-#            functions[func] = { rule_id: rule }
-#          else:
-#            if rule_id not in functions[func]:
-#              functions[func][rule_id] = rule
-#
-#      for reduce in state.reduces:
-#        if reduce.rule_data == None:
-#          continue
-#        func = reduce.rule_data
-#        rule_id = reduce.rule
-#        rule = rules[rule_id]
-#        if func not in functions:
-#          functions[func] = { rule_id: rule }
-#        else:
-#          if rule_id not in functions[func]:
-#            functions[func][rule_id] = rule
-#
-#    self.reduce_functions = functions
-
-#  def __generate_tokenizer_tables(self,tokenizer,output_stream): # delete me!!!
-#    inputs_trans = { }
-#    for i in range(len(tokenizer.states)):
-#      state = tokenizer.states[i]
-#      for inp in state.transitions:
-#        assert(len(state.transitions[inp].keys()) == 1)
-#        dest_state = state.transitions[inp].keys()[0]
-#        if not inp in inputs_trans:
-#          idx = len(inputs_trans)
-#          inputs_trans[inp] = len(inputs_trans)
-#
-#    states = [ ]
-#    state_data = [ ]
-#    for i in range(len(tokenizer.states)):
-#      t_state = tokenizer.states[i]
-#      state =  [-1] * len(inputs_trans)
-#      if t_state.is_accepting:
-#        state.append(t_state.data.idx)
-#      else:
-#        state.append(-1)
-#      for direct_inp in t_state.transitions:
-#        dest_state = t_state.transitions[direct_inp].keys()[0]
-#        trans_inp = inputs_trans[direct_inp]
-#        assert(trans_inp < len(inputs_trans))
-#        state[trans_inp] = dest_state
-#      states.append(state)
-#      state_data.append([t_state.is_accepting,t_state.data])
-#    return states, state_data, inputs_trans 
-###########################################################
 
   class OutputFile:
     """
