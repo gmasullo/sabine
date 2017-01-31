@@ -1,16 +1,53 @@
-from Ignore import Ignore
-from Ignore import MoreInput
-import os,operator
+import os,operator,sys
+
+from Ignore import Ignore,MoreInput
+from nfa import NFA
+from dfa import DFA
+import NFAlib
 
 type_descriptors = {
     "string":         [ "char *", "string",         "sem_to_string" ],
     "string_literal": [ "char *", "string_literal", "sem_to_string_literal" ],
     "float_const":    [ "double", "float_const",    "sem_to_double" ],
+    "int_const":    [ "int", "int_const",    "sem_to_int" ],
   }
 
 class CBackend:
+  IDENT = 0
+  CHAR = 1
+  NUMBER = 2
+  SIZE = 3
+  rule_translator_dfa = DFA(NFA.alternative([ 
+        NFA.sequence([
+          NFA.i("$"),
+          NFA.plus(NFA.chars_set([["0","9"]]))], NUMBER),
+        NFA.s("$size",SIZE),
+        NFA.s('\n',CHAR),
+        NFAlib.dot(CHAR),
+      ]))
   def __init__(self):
     pass
+
+  def __translate_rule(self,text,output_stream,rule):
+    start_idx = 0
+    llen = len(text)
+    while start_idx < llen:
+      ret = self.rule_translator_dfa.run(text,consume_all_input=False,start_idx=start_idx)
+      code = ret[1][0]
+      s = ret[3]
+      if code == self.CHAR:
+        output_stream.write(s)
+      elif code == self.NUMBER:
+        num =  int(s[1:])
+        if num == 0:
+          el = "ret.sem_value"
+        else:
+          el = "sem_values[%d].sem_value"%num
+        output_stream.write(el)
+      elif code == self.SIZE:
+        output_stream.write("%d"%len(rule.RH))
+      
+      start_idx = start_idx + len(s)
 
   def __generate_rules(self,output_stream,rules,nonterminals_idx):
     output_stream.write("static struct { int rule_id; const char * descr;int n_right_symbol; int reduced_symbol; }\nsab_rules[] = {\n") 
@@ -40,15 +77,41 @@ class CBackend:
 
     output_stream.write("};\n")
 
+  def __generate_single_rule_code(self,output_stream,rule):
+    action = rule.data
+    assert(action != None)
+    if type(action) == type(""): # this is funciton call (not yet supported by banks)
+      raise ValueError("Function call is not support by BanksGenerator (rule: %d, func: '%s')"%(rule.idx,action))
+    self.__translate_rule(action.get_text(),output_stream,rule)
+
   def generate_reduce_function(self,output_stream,states,rules):
     output_stream.write("""
-        static void sab_reduce(sab_stack_element_t * res,
+static int sab_reduce(sab_stack_element_t * res,
         int reduced_rule,
         int reduced_rule_size,
         sab_stack_element_t * sem_values) {
+    int return_value;
+    return_value = 1;
+   //printf("@@@@@@ reducing rule %d of size %d\\n",reduced_rule,reduced_rule_size);
+   switch(reduced_rule) {
 """)
-
-    output_stream.write("}\n")
+    for rule in rules:
+      if rule.data != None:
+        output_stream.write("     case %d: // %s\n"%(rule.idx,rule))
+        self.__generate_single_rule_code(output_stream,rule)
+        output_stream.write("     break;\n")
+      else:
+        output_stream.write("// rule %s (is handled in default)\n"%rule)
+    output_stream.write("""
+       default:
+         // default is copy the first value of the rule as result
+         // this is the same as doing nothing (the returned element
+         // is already in right place
+        return_value = 0;
+        break;
+    }
+    return return_value;
+}\n""")
 
 
   def generate_table(self,output_stream,name,values,n_cols=15,digits=9):
@@ -126,10 +189,13 @@ class CBackend:
       output_stream.write("enum tokens {\n")
       for t in sorted(banks_data.terminals_idx.items(), key=operator.itemgetter(1)):
         token = t[0]
-        if token != "$end":
-          output_stream.write("  %s = %d,\n"%(self.__get_token_name(token),banks_data.terminals_idx[token]))
-        else:
+        if token == "$end":
           output_stream.write("  sab_eof = %d,\n"%(banks_data.terminals_idx[token]))
+        elif token == "$invalid_char":
+          output_stream.write("  sab_invalid_char = %d,\n"%(banks_data.terminals_idx[token]))
+        else:
+          assert(token[0] != '$')
+          output_stream.write("  %s = %d,\n"%(self.__get_token_name(token),banks_data.terminals_idx[token]))
       output_stream.write("};\n")
 
       output_stream.write("enum { token_type_ignore = %d, token_type_more_input = %d, token_type_no_type = %d };\n"%
@@ -162,10 +228,13 @@ class CBackend:
       output_stream.write("enum tokens {\n")
       for t in sorted(banks_data.terminals_idx.items(), key=operator.itemgetter(1)):
         token = t[0]
-        if token != "$end":
-          output_stream.write("  %s = %d,\n"%(self.__get_token_name(token),banks_data.terminals_idx[token]))
-        else:
+        if token == "$end":
           output_stream.write("  sab_eof = %d,\n"%(banks_data.terminals_idx[token]))
+        elif token == "$invalid_char":
+          output_stream.write("  sab_invalid_char = %d,\n"%(banks_data.terminals_idx[token]))
+        else:
+          assert(token[0] != '$')
+          output_stream.write("  %s = %d,\n"%(self.__get_token_name(token),banks_data.terminals_idx[token]))
       output_stream.write("};\n")
 
       output_stream.write("static struct token_description token_description[] =  {\n")

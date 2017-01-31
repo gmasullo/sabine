@@ -1,23 +1,61 @@
+/////////////////////////////////////////
 // This is the syntax file to define
 // a turing machine
-
+//
 input 
-  : "machine" IDENTIFIER "{" machine_elements "}"
+  : MACHINE name "{" machine_elements "}"  %{
+    printf("Machine created with name: '%s', rule size: %d\n",$2.string,$size);
+  %}
+  ;
+
+
+machine_elements
+  : machine_elements ";" machine_element
+  | machine_element
+  ;
+
+machine_element
+  : reg_size_element
+  | states_list_element
+  ;
+
+
+reg_size_element
+  : REG_SIZE '=' num %{
+      printf("Register size is %d\n",$3.int_const);
+    %}
+  ;
+
+states_list_element 
+  : STATES '{' state_name + '}' %{
+    printf("State statement\n");
+  %}
+  ;
+
+num
+  : DEC_NUM 
+  | HEX_NUM
+  | BIN_NUM
   ;
 
 name
   : IDENTIFIER
   ;
 
-machine_elements
-  : "regsize" 
+state_name
+  : IDENTIFIER
   ;
 
+
 // main tokenizer tokens
+MACHINE         := "machine"
+STATES          := "states"
+REG_SIZE        := "reg_size"
 IDENTIFIER      := '[' ~[']']* ']' | ['a'..'z' 'A'..'Z' '_'] ['a'..'z''A'..'Z''_''0'..'9']*  <string>
-BIN_NUM         := ('0' | '1')+                                                              <string>
+BIN_NUM         := "0b" ('0' | '1')+                                                          <string>
 DEC_NUM         := ['0'..'9']+                                                               <int_const>
 HEX_NUM         := "0x" ['0'..'9' 'a'..'f' 'A'..'F']+                                        <int_const>
+BLANKS          := [ ' ' '\t' '\r' '\n' ]+                                                   %ignore
 
 //
 // tokenizer to parse c-style comments

@@ -206,7 +206,7 @@ class NFA:
     return len(self.states)
 
 
-  def run(self,input_string,trace_execution=False,consume_all_input=True):
+  def run(self,input_string,trace_execution=False,consume_all_input=True,start_idx=0):
     """
       Run the NFA against the input_string.
 
@@ -222,12 +222,15 @@ class NFA:
     if type(input_string) != type(""):
       raise TypeError(input_string)
 
+    if (start_idx >= len(input_string) or start_idx <  0) and input_string != "":
+       raise ValueError("Invalid index %d (range is 0..%d)"%(start_idx,len(input_string)-1))
+
     idx = 0
     current_state = self.get_epsilon_closure(idx)
     done = False
     matched_input = ""
 
-    for ch_idx in range(len(input_string)):
+    for ch_idx in range(start_idx,len(input_string)):
       ch = input_string[ch_idx]
       if trace_execution:
         print "Current state: %s, Current Input: '%s' going to "%(current_state,ch),

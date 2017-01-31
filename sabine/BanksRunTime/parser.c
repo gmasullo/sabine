@@ -1,12 +1,11 @@
 #include <assert.h>
 
-static int parse_stream(sab_stream_t * stream) {
+static int parse_stream(sab_stream_t * stream, void * context) {
   static sab_stack_element_t sem_stack[3000];
   static int sta_stack[3000];
   int tk;
   sab_tokenizer_t * tokenizer;
   sab_stack_element_t lookahead;
-  int must_log = 1;
 
   tokenizer = sab_tokenizer_new(stream);
 
@@ -36,13 +35,16 @@ start:
 read_lookahead:
     if(lookahead.idx == -2) {
       tk = tokenizer->next_token(tokenizer,&lookahead);
-    }
-
 #ifdef SAB_TRACE
-    printf("lookahead is %d '%s'\n",
-        lookahead.idx,
-        sab_symbols[lookahead.idx].label);
+    if(lookahead.idx >= 0) 
+      printf("lookahead is now %d '%s'\n",
+          lookahead.idx,
+          sab_symbols[lookahead.idx].label);
+    else
+      printf("lookahead is invalid (read '%s')\n",
+          lookahead.string);
 #endif
+    }
 
     sab_n += lookahead.idx;
     if(sab_n < 0 || sab_n >= sab_table_size || sab_check[sab_n] != lookahead.idx) 
@@ -56,9 +58,13 @@ read_lookahead:
     }
 
 #ifdef SAB_TRACE
-    printf("Shift and goto to state %d\n",sab_n);
+    printf("Shift '%s'and goto to state %d\n",
+        sab_symbols[lookahead.idx].label,
+        sab_n);
 #endif
-    sem_stack[++stack_pointer].idx = lookahead.idx;
+    ++stack_pointer;
+    sem_stack[stack_pointer].idx = lookahead.idx;
+    sem_stack[stack_pointer].sem_value = lookahead.sem_value;
     sta_stack[stack_pointer] = sab_n;
     lookahead.idx = -2;
     continue;
@@ -90,9 +96,11 @@ reduce: // sab_n contains the rule to reduced
     assert(stack_pointer >= sab_rules_rh_size[sab_n]);
 
 
-    stack_pointer -= sab_rules_rh_size[sab_n];
     sab_stack_element_t ret;
-    sab_reduce(&ret, sab_n, sab_rules_rh_size[sab_n], &(sem_stack[stack_pointer]));
+    stack_pointer -= sab_rules_rh_size[sab_n];
+    if(sab_reduce(&ret, sab_n, sab_rules_rh_size[sab_n], &(sem_stack[stack_pointer]))) {
+      sem_stack[stack_pointer].sem_value = ret.sem_value;
+    } 
 
     // check for a goto
     state = sta_stack[stack_pointer];
@@ -125,8 +133,8 @@ endme:
   return 0;
 }
 
-int parse_file(const char * filename) {
+int parse_file(const char * filename, void * context) {
   sab_stream_t  * file;
   file = (sab_stream_t*)sab_file_stream_new(filename);
-  return parse_stream(file);
+  return parse_stream(file,context);
 }

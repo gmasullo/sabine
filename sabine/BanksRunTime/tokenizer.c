@@ -22,6 +22,7 @@ sab_tokenizer_t * sab_tokenizer_new(sab_stream_t * stream) {
 }
 
 
+
 #define TRACK_ME printf("HERE %s:%d\n",__FILE__,__LINE__)
 
 int sab_tokenizer_next_token(sab_tokenizer_t * self, 
@@ -34,10 +35,9 @@ int sab_tokenizer_next_token(sab_tokenizer_t * self,
   struct sab_tknzr_tables * tables;
   int tknzr_idx;
 
-
-
 reset_buffer:
   buf_ptr = 0;
+  self->buf[buf_ptr] = 0;
 get_more_input:
   tknzr_idx = self->tknzr_stack[self->tknzr_stack_ptr];
   tables = &sab_tokenizers[tknzr_idx];
@@ -56,11 +56,19 @@ get_more_input:
     next_state = state_pntr[input];
     accepting = state_pntr[tables->n_inputs+1];
 
+#ifdef SAB_TRACE_TOKENIZER
+    printf("Tokenizer - status is %d, read ch: %d ('%c')\n",
+        state,ch,isprint(ch)?ch:'.');
+#endif
+
     if(next_state == -1) {
       stream->unget_char(stream,ch);
       SAB_LOC_COPY(start_loc,lookahead->start_loc);
       SAB_LOC_COPY(self->loc,lookahead->end_loc);
-      lookahead->idx = accepting;
+      if(accepting != -1)
+        lookahead->idx = accepting;
+      else
+        lookahead->idx = sab_invalid_char;
       lookahead->string = self->buf;
       lookahead->type = state_pntr[tables->n_inputs];
       goto handle_post_actions;

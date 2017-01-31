@@ -1,8 +1,11 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include "parser.h"
-int main() {
-  //file = (sab_stream_t*)sab_file_stream_new(
-  parse_file("/Users/gmasullo/dev/sabine/samples/BanksNeuNet/simple-neunet.nn");
+int main(int ac, char ** av) {
+  if(ac <= 1) {
+    printf("Please provide a machine filename\n");
+    exit(1);
+  }
+  parse_file(av[1],0);
 }
 

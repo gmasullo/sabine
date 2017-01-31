@@ -79,4 +79,4 @@ int sab_tokenizer_next_token(sab_tokenizer_t * self,
 sab_file_stream_t * sab_file_stream_new(const char * filename);
 sab_tokenizer_t *   sab_tokenizer_new(sab_stream_t * stream);
 const char *        sab_get_token_string(int tok_id);
-int                 parse_file(const char * filename);
+int                 parse_file(const char * filename, void *);

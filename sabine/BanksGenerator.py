@@ -1,5 +1,6 @@
 # TODO:
-#       add a check that every token is defined somewhere
+#      -  add a check that every token is defined somewhere
+#      - tokens "implicetily" defined in the grammar as string are not working!!!!
 import argparse,os,sys,imp
 from copy import deepcopy,copy
 import GabrielLoader 
@@ -166,6 +167,11 @@ class BanksGenerator:
 
       return min_idx,couples
 
+  def __generate_pda_description(self,pda,outputfilename):
+    f = open(outputfilename,"w")
+    pda. describe(output_stream=f)
+    f.close()
+
 
   class TokenizerTables:
     IgnoreId = -33
@@ -242,11 +248,12 @@ class BanksGenerator:
     grammar = Grammar(name,productions,associativity,rule_assoc,symb_descr=symb_descr)
     pda = PDA(grammar,trace_creation=False)
 
-
-
+    if self.output_descr !=  None:
+      self.generate_pda_descr(pda,self.output_descr)
 
     self.__create_tokenizers(pda.terminals,tokenizers,token_actions)
     self.terminals_idx["$end"] = len(self.terminals_idx)
+    self.terminals_idx["$invalid_char"] = len(self.terminals_idx)
     self.__prepare_path()
 
     base = len(self.terminals_idx)
@@ -298,9 +305,9 @@ class BanksGenerator:
     self.runtime_path = os.path.join(self.own_path,"BanksRunTime")
     print "Runtime living in '%s'"%(self.runtime_path)
 
-  def generate_pda_descr(self,filename):
+  def generate_pda_descr(self,pda,filename):
     f = open(filename,"w")
-    self.pda.describe(f)
+    pda.describe(f)
     f.close()
 
   class OutputFile:

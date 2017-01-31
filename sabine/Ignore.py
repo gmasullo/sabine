@@ -9,10 +9,14 @@ class MoreInput:
 class Action(object):
   def __init__(self):
     raise "Action class cannot be instantiated"
+  def get_text(self):
+    raise "Action class cannot be instantiated, directly"
 
 
 class ActionLiteral(Action):
   def __init__(self,text):
     self.text = text
+  def get_text(self):
+    return self.text
 
 
