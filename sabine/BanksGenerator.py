@@ -322,7 +322,7 @@ class BanksGenerator:
   def __prepare_path(self):
     self.own_path = os.path.dirname(os.path.realpath(__file__)) 
     self.runtime_path = os.path.join(self.own_path,"BanksRunTime")
-    print "Runtime living in '%s'"%(self.runtime_path)
+    print " - using runtime in '%s'"%(self.runtime_path)
 
   def generate_pda_descr(self,pda,filename):
     f = open(filename,"w")
@@ -367,10 +367,12 @@ class BanksGenerator:
       self.f.write("\n#line %d \"%s\"\n"%(self.line_count,self.name))
 
     def __exit__(self,type,value,traceback):
+      print " - closing file '%s'"%self.name
       self.f.close()
       self.f = None
 
     def __enter__(self):
+      print " - opening file '%s'"%self.name
       self.f = open(self.name,"w")
       return self
 
@@ -504,10 +506,10 @@ def do_work():
 #  reducer = load_module(args.reducer)
 #  print "ok"
   reducer = None
-  print "Checking if semantic converter exists (%s)..."%args.sem_convert
+  print " - checking if semantic converter exists (%s)..."%args.sem_convert,
   sem_convert = load_module(args.sem_convert)
   print "ok"
-  print "Loading grammar '%s'..."%args.grammar_file,
+  print " - loading grammar '%s'..."%args.grammar_file,
   grammar_data = GabrielLoader.get_parser_data(args.grammar_file,opt_trace=False)
   print "ok"
 

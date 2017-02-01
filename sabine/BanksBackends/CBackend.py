@@ -87,7 +87,7 @@ class CBackend:
     self.__translate_rule(action.get_text(),output_stream,len(rule.RH))
 
   def __generate_single_midrule_code(self,output_stream,rule_size,action):
-    output_stream.write(action.get_text())
+    self.__translate_rule(action.get_text(),output_stream,rule_size)
 
   def generate_midrule_function(self,output_stream,states,rules):
     output_stream.write("""
@@ -101,11 +101,11 @@ static int sab_midrule(
 """)
     for state in states:
      if len(state.data_lst):
-       print "-->",state.data_lst,dir(state)
        output_stream.write("case %d:\n"%state.idx)
        rule_size = state.data_lst[0][0]
        action = state.data_lst[0][1]
-       self.__generate_single_midrule_code(output_stream,rule_size,action)
+#self.__generate_single_midrule_code(output_stream,rule_size,action)
+       self.__translate_rule(action.get_text(),output_stream,rule_size)
        output_stream.write("break;\n")
     output_stream.write("""}
    return 0;

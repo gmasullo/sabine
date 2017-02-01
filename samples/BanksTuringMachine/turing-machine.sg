@@ -10,7 +10,7 @@ input
 
 
 machine_elements
-  : machine_elements ";" %{ printf("midrule\n"); %} machine_element
+  : machine_elements ";" %{ printf("midrule %d\n",$size); %} machine_element
   | machine_element
   ;
 
