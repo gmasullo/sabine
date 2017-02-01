@@ -12,7 +12,7 @@ class TokenizerPusher:
   def __init__(self,reducer,tokenizer_to_be_pushed):
     self.reducer = reducer
     self.tokenizer_to_be_pushed = tokenizer_to_be_pushed
-    print "PUSHER ", tokenizer_to_be_pushed 
+#print "PUSHER ", tokenizer_to_be_pushed 
 
   def __call__(self,values):
     self.reducer.push(tokenizer_to_be_pushed)
@@ -429,7 +429,6 @@ class HacketGenerator:
         cmd = action[0]
         arg = action[1]
       if cmd == "pushtknr":
-        print "PUSHING TOKNIZER",arg
         if arg not in self.tokenizers:
           raise ValueError("Tokenizer '%s' not defined"%arg)
         self.tokenizers_stack.append(self.tokenizer)

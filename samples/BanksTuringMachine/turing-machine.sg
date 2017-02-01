@@ -10,15 +10,25 @@ input
 
 
 machine_elements
-  : machine_elements ";" machine_element
+  : machine_elements ";" %{ printf("midrule\n"); %} machine_element
   | machine_element
   ;
 
 machine_element
   : reg_size_element
   | states_list_element
+  | test_element
   ;
 
+test_element
+  : num num num num %{ 
+    printf("1:%d,2:%d,3:%d,4:%d\n",
+        $1.int_const,
+        $2.int_const,
+        $3.int_const,
+        $4.int_const);
+  %}
+  ;
 
 reg_size_element
   : REG_SIZE '=' num %{
@@ -27,7 +37,8 @@ reg_size_element
   ;
 
 states_list_element 
-  : STATES '{' state_name + '}' %{
+  //: STATES '{' state_name + %{ printf("HELLO\n"); %} '}' %{
+  : STATES '{' num + %{ printf("HELLO\n"); %} '}' %{
     printf("State statement\n");
   %}
   ;

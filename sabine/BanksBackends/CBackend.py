@@ -10,7 +10,7 @@ type_descriptors = {
     "string_literal": [ "char *", "string_literal", "sem_to_string_literal" ],
     "float_const":    [ "double", "float_const",    "sem_to_double" ],
     "int_const":    [ "int", "int_const",    "sem_to_int" ],
-  }
+}
 
 class CBackend:
   IDENT = 0
@@ -28,7 +28,7 @@ class CBackend:
   def __init__(self):
     pass
 
-  def __translate_rule(self,text,output_stream,rule):
+  def __translate_rule(self,text,output_stream,rule_size):
     start_idx = 0
     llen = len(text)
     while start_idx < llen:
@@ -39,13 +39,15 @@ class CBackend:
         output_stream.write(s)
       elif code == self.NUMBER:
         num =  int(s[1:])
+        if num > rule_size:
+          raise ValueError("Accessing semathic value outside rule boundaries (used:%d, max allowed:%d)"%(num,rule_size))
         if num == 0:
           el = "ret.sem_value"
         else:
           el = "sem_values[%d].sem_value"%num
         output_stream.write(el)
       elif code == self.SIZE:
-        output_stream.write("%d"%len(rule.RH))
+        output_stream.write("%d"%rule_size)
       
       start_idx = start_idx + len(s)
 
@@ -82,7 +84,33 @@ class CBackend:
     assert(action != None)
     if type(action) == type(""): # this is funciton call (not yet supported by banks)
       raise ValueError("Function call is not support by BanksGenerator (rule: %d, func: '%s')"%(rule.idx,action))
-    self.__translate_rule(action.get_text(),output_stream,rule)
+    self.__translate_rule(action.get_text(),output_stream,len(rule.RH))
+
+  def __generate_single_midrule_code(self,output_stream,rule_size,action):
+    output_stream.write(action.get_text())
+
+  def generate_midrule_function(self,output_stream,states,rules):
+    output_stream.write("""
+static int sab_midrule(
+        int state,
+        sab_stack_element_t * sem_values) {
+    int return_value;
+    return_value = 1;
+   //printf("@@@@@@ reducing rule %d of size %d\\n",reduced_rule,reduced_rule_size);
+   switch(state) {
+""")
+    for state in states:
+     if len(state.data_lst):
+       print "-->",state.data_lst,dir(state)
+       output_stream.write("case %d:\n"%state.idx)
+       rule_size = state.data_lst[0][0]
+       action = state.data_lst[0][1]
+       self.__generate_single_midrule_code(output_stream,rule_size,action)
+       output_stream.write("break;\n")
+    output_stream.write("""}
+   return 0;
+   };
+""")
 
   def generate_reduce_function(self,output_stream,states,rules):
     output_stream.write("""
@@ -280,6 +308,7 @@ static int sab_reduce(sab_stack_element_t * res,
       self.generate_symbol_tables(output_stream,banks_data.nonterminals_idx,banks_data.terminals_idx)
       self.__generate_rules(output_stream,banks_data.parser.rules,banks_data.nonterminals_idx)
       self.generate_reduce_function(output_stream,banks_data.parser.states,banks_data.parser.rules)
+      self.generate_midrule_function(output_stream,banks_data.parser.states,banks_data.parser.rules)
 
       self.__generate_token_actions(output_stream,banks_data.tokenizers,banks_data.terminals_idx,banks_data.tknzr_idx)
       filename = os.path.join(banks_data.runtime_path,"tokenizer.c")

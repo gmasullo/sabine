@@ -7,7 +7,7 @@ turing: $(parser_name).o turing.o
 
 
 $(parser_name).c $(parser_name).h: $(grammar_file) ../../sabine/BanksGenerator.py $(banks_runtime)
-	@python ../../sabine/BanksGenerator.py  $(grammar_file) -o $(parser_name)  -r NeuNetReducer.NeuNetReducer -d grammar.output 
+	python ../../sabine/BanksGenerator.py  $(grammar_file) -o $(parser_name)  -r NeuNetReducer.NeuNetReducer -d grammar.output 
 
 parser.o: parser.c
 	@gcc -c -o parser.o parser.c -g

@@ -1,7 +1,23 @@
 # TODO:
 #      -  add a check that every token is defined somewhere
 #      - tokens "implicetily" defined in the grammar as string are not working!!!!
-import argparse,os,sys,imp
+# 
+# In the documentation should be noted that mid-rule actions behave differently
+# from how they behave with bison:
+# - in bison, mid-rule actions counts as an element of the rule, effectively
+#   adding  an index more at end. 
+# - in sabine, mid-rule actions are only executed when the symbol on their
+#   left is shifted either reduced, but they do not count as a new rule component
+# As an example, consider:
+#
+#   symb_A : symb_B symb_C %{ /* mid-rule action */ %} symb_D %{ $$ = $3 }%
+#
+# using bison, in the action to reduce the rule ( "$$ = $3") the $3 refers
+# the value returned by mid-rule  "/* mid-rule action */".
+# using sabine, instead, the $3 refer to symb_D
+
+
+import argparse,os,sys,imp,traceback
 from copy import deepcopy,copy
 import GabrielLoader 
 import operator
@@ -256,6 +272,10 @@ class BanksGenerator:
     self.terminals_idx["$invalid_char"] = len(self.terminals_idx)
     self.__prepare_path()
 
+    for s in grammar.terminals:
+      if s not in self.terminals_idx:
+        raise ValueError("Symbol '%s' is used in the productions, but not defined as terminal neither as nonterminal"%(s))
+
     base = len(self.terminals_idx)
     self.nonterminals_idx = { }
 
@@ -276,7 +296,6 @@ class BanksGenerator:
 
     dfas = {}
 
-    print "Tokenizers:"
     for tok_name in tokenizers:
       dfas[tok_name] = self.__tokenizer(tok_name,tokenizers[tok_name],grammar_terminals)
 
@@ -499,7 +518,15 @@ def do_work():
     "generate-skeleton": args.reducer_skeleton
   }
 
-  banks = BanksGenerator.fromDict(grammar_data,reducer,sem_convert(),options)
+  try:
+    banks = BanksGenerator.fromDict(grammar_data,reducer,sem_convert(),options)
+  except ValueError,e:
+    if args.dump_stack:
+       print '-'*60
+       traceback.print_exc(file=sys.stdout)
+       print '-'*60
+    print "\nError:",e
+    sys.exit(1)
   banks.generate()
 
 def load_module(reducer_name):
@@ -536,6 +563,9 @@ def parse_cmd_line():
   parser.add_argument('-s', '--sem-convert',help="""class to be used as semanthic values convert (for terminal symbols). must be in the form 'module.class' and module must be reachable from PYTHON_PATH either in current directory""")
   parser.add_argument('-d', '--pda-descr',help="""generate description of pda""")
   parser.add_argument('-k', '--reducer-skeleton',help="""generate reducer skeleton from reducing functions""")
+  parser.add_argument('-x', '--stack-on_exc',
+      action="store_true", dest="dump_stack", default=False,
+      help="""When a exception is thrown for a error into the grammar, dump the back trace (useful for sabine developer) """)
 
   args = parser.parse_args()
 

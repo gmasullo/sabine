@@ -66,6 +66,7 @@ read_lookahead:
     sem_stack[stack_pointer].idx = lookahead.idx;
     sem_stack[stack_pointer].sem_value = lookahead.sem_value;
     sta_stack[stack_pointer] = sab_n;
+    sab_midrule(sab_n,sem_stack);
     lookahead.idx = -2;
     continue;
 
@@ -95,7 +96,6 @@ reduce: // sab_n contains the rule to reduced
 
     assert(stack_pointer >= sab_rules_rh_size[sab_n]);
 
-
     sab_stack_element_t ret;
     stack_pointer -= sab_rules_rh_size[sab_n];
     if(sab_reduce(&ret, sab_n, sab_rules_rh_size[sab_n], &(sem_stack[stack_pointer]))) {
@@ -110,6 +110,7 @@ reduce: // sab_n contains the rule to reduced
     int symb = sab_rules_lh_symbol[sab_n];
 
     sab_n = sab_pact[state] + symb;
+    sab_midrule(sab_n,sem_stack);
     if(sab_n < 0 || sab_n >= sab_table_size || sab_check[sab_n] != symb) {
 #ifdef SAB_TRACE
       printf("Symbol stack top is %d\n",symb);
@@ -120,6 +121,7 @@ reduce: // sab_n contains the rule to reduced
     sab_n=sab_table[sab_n];
     sem_stack[++stack_pointer].idx = sab_rules_lh_symbol[sab_n];
     sta_stack[stack_pointer] = sab_n;
+    sab_midrule(sab_n,sem_stack);
     continue;
 accept:
     printf("Input accepted\n");
