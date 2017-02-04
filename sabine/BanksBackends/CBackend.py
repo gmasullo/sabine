@@ -28,7 +28,7 @@ class CBackend:
   def __init__(self):
     pass
 
-  def __translate_rule(self,text,output_stream,rule_size):
+  def __translate_rule(self,text,output_stream,rule_size,rule,symbols_type):
     start_idx = 0
     llen = len(text)
     while start_idx < llen:
@@ -42,9 +42,18 @@ class CBackend:
         if num > rule_size:
           raise ValueError("Accessing semathic value outside rule boundaries (used:%d, max allowed:%d)"%(num,rule_size))
         if num == 0:
-          el = "ret.sem_value"
+          el = "res->sem_value"
+          symb = rule.LH
         else:
           el = "sem_values[%d].sem_value"%num
+          symb = rule.RH[num-1]
+        if symb not in symbols_type:
+          raise ValueError("No type defined for symbol '%s'"%symb)
+        typ = symbols_type[symb]
+        if typ not in type_descriptors:
+          raise ValueError("Type defined for symbol '%s' is '%s' and is not defined"%(symb,typ))
+        tgt_member = type_descriptors[typ][1]
+        el = el + ".%s"%(tgt_member)
         output_stream.write(el)
       elif code == self.SIZE:
         output_stream.write("%d"%rule_size)
@@ -79,17 +88,14 @@ class CBackend:
 
     output_stream.write("};\n")
 
-  def __generate_single_rule_code(self,output_stream,rule):
+  def __generate_single_rule_code(self,output_stream,rule,symbols_type):
     action = rule.data
     assert(action != None)
     if type(action) == type(""): # this is funciton call (not yet supported by banks)
       raise ValueError("Function call is not support by BanksGenerator (rule: %d, func: '%s')"%(rule.idx,action))
-    self.__translate_rule(action.get_text(),output_stream,len(rule.RH))
+    self.__translate_rule(action.get_text(),output_stream,len(rule.RH),rule,symbols_type)
 
-  def __generate_single_midrule_code(self,output_stream,rule_size,action):
-    self.__translate_rule(action.get_text(),output_stream,rule_size)
-
-  def generate_midrule_function(self,output_stream,states,rules):
+  def generate_midrule_function(self,output_stream,states,rules,symbols_type):
     output_stream.write("""
 static int sab_midrule(
         int state,
@@ -102,17 +108,18 @@ static int sab_midrule(
     for state in states:
      if len(state.data_lst):
        output_stream.write("case %d:\n"%state.idx)
+       assert(len(state.data_lst[0]) == 3)
        rule_size = state.data_lst[0][0]
        action = state.data_lst[0][1]
-#self.__generate_single_midrule_code(output_stream,rule_size,action)
-       self.__translate_rule(action.get_text(),output_stream,rule_size)
+       rule = state.data_lst[0][2]
+       self.__translate_rule(action.get_text(),output_stream,rule_size,rule,symbols_type)
        output_stream.write("break;\n")
     output_stream.write("""}
    return 0;
    };
 """)
 
-  def generate_reduce_function(self,output_stream,states,rules):
+  def generate_reduce_function(self,output_stream,states,rules,symbols_type):
     output_stream.write("""
 static int sab_reduce(sab_stack_element_t * res,
         int reduced_rule,
@@ -126,7 +133,7 @@ static int sab_reduce(sab_stack_element_t * res,
     for rule in rules:
       if rule.data != None:
         output_stream.write("     case %d: // %s\n"%(rule.idx,rule))
-        self.__generate_single_rule_code(output_stream,rule)
+        self.__generate_single_rule_code(output_stream,rule,symbols_type)
         output_stream.write("     break;\n")
       else:
         output_stream.write("// rule %s (is handled in default)\n"%rule)
@@ -199,12 +206,16 @@ static int sab_reduce(sab_stack_element_t * res,
       tname = data[1]
       tkzr = tknzr_idx[tname]
       output_stream.write("       // PUSHING\n")
+      output_stream.write("#ifdef SAB_TRACE\n")
       output_stream.write("       printf(\"Pushing tokenizer: %s, %d\\n\");\n"%(tname,tkzr));
+      output_stream.write("#endif\n")
       output_stream.write("       tknzr->tknzr_stack[++(tknzr->tknzr_stack_ptr)] = %d;\n"%tkzr)
     elif cmd == 'poptknr':
       output_stream.write("       // POPPIN\n")
       output_stream.write("       (tknzr->tknzr_stack_ptr)--;\n");
+      output_stream.write("#ifdef SAB_TRACE\n")
       output_stream.write("       printf(\"Popped toknizer: %d\\n\",tknzr->tknzr_stack[tknzr->tknzr_stack_ptr]);\n")
+      output_stream.write("#endif\n")
     else:
       raise ValueError("Wrong action for token '%s' (idx:%d) is not handled  '%s'"%(tok_name,tok_idx,cmd))
 
@@ -265,12 +276,6 @@ static int sab_reduce(sab_stack_element_t * res,
           output_stream.write("  %s = %d,\n"%(self.__get_token_name(token),banks_data.terminals_idx[token]))
       output_stream.write("};\n")
 
-      output_stream.write("static struct token_description token_description[] =  {\n")
-      for t in sorted(banks_data.terminals_idx.items(), key=operator.itemgetter(1)):
-        token = t[0]
-        output_stream.write("  { .name = \"%s\" }, // token id: %d\n"%(token,banks_data.terminals_idx[token]))
-      output_stream.write("};\n")
-
       for tok in banks_data.tokenizers:
         i = tok.id
         output_stream.write("static int * sab_state_vectors_%d[] = {\n"%i)
@@ -307,8 +312,12 @@ static int sab_reduce(sab_stack_element_t * res,
       self.generate_table(output_stream,"sab_rules_rh_size",rhs)
       self.generate_symbol_tables(output_stream,banks_data.nonterminals_idx,banks_data.terminals_idx)
       self.__generate_rules(output_stream,banks_data.parser.rules,banks_data.nonterminals_idx)
-      self.generate_reduce_function(output_stream,banks_data.parser.states,banks_data.parser.rules)
-      self.generate_midrule_function(output_stream,banks_data.parser.states,banks_data.parser.rules)
+      self.generate_reduce_function(output_stream,banks_data.parser.states,banks_data.parser.rules,banks_data.symbols_types)
+      self.generate_midrule_function(output_stream,banks_data.parser.states,banks_data.parser.rules,banks_data.symbols_types)
+
+
+      for pcode in banks_data.precode:
+        output_stream.write("\n%s\n"%pcode)
 
       self.__generate_token_actions(output_stream,banks_data.tokenizers,banks_data.terminals_idx,banks_data.tknzr_idx)
       filename = os.path.join(banks_data.runtime_path,"tokenizer.c")

@@ -41,8 +41,7 @@ c_style_comment : c_style_start c_style_text c_style_stop ;
 
 assign : VAR '=' expr ;
 
-expr : expr  '+' expr  %{ hello { russo } 
-         %}
+expr : expr  '+' expr  
      | expr '-' expr  
      | expr '*' expr  
      | expr '/' expr  

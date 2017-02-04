@@ -12,14 +12,18 @@ static int parse_stream(sab_stream_t * stream, void * context) {
   register int sab_n;
 
   int counter = 0;
-  int stack_pointer = 0;
+  int stack_pointer = -1;
 
   lookahead.idx = -2;
+
+  // PUSH INITIALI STATE
+  sta_stack[++stack_pointer] = 0;
 
   while(1) {
     int state;
     if(counter++ >= 100000)
       break;
+
     state = sta_stack[stack_pointer];
     sab_n = sab_pact[state];
 
@@ -57,6 +61,8 @@ read_lookahead:
       goto reduce;
     }
 
+
+shift:
 #ifdef SAB_TRACE
     printf("Shift '%s'and goto to state %d\n",
         sab_symbols[lookahead.idx].label,
@@ -71,7 +77,7 @@ read_lookahead:
     continue;
 
 error:
-    printf("Error: unexpected symbol at line %d\n",lookahead.end_loc.line);
+    printf("Error: unexpected symbol at line %d (%s)\n",lookahead.end_loc.line,lookahead.string);
     break;
 
 def_reduce:
@@ -94,13 +100,15 @@ reduce: // sab_n contains the rule to reduced
         sab_rules[sab_n].descr);
 #endif
 
-    assert(stack_pointer >= sab_rules_rh_size[sab_n]);
+    assert(stack_pointer+1 >= sab_rules_rh_size[sab_n]);
 
     sab_stack_element_t ret;
     stack_pointer -= sab_rules_rh_size[sab_n];
+
     if(sab_reduce(&ret, sab_n, sab_rules_rh_size[sab_n], &(sem_stack[stack_pointer]))) {
-      sem_stack[stack_pointer].sem_value = ret.sem_value;
+      sem_stack[stack_pointer+1].sem_value = ret.sem_value;
     } 
+
 
     // check for a goto
     state = sta_stack[stack_pointer];
@@ -126,11 +134,6 @@ reduce: // sab_n contains the rule to reduced
 accept:
     printf("Input accepted\n");
     break;
-#if 0
-endme:
-    printf("State: %d, pact: %d, lookahead: %d (buf='%s', class='%s'), act: %d\n",
-        state,sab_n,lookahead.idx,lookahead.string,sab_symbols[lookahead.idx].label,sab_n);
-#endif
   }
   return 0;
 }

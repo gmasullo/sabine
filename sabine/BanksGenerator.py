@@ -256,7 +256,9 @@ class BanksGenerator:
       type_manager,
       reducer,
       accept_action,
-      other_types,
+      nonterminal_types,
+      precode,
+      semcontext,
       symb_descr=None,
       token_actions={},
       options=None):
@@ -271,6 +273,10 @@ class BanksGenerator:
     self.terminals_idx["$end"] = len(self.terminals_idx)
     self.terminals_idx["$invalid_char"] = len(self.terminals_idx)
     self.__prepare_path()
+    self.precode = precode
+    self.semcontext = semcontext
+
+    self.symbols_types.update(nonterminal_types)
 
     for s in grammar.terminals:
       if s not in self.terminals_idx:
@@ -293,6 +299,7 @@ class BanksGenerator:
     self.used_types = {}
     self.tokenizers_not_used_symbols = []
     self.tknzr_idx = {}
+    self.symbols_types = {}
 
     dfas = {}
 
@@ -425,9 +432,12 @@ class BanksGenerator:
         _id = len(self.used_types)
         self.used_types[ttype] = _id
 
-      if not label in self.terminals_idx:
+      if label not in self.terminals_idx:
         _id =  len(self.terminals_idx)
         self.terminals_idx[label] = _id
+
+      if label not in  self.symbols_types:
+        self.symbols_types[label] = ttype
 
 
       if type(label) != type(""):
@@ -481,9 +491,9 @@ class BanksGenerator:
 
 
     if dict_data.has_key("types"):
-      other_types = dict_data["types"]
+      nonterminal_types = dict_data["nonterminal_types"]
     else:
-      other_types = []
+      nonterminal_types = { }
 
     return cls(
         dict_data["name"],
@@ -495,33 +505,36 @@ class BanksGenerator:
         reducer,
         accept_action = dict_data["accept_action"],
         symb_descr = dict_data["symb_descr"],
-        other_types = other_types,
+        nonterminal_types = nonterminal_types,
+        precode = dict_data["precode"],
+        semcontext = dict_data["semanthic_context"],
         token_actions = dict_data["token_actions"],
         options = options)
 
 def do_work():
   args = parse_cmd_line()
   get_current_working_directory()
+  try:
 #  print "Checking if reducer exists (%s)..."%args.reducer,
 #  reducer = load_module(args.reducer)
 #  print "ok"
-  reducer = None
-  print " - checking if semantic converter exists (%s)..."%args.sem_convert,
-  sem_convert = load_module(args.sem_convert)
-  print "ok"
-  print " - loading grammar '%s'..."%args.grammar_file,
-  grammar_data = GabrielLoader.get_parser_data(args.grammar_file,opt_trace=False)
-  print "ok"
+    reducer = None
+    print " - checking if semantic converter exists (%s)..."%args.sem_convert,
+    sem_convert = load_module(args.sem_convert)
+    print "ok"
+    print " - loading grammar '%s'..."%args.grammar_file,
+    grammar_data = GabrielLoader.get_parser_data(args.grammar_file,opt_trace=False)
+    print "ok"
 
-  options = {
-    "output_file": args.output,
-    "backend": CBackend(),
-    "output-descr": args.pda_descr,
-    "generate-skeleton": args.reducer_skeleton
-  }
+    options = {
+      "output_file": args.output,
+      "backend": CBackend(),
+      "output-descr": args.pda_descr,
+      "generate-skeleton": args.reducer_skeleton
+    }
 
-  try:
     banks = BanksGenerator.fromDict(grammar_data,reducer,sem_convert(),options)
+    banks.generate()
   except ValueError,e:
     if args.dump_stack:
        print '-'*60
@@ -529,7 +542,6 @@ def do_work():
        print '-'*60
     print "\nError:",e
     sys.exit(1)
-  banks.generate()
 
 def load_module(reducer_name):
   parts = reducer_name.split(".")

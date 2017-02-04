@@ -17,14 +17,12 @@
 
 """
 
-import NFAlib,sys,getopt
+import NFAlib,sys,getopt,pprint
+from copy import deepcopy
 from nfa import NFA
 from HacketGenerator import HacketGenerator
 from SemanticValuesManager import SemanticValuesManager
-from copy import deepcopy
-from Ignore import Ignore, ActionLiteral
-from Ignore import MoreInput
-import pprint
+from Ignore import Ignore,ActionLiteral,MoreInput
 
 
 class SyntaxOperator(object):
@@ -152,7 +150,7 @@ class Plus(SyntaxOperator):
     if type(lst) != type([]):
       lst = [lst]
     self.lst = deepcopy(lst)
-    self.descr = ""
+    self.descr = "%s+"%lst
 
   def get_name(self):
     return "plus"
@@ -160,6 +158,9 @@ class Plus(SyntaxOperator):
   def handle(self,LH):
     rule = [LH]
     rule.extend(self.lst)
+#    rule_first = ActionLiteral(""" printf("Starting the list %d\\n",$size); """)
+#    rule_second = ActionLiteral(""" printf("Continuing the list %d\\n",$size); """)
+#    ret_v = [ [ LH, self.lst, rule_first ], [ LH, rule, rule_second ] ]
     ret_v = [ [ LH, self.lst ], [ LH, rule ] ]
     return ret_v
 
@@ -178,11 +179,14 @@ class __Reducer:
     self.symb_precedence = [ ]
     self.rule_precedence = { }
     self.accept_action = None
+    self.nonterminal_types = { }
 
     self.types = { }
     self.token_actions = { "$default": {} }
 
     self.auto_rule_symb_descr = { }
+
+    self.semcontext = ""
 
     # tokenizer stuff
     self.automatic_tokens_idx = { }
@@ -195,6 +199,8 @@ class __Reducer:
     # reduce list
     self.reduce_list_head = "reduce_list_head"
     self.reduce_list_tail = "reduce_list_tail"
+
+    self.precode = []
 
     self.verbose = False
 
@@ -231,7 +237,10 @@ class __Reducer:
       "symb_descr": self.auto_rule_symb_descr,
       "types": all_types,
       "tokenizers": self.tokenizers,
-      "token_actions": self.token_actions
+      "token_actions": self.token_actions,
+      "nonterminal_types": self.nonterminal_types,
+      "semanthic_context": self.semcontext,
+      "precode": self.precode
     }
     return grammar_data
 
@@ -343,6 +352,7 @@ class __Reducer:
     start_len = len(self.productions)
     if trace_cooking:
       pretty_printer = pprint.PrettyPrinter(depth=6, width=200)
+    print "\n",
     while idx < len(self.productions):
       prod = self.productions[idx]
       assert(len(prod) == 2 or len(prod) == 3)
@@ -358,7 +368,8 @@ class __Reducer:
                 obj = symb[0]
                 new_symb = self.__get_auto_rule_symbol(obj)
                 symb[0] = new_symb
-                self.productions.append([ new_symb, obj ])
+#print "  - Adding prod:",[new_symb, obj]
+                self.productions.append([new_symb, obj])
             else:
               obj = RH[ridx]
               new_symb = self.__get_auto_rule_symbol(obj)
@@ -383,6 +394,8 @@ class __Reducer:
       idx = idx + 1
 
     self.productions = new_productions
+#for f in new_productions:
+#      print "  -- ",f
 
   def __append_symb_prod(self,lst):
     LH = lst[0]
@@ -396,6 +409,13 @@ class __Reducer:
       pass 
     elif len(values) == 2:
       pass 
+
+  def reduce_sem_context(self,symbol,values):
+    self.semcontext = values[1]
+
+  def reduce_precode(self,symbol,values):
+    text = values[2][:-2]
+    self.precode.append(text)
 
   def reduce_token_definition_more_input(self,symbol,values):
     if len(values) == 4 and values[0] == None:
@@ -587,11 +607,16 @@ class __Reducer:
     return values[1]
 
   def reduce_prod_def(self,symbol,values):
-    self.productions.append([values[0],values[2]])
+    assert(len(values)==4 or len(values)==5)
+    if len(values) == 4:
+      self.productions.append([values[0],values[2]])
+    else:
+      self.productions.append([values[0],values[3]])
+      if values[0] not in self.nonterminal_types:
+        self.nonterminal_types[values[0]] = values[1]
+      else:
+        raise ValueError("Setting twice the semanthic type for symbol '%s'"%values[1])
 
-  def reduce_fuffo(self,symbol,values):
-    return values[0]
-    
   def reduce_exp_with_action(self,symbol,values):
     if len(values) == 1:
       return values[0]
@@ -670,6 +695,8 @@ __grammar = [
         [ "input_element",        [ "reduce_list_specifier" ]],
         [ "input_element",        [ "type_specifier" ]],
         [ "input_element",        [ "tokenizer_def" ]],
+        [ "input_element",        [ "semanthic_context_def" ]],
+        [ "input_element",        [ "precode_def" ]],
         [ "input_element",        [ "tk_token_action", "ident", "action_specifier" ], "reduce_token_action" ],
 
         [ "grammar_name", [ "tk_grammar", "quoted_string" ], "set_grammar_name" ],
@@ -689,6 +716,10 @@ __grammar = [
         [ "prec_element", [ "single_quoted_string" ] ],
         [ "prec_element", [ "char_const" ] ],
 
+
+        [ "semanthic_context_def", [ "tk_semcontext", "quoted_string" ], "reduce_sem_context" ],
+        [ "precode_def", [ "tk_precode", "tk_open_action", "tk_close_action" ], "reduce_precode" ],
+
         # additional tokenizer
         [ "tokenizer_def",  [ "tk_tokenizer", [ "ident", "start_tokenizer_def"], "{", "tokenizer_def_list", "}"], "end_tokenizer_def" ],
         [ "tokenizer_def_list", [ "tokenizer_def_list", "tokenizer_def_element" ] ],
@@ -702,6 +733,7 @@ __grammar = [
         [ "action_specifier",       [ "tk_open_action", "tk_close_action" ], "reduce_long_action_specifier"],
 
         [ "production_def",       [ "ident", ":", "prod_alternative", ";" ], "reduce_prod_def" ],
+        [ "production_def",       [ "ident", "sem_type" ,":", "prod_alternative", ";" ], "reduce_prod_def" ],
 
         [ "prod_alternative",       [ "prod_sequence" ], "reduce_prod_alternative" ],
         [ "prod_alternative",       [ "prod_alternative", "|", "prod_sequence" ], "reduce_prod_alternative" ],
@@ -783,6 +815,8 @@ __tokens = [
         ["tk_right",      NFA.s("%right"),          None ],
         ["tk_fragment",NFA.s("%fragment"),              None ],
         ["tk_grammar",NFA.s("%grammar"),              None ],
+        ["tk_semcontext",  NFA.s("%semcontext"),          None ],
+        ["tk_precode",  NFA.s("%precode"),          None ],
         ["#",           NFA.i("#"),               None ],
         ["tk_open_action",  NFA.s("%{"),          None ],
 

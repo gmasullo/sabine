@@ -101,9 +101,11 @@ handle_post_actions:
 }
 
 
+#if 0
 const char * sab_get_token_string(int tok_id) {
   if(tok_id >= 0 && tok_id < sizeof(token_description)/sizeof(token_description[0])) {
     return token_description[tok_id].name;
   }
   return "<invalid_tok_id>";
 }
+#endif

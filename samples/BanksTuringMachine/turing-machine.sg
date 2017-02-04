@@ -2,54 +2,54 @@
 // This is the syntax file to define
 // a turing machine
 //
+
+%semcontext "void *"
+
+%precode %{
+
+int test_func(int a, int b) {
+    return a+b;
+}
+
+%}
+
 input 
-  : MACHINE name "{" machine_elements "}"  %{
-    printf("Machine created with name: '%s', rule size: %d\n",$2.string,$size);
-  %}
+  : MACHINE name "{" machine_elements "}"  
   ;
 
-
 machine_elements
-  : machine_elements ";" %{ printf("midrule %d\n",$size); %} machine_element
-  | machine_element
+  : machine_elements ";" machine_element
+  | machine_element 
   ;
 
 machine_element
   : reg_size_element
   | states_list_element
-  | test_element
-  ;
-
-test_element
-  : num num num num %{ 
-    printf("1:%d,2:%d,3:%d,4:%d\n",
-        $1.int_const,
-        $2.int_const,
-        $3.int_const,
-        $4.int_const);
-  %}
   ;
 
 reg_size_element
   : REG_SIZE '=' num %{
-      printf("Register size is %d\n",$3.int_const);
+      printf("Register size is %d\n",$3);
     %}
   ;
 
 states_list_element 
-  //: STATES '{' state_name + %{ printf("HELLO\n"); %} '}' %{
-  : STATES '{' num + %{ printf("HELLO\n"); %} '}' %{
-    printf("State statement\n");
-  %}
+  : STATES '{' num +   %{ /*hello*/ %} '}'
   ;
 
-num
-  : DEC_NUM 
-  | HEX_NUM
-  | BIN_NUM
+test_rule <int_const>
+  : UNO %{ $0 = 123; %}
+  | DUE %{ $0 = 456; %}
+  | num
   ;
 
-name
+num <int_const> 
+  : DEC_NUM  
+  | HEX_NUM 
+  | BIN_NUM 
+  ;
+
+name <string>
   : IDENTIFIER
   ;
 
@@ -59,6 +59,8 @@ state_name
 
 
 // main tokenizer tokens
+UNO := "uno" <string>
+DUE := "due" <string>
 MACHINE         := "machine"
 STATES          := "states"
 REG_SIZE        := "reg_size"

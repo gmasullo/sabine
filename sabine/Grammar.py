@@ -258,7 +258,7 @@ class PDA:
       self.__append_to_actions(symb,goto)
       return goto
 
-    def describe(self,describe_closure=False,output_stream=None):
+    def describe(self,describe_closure=False,output_stream=None,describe_action=True):
       if output_stream == None:
         output_stream = sys.stdout
         
@@ -280,6 +280,11 @@ class PDA:
 
       if self.default != None:
             output_stream.write("     $default: %s\n"%self.default)
+
+      if (len(self.data_lst) > 0 and describe_action):
+        output_stream.write("   Actions: %s\n"%self.data_lst)
+        for act in self.data_lst:
+          output_stream.write("   - '%s'\n"%act)
 
   def __hash_items__(self,items):
     ret = ""
@@ -482,7 +487,7 @@ class PDA:
       output_stream = sys.stdout
     output_stream.write("This grammar has %d conflicts\n"%len(self.conflicts))
     for conflict in self.conflicts:
-      output_stream("  %s\n"%conflict)
+      output_stream.write("  %s\n"%conflict)
     for state in self.states:
       state.describe(False,output_stream)
 
@@ -687,7 +692,7 @@ class Grammar:
         return None
       data = self.prod.get_data_at_pos(self.pos-1)
       if data != None:
-        return [self.pos, data]
+        return [self.pos, data, self.prod]
       return None
 
 
