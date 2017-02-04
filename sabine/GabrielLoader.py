@@ -352,7 +352,6 @@ class __Reducer:
     start_len = len(self.productions)
     if trace_cooking:
       pretty_printer = pprint.PrettyPrinter(depth=6, width=200)
-    print "\n",
     while idx < len(self.productions):
       prod = self.productions[idx]
       assert(len(prod) == 2 or len(prod) == 3)

@@ -1,15 +1,25 @@
-/////////////////////////////////////////
-// This is the syntax file to define
-// a turing machine
+///
+//   A turing machine is defined by the following elements:
 //
+//   1- set of states,
+//   2- initial state (an  element of set at point 1),
+//   3- set of final states (a not empty subset of set at point 1)
+//   4- set of input symbols 
+//   5- a transition function mapping from:
+//        a- "non final" states 
+//        b- input symbol at current head position
+//      to: 
+//        a- a new state
+//        b- a new symbol to write at current head position
+//        c- a movement to left of right of the head
+///
 
-%semcontext "void *"
+%semcontext "turing_machine_t *"
 
 %precode %{
 
-int test_func(int a, int b) {
-    return a+b;
-}
+// THIS IS THE PRECODE
+#include "turing-machine.h"
 
 %}
 
@@ -22,15 +32,26 @@ machine_elements
   | machine_element 
   ;
 
+
 machine_element
-  : reg_size_element
-  | states_list_element
+  : states_definition
   ;
 
-reg_size_element
-  : REG_SIZE '=' num %{
-      printf("Register size is %d\n",$3);
-    %}
+
+
+///************************************************************************************
+//   States for a machine can be defined as:
+//
+//    - a 'register size' in bits: it means that the machine will 2^REG_SIZE states
+//    - a set of named states: this is to explicetly name every states of the machine
+//*/
+states_definition
+  : list_of_names
+  | reg_size
+  ;
+ 
+reg_size
+  : REG_SIZE '=' num 
   ;
 
 states_list_element 

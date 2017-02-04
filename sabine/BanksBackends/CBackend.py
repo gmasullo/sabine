@@ -17,11 +17,13 @@ class CBackend:
   CHAR = 1
   NUMBER = 2
   SIZE = 3
+  CXT = 4
   rule_translator_dfa = DFA(NFA.alternative([ 
         NFA.sequence([
           NFA.i("$"),
           NFA.plus(NFA.chars_set([["0","9"]]))], NUMBER),
         NFA.s("$size",SIZE),
+        NFA.s("$cxt",CXT),
         NFA.s('\n',CHAR),
         NFAlib.dot(CHAR),
       ]))
@@ -57,6 +59,8 @@ class CBackend:
         output_stream.write(el)
       elif code == self.SIZE:
         output_stream.write("%d"%rule_size)
+      elif code == self.CXT:
+        output_stream.write("context")
       
       start_idx = start_idx + len(s)
 
@@ -119,17 +123,17 @@ static int sab_midrule(
    };
 """)
 
-  def generate_reduce_function(self,output_stream,states,rules,symbols_type):
+  def generate_reduce_function(self,output_stream,context,states,rules,symbols_type):
     output_stream.write("""
 static int sab_reduce(sab_stack_element_t * res,
+        %s context,
         int reduced_rule,
         int reduced_rule_size,
         sab_stack_element_t * sem_values) {
     int return_value;
     return_value = 1;
-   //printf("@@@@@@ reducing rule %d of size %d\\n",reduced_rule,reduced_rule_size);
    switch(reduced_rule) {
-""")
+"""%context)
     for rule in rules:
       if rule.data != None:
         output_stream.write("     case %d: // %s\n"%(rule.idx,rule))
@@ -312,12 +316,14 @@ static int sab_reduce(sab_stack_element_t * res,
       self.generate_table(output_stream,"sab_rules_rh_size",rhs)
       self.generate_symbol_tables(output_stream,banks_data.nonterminals_idx,banks_data.terminals_idx)
       self.__generate_rules(output_stream,banks_data.parser.rules,banks_data.nonterminals_idx)
-      self.generate_reduce_function(output_stream,banks_data.parser.states,banks_data.parser.rules,banks_data.symbols_types)
-      self.generate_midrule_function(output_stream,banks_data.parser.states,banks_data.parser.rules,banks_data.symbols_types)
-
 
       for pcode in banks_data.precode:
         output_stream.write("\n%s\n"%pcode)
+
+      self.generate_reduce_function(output_stream,banks_data.semcontext,banks_data.parser.states,banks_data.parser.rules,banks_data.symbols_types)
+      self.generate_midrule_function(output_stream,banks_data.parser.states,banks_data.parser.rules,banks_data.symbols_types)
+
+
 
       self.__generate_token_actions(output_stream,banks_data.tokenizers,banks_data.terminals_idx,banks_data.tknzr_idx)
       filename = os.path.join(banks_data.runtime_path,"tokenizer.c")

@@ -105,7 +105,7 @@ reduce: // sab_n contains the rule to reduced
     sab_stack_element_t ret;
     stack_pointer -= sab_rules_rh_size[sab_n];
 
-    if(sab_reduce(&ret, sab_n, sab_rules_rh_size[sab_n], &(sem_stack[stack_pointer]))) {
+    if(sab_reduce(&ret, context, sab_n, sab_rules_rh_size[sab_n], &(sem_stack[stack_pointer]))) {
       sem_stack[stack_pointer+1].sem_value = ret.sem_value;
     } 
 
