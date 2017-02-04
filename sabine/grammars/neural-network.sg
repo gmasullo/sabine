@@ -1,0 +1,85 @@
+
+%grammar "neural-network"
+
+
+input 
+  : input_element ( ';' input_element ? ) * 
+  ;
+
+input_element
+  : cell_kind_definition
+  | network_definition
+  ;
+
+
+
+network_definition
+  : K_NETWORK name '{' network_element + '}'
+  ;
+
+network_element
+  : input_element
+  | layer_element
+  | output_element
+  ;
+
+input_element 
+  : K_INPUT '{'  '}'
+  ;
+
+output_element 
+  : K_OUTPUT '{'  '}'
+  ;
+ 
+layer_element
+  : K_LAYER name '{' '}'
+  ;
+  
+
+//
+//  cell kind definition
+// 
+cell_kind_definition
+  : K_CELL_KIND IDENTIFIER '{' cell_element * '}'
+  ;
+
+
+cell_element
+  : input_definition
+  | output_definition
+  | internal_definition
+  ;
+
+
+input_definition
+  : K_INPUT name ( ',' name )* ';'
+  ;
+
+output_definition
+  : K_OUTPUT name ( ',' name )* ';'
+  ;
+
+
+internal_definition
+  : K_INTERNAL name ( ',' name )* ';'
+  ;
+
+name
+  : IDENTIFIER
+  | STRING_LITERAL
+  ;
+
+//
+// tokens
+//
+K_CELL := "cell"
+K_CELL_KIND := "cell_kind"
+K_INPUT := "input"
+K_OUTPUT := "output"
+K_INTERNAL := "internal"
+K_NETWORK := "network"
+K_LAYER := "layer"
+IDENTIFIER := '[' ~[']']* ']' | ['a'..'z' 'A'..'Z' '_'] ['a'..'z''A'..'Z''_''0'..'9']* 
+BLANKS := [ ' ' '\t' '\r' '\n' ]+ %ignore
+COMMENT := "#" . * '\n' %ignore
+STRING_LITERAL := ('\'' ( ~['\''] | "''" )* '\'') | ('"' ( ~['"'] | "''" )* '"') 
