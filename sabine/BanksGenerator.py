@@ -275,6 +275,7 @@ class BanksGenerator:
     self.__prepare_path()
     self.precode = precode
     self.semcontext = semcontext
+    self.symb_descr = symb_descr
 
     self.symbols_types.update(nonterminal_types)
 

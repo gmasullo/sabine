@@ -580,6 +580,7 @@ class __Reducer:
       else:
         i = len(self.automatic_tokens_idx)
         id = "tk_%i"%i
+        self.auto_rule_symb_descr[id] = string
       self.automatic_tokens_idx[string] = id
       #self.automatic_tokens.append( [id, NFA.s(string), HacketGenerator.Ignore] )
       self.automatic_tokens.append( [id, NFA.s(string), None] )

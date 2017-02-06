@@ -3,6 +3,7 @@ import os,operator,sys
 from Ignore import Ignore,MoreInput
 from nfa import NFA
 from dfa import DFA
+from copy import copy
 import NFAlib
 
 type_descriptors = {
@@ -10,6 +11,7 @@ type_descriptors = {
     "string_literal": [ "char *", "string_literal", "sem_to_string_literal" ],
     "float_const":    [ "double", "float_const",    "sem_to_double" ],
     "int_const":    [ "int", "int_const",    "sem_to_int" ],
+    "symbol":    [ "struct symbol_s *", "symbol",   None ]
 }
 
 class CBackend:
@@ -35,6 +37,8 @@ class CBackend:
     llen = len(text)
     while start_idx < llen:
       ret = self.rule_translator_dfa.run(text,consume_all_input=False,start_idx=start_idx)
+      if not ret[0]:
+        raise ValueError("Invalid dollar argument '%s'"%ret[3])
       code = ret[1][0]
       s = ret[3]
       if code == self.CHAR:
@@ -78,17 +82,23 @@ class CBackend:
       output_stream.write(str)
     output_stream.write("};\n")
 
-  def generate_symbol_tables(self,output_stream,nonterminals,terminals):
+  def generate_symbol_tables(self,output_stream,nonterminals,terminals,symb_descr):
     output_stream.write("""static struct {
         const char * label;
         } sab_symbols[] = {
 """)
     output_stream.write("// NON TERMINAL\n")
     for t in sorted(terminals.items(), key=operator.itemgetter(1)):
-      output_stream.write("  { .label=\"%s\"/* %d */ },\n"%(t[0],t[1]))
+      label = t[0]
+      if label in symb_descr:
+        label = symb_descr[label]
+      output_stream.write("  { .label=\"%s\"/* %d */ },\n"%(label,t[1]))
     output_stream.write("// TERMINAL\n")
     for t in sorted(nonterminals.items(), key=operator.itemgetter(1)):
-      output_stream.write("  { .label=\"%s\"/* %d */ },\n"%(t[0],t[1]))
+      label = t[0]
+      if label in symb_descr:
+        label = symb_descr[label]
+      output_stream.write("  { .label=\"%s\"/* %d */ },\n"%(label,t[1]))
 
     output_stream.write("};\n")
 
@@ -136,9 +146,9 @@ static int sab_reduce(sab_stack_element_t * res,
 """%context)
     for rule in rules:
       if rule.data != None:
-        output_stream.write("     case %d: // %s\n"%(rule.idx,rule))
+        output_stream.write("     case %d: // %s\n{\n"%(rule.idx,rule))
         self.__generate_single_rule_code(output_stream,rule,symbols_type)
-        output_stream.write("     break;\n")
+        output_stream.write("     \n}\n   break;\n")
       else:
         output_stream.write("// rule %s (is handled in default)\n"%rule)
     output_stream.write("""
@@ -224,9 +234,16 @@ static int sab_reduce(sab_stack_element_t * res,
       raise ValueError("Wrong action for token '%s' (idx:%d) is not handled  '%s'"%(tok_name,tok_idx,cmd))
 
   def generate(self,banks_data):
+    all_types = copy(banks_data.used_types)
+    for f in banks_data.symbols_types:
+      ty = banks_data.symbols_types[f]
+      if ty not in all_types:
+        _id = len(all_types)
+        all_types[ty] = _id
+        
     with banks_data.OutputFile(banks_data.output_file_name + ".h") as output_stream:
       output_stream.write("#ifndef HELLO_H\n#define HELLO_H\n")
-      self.generate_semanthic_type(output_stream,banks_data.used_types)
+      self.generate_semanthic_type(output_stream,all_types)
       filename = os.path.join(banks_data.runtime_path,"definitions.h")
       output_stream.insert_file(filename)
       output_stream.write("enum tokens {\n")
@@ -246,7 +263,7 @@ static int sab_reduce(sab_stack_element_t * res,
       output_stream.write("#endif // HELLO_H\n")
 
     with banks_data.OutputFile(banks_data.output_file_name + ".c") as output_stream:
-      self.generate_semanthic_type(output_stream,banks_data.used_types)
+      self.generate_semanthic_type(output_stream,all_types)
       filename = os.path.join(banks_data.runtime_path,"definitions.h")
       output_stream.insert_file(filename)
       self.generate_semanthic_type_calls(output_stream,banks_data.used_types)
@@ -314,7 +331,7 @@ static int sab_reduce(sab_stack_element_t * res,
 
       self.generate_table(output_stream,"sab_rules_lh_symbol",lhs)
       self.generate_table(output_stream,"sab_rules_rh_size",rhs)
-      self.generate_symbol_tables(output_stream,banks_data.nonterminals_idx,banks_data.terminals_idx)
+      self.generate_symbol_tables(output_stream,banks_data.nonterminals_idx,banks_data.terminals_idx,banks_data.symb_descr)
       self.__generate_rules(output_stream,banks_data.parser.rules,banks_data.nonterminals_idx)
 
       for pcode in banks_data.precode:

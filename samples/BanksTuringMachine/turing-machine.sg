@@ -1,3 +1,5 @@
+//////
+////
 ///
 //   A turing machine is defined by the following elements:
 //
@@ -12,57 +14,107 @@
 //        a- a new state
 //        b- a new symbol to write at current head position
 //        c- a movement to left of right of the head
+//
 ///
+////
+//////
 
 %semcontext "turing_machine_t *"
 
-%precode %{
-
-// THIS IS THE PRECODE
+%precode 
+%{
 #include "turing-machine.h"
-
 %}
 
 input 
-  : MACHINE name "{" machine_elements "}"  
+  : MACHINE name "{" machine_elements "}" 
+  %{
+    $cxt->name = $2;
+  %}
   ;
 
 machine_elements
-  : machine_elements ";" machine_element
+  : machine_elements machine_element
   | machine_element 
   ;
 
-
 machine_element
   : states_definition
+  | inputs_definition
+  | table_definition
   ;
 
-
-
-///************************************************************************************
+///
 //   States for a machine can be defined as:
 //
 //    - a 'register size' in bits: it means that the machine will 2^REG_SIZE states
 //    - a set of named states: this is to explicetly name every states of the machine
-//*/
+///
 states_definition
-  : list_of_names
-  | reg_size
-  ;
- 
-reg_size
-  : REG_SIZE '=' num 
+  : STATES "{" list_of_states "}"
   ;
 
-states_list_element 
-  : STATES '{' num +   %{ /*hello*/ %} '}'
+list_of_states <symbol>
+  : list_of_states "," state_name 
+  | state_name 
   ;
 
-test_rule <int_const>
-  : UNO %{ $0 = 123; %}
-  | DUE %{ $0 = 456; %}
+state_name
+  : IDENTIFIER
+  ;
+
+inputs_definition 
+  : INPUTS "{" inputs_list "}"
+  ;
+
+inputs_list
+  : inputs_list "," input_name
+  | input_name
+  ;
+
+
+input_name
+  : IDENTIFIER
   | num
   ;
+
+table_definition
+  : TABLE "{" table_elements %{ printf("SOCKK\n"); %} "}" %{ printf("TABLE DEFINITION\n"); %} 
+  ;
+
+table_elements
+  : table_elements table_element
+  | table_element
+  ;
+
+table_element
+  : cond_definition "->" values_definition %{ printf("TABLE ELEMENT\n"); %}
+  ;
+
+
+cond_definition
+  : cond_definition  "," cond
+  | cond
+  ;
+
+cond 
+  : "s:" state_name  
+  | "i:" input_name  
+  ;
+
+values_definition
+  : values_definition "," value
+  | value
+  ;
+
+value
+  : "o:" input_name 
+  | "m:" direction_spec 
+  | "s:" state_name 
+  ;
+
+
+direction_spec : DIR_LEFT | DIR_RIGHT ;
 
 num <int_const> 
   : DEC_NUM  
@@ -74,22 +126,24 @@ name <string>
   : IDENTIFIER
   ;
 
-state_name
-  : IDENTIFIER
-  ;
 
 
 // main tokenizer tokens
-UNO := "uno" <string>
-DUE := "due" <string>
 MACHINE         := "machine"
 STATES          := "states"
+INPUTS          := "inputs"
+TABLE           := "table"
 REG_SIZE        := "reg_size"
+DIR_LEFT        := 'l' | "L" 
+DIR_RIGHT       := "r" | "R"
+
+
 IDENTIFIER      := '[' ~[']']* ']' | ['a'..'z' 'A'..'Z' '_'] ['a'..'z''A'..'Z''_''0'..'9']*  <string>
 BIN_NUM         := "0b" ('0' | '1')+                                                          <string>
 DEC_NUM         := ['0'..'9']+                                                               <int_const>
 HEX_NUM         := "0x" ['0'..'9' 'a'..'f' 'A'..'F']+                                        <int_const>
 BLANKS          := [ ' ' '\t' '\r' '\n' ]+                                                   %ignore
+
 
 //
 // tokenizer to parse c-style comments
