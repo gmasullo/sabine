@@ -215,8 +215,8 @@ class __Reducer:
       print "Cooking precedence"
     self.__cook_precedence()
 
-    all_tokens = self.tokens
-    all_tokens.extend(self.automatic_tokens)
+    all_tokens = self.automatic_tokens + self.tokens
+#all_tokens.extend(self.automatic_tokens)
     all_productions = self.productions
     all_types = self.types.items()
 

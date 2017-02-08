@@ -23,20 +23,17 @@
    problem,  and complexity theory.  The concept was first  introduced by Tibor 
    Radó in his 1962 paper, "On Non-Computable Functions".
 
-machine hello {
-  states { A, B, H }
-  inputs { 0, 1 }
-  table {
-    s:A,i:0 -> o:1,m:r,s:B
-    s:A,i:1 -> o:1,m:l,s:B
-    s:B,i:0 -> o:1,m:l,s:A
-    s:B,i:1 -> o:1,m:r,s:H
-  }
-}
 */
 
 machine hello {
-  table { s:A -> o:1 }
+  states:128 { }
+  inputs { 0, a1 }
+  table {
+    s=A,i=a0 -> o:a1,m:r,s:B
+    s=A,i=a1 -> o:a1,m:l,s:B
+    s=B,i=a0 -> o:a1,m:l,s:A
+    s=B,i=a1 -> o:a1,m:r,s:H
+  }
 }
 
 

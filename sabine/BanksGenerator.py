@@ -102,6 +102,9 @@ class BanksGenerator:
               break
             idx = idx + couple[0]
 
+        if st_i == 9 or st_i == 48:
+          print "State: %d, offset: %d"%(st_i,offset)
+
         idx = offset
         self.sab_pact[st_i] = offset - min_idx
         for couple in state_couples:
@@ -109,8 +112,9 @@ class BanksGenerator:
             add = [ neg_inf ] * (idx - len(self.sab_table) + 1)
             self.sab_table.extend(add)
             self.sab_check.extend(add)
+
           self.sab_table[idx] = couple[1]
-          self.sab_check[idx] = couple[2]
+          self.sab_check[idx] = st_i
 
           value = self.sab_check[sta]
           for ii in range(sta,idx):

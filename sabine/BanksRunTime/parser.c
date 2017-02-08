@@ -1,5 +1,17 @@
 #include <assert.h>
 
+
+#ifdef SAB_TRACE
+static void _print_state_stack(int * stack, int size) {
+  int i;
+  printf("STATES STACK [");
+  for(i=0; i<size; i++) {
+    printf(" %d:%d ",i,stack[i]);
+  }
+  printf("]\n");
+}
+#endif
+
 static int parse_stream(sab_stream_t * stream, void * context) {
   static sab_stack_element_t sem_stack[3000];
   static int sta_stack[3000];
@@ -30,6 +42,7 @@ static int parse_stream(sab_stream_t * stream, void * context) {
 start:
 #ifdef SAB_TRACE
     printf("Now in state: %d\n",state);
+    _print_state_stack(sta_stack,stack_pointer+1);
 #endif
 
     if(sab_n == sab_neg_inf) {
@@ -41,10 +54,10 @@ read_lookahead:
       tk = tokenizer->next_token(tokenizer,&lookahead);
 #ifdef SAB_TRACE
     if(lookahead.idx >= 0) 
-      printf("lookahead is now %d '%s' at line %d\n",
+      printf("lookahead is now %d '%s' at line %d and state is %d\n",
           lookahead.idx,
           sab_symbols[lookahead.idx].label,
-          lookahead.end_loc.line);
+          lookahead.end_loc.line,state);
     else
       printf("lookahead is invalid (read '%s')\n",
           lookahead.string);
@@ -52,23 +65,16 @@ read_lookahead:
     }
 
     sab_n += lookahead.idx;
-    if(sab_n < 0 || sab_n >= sab_table_size || sab_check[sab_n] != lookahead.idx) 
+    //if(sab_n < 0 || sab_n >= sab_table_size || sab_check[sab_n] != lookahead.idx) 
+    if(sab_n < 0 || sab_n >= sab_table_size || sab_check[sab_n] != state)
       goto def_reduce;
 
-    if(state == 48) 
-      printf("FUFFO\n");
-
-    printf("--->%d\n",sab_n);
     sab_n = sab_table[sab_n];
 
 
     if(sab_n < 0) {
       sab_n = -sab_n;
       goto reduce;
-    }
-
-    if(state == 48) {
-      printf("---->%d@@@@\n",sab_n);
     }
 
 shift:
@@ -123,7 +129,8 @@ reduce: // sab_n contains the rule to reduced
     int symb = sab_rules_lh_symbol[sab_n];
 
     sab_n = sab_pact[state] + symb;
-    if(sab_n < 0 || sab_n >= sab_table_size || sab_check[sab_n] != symb) {
+    //if(sab_n < 0 || sab_n >= sab_table_size || sab_check[sab_n] != symb) {
+    if(sab_n < 0 || sab_n >= sab_table_size || sab_check[sab_n] != state) {
 #ifdef SAB_TRACE
       printf("Symbol stack top is %d (%s)\n",symb,
         sab_symbols[symb].label);
@@ -132,14 +139,13 @@ reduce: // sab_n contains the rule to reduced
     }
 
     sab_n=sab_table[sab_n];
-#ifdef SAB_TRACE
-    printf("@@@ Symbol %d (%s) and state: %d\n",symb,
-          sab_symbols[symb].label,state);
-#endif
     sem_stack[++stack_pointer].idx = sab_rules_lh_symbol[sab_n];
     sta_stack[stack_pointer] = sab_n;
+
 #ifdef SAB_TRACE
-    printf("Goto to state %d\n",sab_n);
+    printf("Symbol on top of stack '%s' %d, goto to state %d\n",
+        sab_symbols[symb].label,symb,
+        sab_n);
 #endif
     sab_midrule(sab_n,sem_stack);
     continue;

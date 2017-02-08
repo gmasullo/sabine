@@ -23,44 +23,54 @@
 
 %precode 
 %{
+#include <stdint.h>
 #include "turing-machine.h"
 %}
 
 input 
-  : MACHINE name "{" machine_elements "}" 
-  %{
+  : MACHINE name "{" machine_elements "}"  %{
     $cxt->name = $2;
   %}
   ;
 
 machine_elements
-  : machine_elements machine_element
-  | machine_element 
-  ;
-
-machine_element
-  : states_definition
-  | inputs_definition
-  | table_definition
+  : states_definition inputs_definition table_definition
   ;
 
 ///
-//   States for a machine can be defined as:
+//   States 
 //
-//    - a 'register size' in bits: it means that the machine will 2^REG_SIZE states
-//    - a set of named states: this is to explicetly name every states of the machine
 ///
 states_definition
-  : STATES "{" list_of_states "}"
+  : STATES "{" list_of_states "}" %{
+    uint64_t pwr;
+    int n_bits;
+    for(pwr=1,n_bits=1;pwr<$cxt->n_states;pwr<<=1,n_bits++) 
+      ;
+    $cxt->reg_bit_size = n_bits;
+  %}
+  | STATES ":" DEC_NUM "{" list_of_states "}" %{
+    $cxt->reg_bit_size = atoi($3);
+  %}
+  | STATES ":" DEC_NUM "{" "}" %{
+    $cxt->reg_bit_size = atoi($3);
+  %}
   ;
 
 list_of_states <symbol>
   : list_of_states "," state_name 
+  %{
+    tm_add_state_label($cxt, $3);
+  %}
   | state_name 
+  %{
+    tm_add_state_label($cxt, $1);
+  %}
   ;
 
-state_name
+state_name <string>
   : IDENTIFIER
+  | num
   ;
 
 inputs_definition 
@@ -69,17 +79,23 @@ inputs_definition
 
 inputs_list
   : inputs_list "," input_name
+  %{
+    tm_add_input_label($cxt, $3);
+  %}
   | input_name
+  %{
+    tm_add_input_label($cxt, $1);
+  %}
   ;
 
 
-input_name
+input_name <string>
   : IDENTIFIER
   | num
   ;
 
 table_definition
-  : TABLE "{" table_elements %{ printf("SOCKK\n"); %} "}" %{ printf("TABLE DEFINITION\n"); %} 
+  : TABLE "{" table_elements "}"  
   ;
 
 table_elements
@@ -88,7 +104,7 @@ table_elements
   ;
 
 table_element
-  : cond_definition "->" values_definition %{ printf("TABLE ELEMENT\n"); %}
+  : cond_definition "->" values_definition 
   ;
 
 
@@ -98,8 +114,8 @@ cond_definition
   ;
 
 cond 
-  : "s:" state_name  
-  | "i:" input_name  
+  : "s" "=" state_name  
+  | "i" "=" input_name  
   ;
 
 values_definition
@@ -108,15 +124,14 @@ values_definition
   ;
 
 value
-  : "o:" input_name 
-  | "m:" direction_spec 
-  | "s:" state_name 
+  : "o" ":" input_name 
+  | "m" ":" direction_spec 
+  | "s" ":" state_name 
   ;
-
 
 direction_spec : DIR_LEFT | DIR_RIGHT ;
 
-num <int_const> 
+num <string> 
   : DEC_NUM  
   | HEX_NUM 
   | BIN_NUM 
@@ -125,8 +140,6 @@ num <int_const>
 name <string>
   : IDENTIFIER
   ;
-
-
 
 // main tokenizer tokens
 MACHINE         := "machine"
@@ -139,9 +152,9 @@ DIR_RIGHT       := "r" | "R"
 
 
 IDENTIFIER      := '[' ~[']']* ']' | ['a'..'z' 'A'..'Z' '_'] ['a'..'z''A'..'Z''_''0'..'9']*  <string>
-BIN_NUM         := "0b" ('0' | '1')+                                                          <string>
-DEC_NUM         := ['0'..'9']+                                                               <int_const>
-HEX_NUM         := "0x" ['0'..'9' 'a'..'f' 'A'..'F']+                                        <int_const>
+BIN_NUM         := "0b" ('0' | '1')+                                                         <string>
+DEC_NUM         := ['0'..'9']+                                                               <string>
+HEX_NUM         := "0x" ['0'..'9' 'a'..'f' 'A'..'F']+                                        <string>
 BLANKS          := [ ' ' '\t' '\r' '\n' ]+                                                   %ignore
 
 
@@ -150,6 +163,7 @@ BLANKS          := [ ' ' '\t' '\r' '\n' ]+                                      
 //
 c_style_start    := "/*" %ignore
 %tokenact c_style_start    <pushtknr:c_comment>
+
 %tokenizer c_comment {
   c_style_stop := "*/"          %ignore
   c_style_text := .             %ignore
@@ -157,6 +171,4 @@ c_style_start    := "/*" %ignore
 
   %tokenact c_style_stop        <poptknr>
 }
-
-
 

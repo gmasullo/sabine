@@ -1,7 +1,8 @@
 grammar_file=turing-machine.sg
 parser_name=parser
-gcc_defines=-DSAB_TRACE
+#gcc_defines=-DSAB_TRACE
 
+all: turing
 
 turing: $(parser_name).o main.o turing-machine.o
 	gcc -o turing $^
