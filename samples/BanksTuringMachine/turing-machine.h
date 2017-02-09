@@ -2,13 +2,28 @@
 #define TURING_MACHINE_H
 
 #include "uthash.h"
+
+typedef struct turing_machine_s turing_machine_t;
+typedef struct cond_node_s      cond_node_t;;
+
 struct symbol_s {
   int            id;
   const char *   name;
 
   UT_hash_handle hh;  
 };
-typedef struct turing_machine_s turing_machine_t;
+
+
+/**** condition nodes *****/
+enum { COND_ON_STATE, COND_ON_INPUT };
+struct cond_node_s {
+  char                on_what;
+  int                 from,to;
+  turing_machine_t  * owner;
+};
+
+struct cond_node_s * cn_new(turing_machine_t * owner, int on_what, int from, int to);
+
 
 
 
@@ -20,6 +35,7 @@ enum {
 struct turing_machine_s {
   const char *      name;
   int               reg_bit_size;
+  int               inp_bit_size;
 
   /* this are the "named" states */
   struct symbol_s * states;

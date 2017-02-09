@@ -7,11 +7,13 @@ from copy import copy
 import NFAlib
 
 type_descriptors = {
-    "string":         [ "char *", "string",         "sem_to_string" ],
-    "string_literal": [ "char *", "string_literal", "sem_to_string_literal" ],
-    "float_const":    [ "double", "float_const",    "sem_to_double" ],
-    "int_const":    [ "int", "int_const",    "sem_to_int" ],
-    "symbol":    [ "struct symbol_s *", "symbol",   None ]
+    "string":         [ "char *",               "string",         "sem_to_string" ],
+    "string_literal": [ "char *",               "string_literal", "sem_to_string_literal" ],
+    "float_const":    [ "double",               "float_const",    "sem_to_double" ],
+    "int_const":      [ "int",                  "int_const",    "sem_to_int" ],
+# types for non terminals 
+    "symbol":         [ "struct symbol_s *",    "symbol",   None ],
+    "cond_node":      [ "struct cond_node_s *", "condition",   None ]
 }
 
 class CBackend:

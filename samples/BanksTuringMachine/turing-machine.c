@@ -68,3 +68,33 @@ void tm_init_from_file(turing_machine_t * self, const char * filename) {
   tm_finalize(self);
 }
 
+// CONDITION NODE
+struct cond_node_s * cn_new(turing_machine_t * owner, int on_what, int from, int to) {
+  struct cond_node_s * self;
+  self = calloc(1, sizeof(*self));
+  self->on_what = 
+    on_what ==  COND_ON_STATE ?
+      COND_ON_STATE : COND_ON_INPUT;
+  self->owner = owner;
+
+  if(from < 0)
+    self->from = 0;
+  else
+    self->from = from;
+  switch(self->on_what) {
+    case COND_ON_STATE:
+      if(to < 0 || to >=  owner->reg_bit_size) 
+        self->to = owner->reg_bit_size-1;
+      else
+        self->to = to;
+      break;
+    case COND_ON_INPUT:
+      if(to < 0 || to >=  owner->inp_bit_size) 
+        self->to = owner->inp_bit_size-1;
+      else
+        self->to = to;
+      break;
+  }
+  self->to = to;
+  return self;
+}

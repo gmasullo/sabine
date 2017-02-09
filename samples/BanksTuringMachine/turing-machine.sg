@@ -88,10 +88,8 @@ inputs_list
   %}
   ;
 
-
 input_name <string>
   : IDENTIFIER
-  | num
   ;
 
 table_definition
@@ -107,15 +105,20 @@ table_element
   : cond_definition "->" values_definition 
   ;
 
-
 cond_definition
   : cond_definition  "," cond
   | cond
   ;
 
-cond 
-  : "s" "=" state_name  
-  | "i" "=" input_name  
+cond  <cond_node>
+  : "s" "=" expr  %{
+    printf("CONDITION ON STATE\n");
+    $0 = cn_new($cxt,COND_ON_STATE,-1,-1);
+  %}
+  | "i" "=" expr %{
+    printf("CONDITION ON INPUT\n");
+    $0 = cn_new($cxt,COND_ON_INPUT,-1,-1);
+  %}
   ;
 
 values_definition
@@ -123,6 +126,13 @@ values_definition
   | value
   ;
 
+expr 
+  : IDENTIFIER
+  | DEC_NUM
+  | HEX_NUM
+  | BIN_NUM
+  ;
+  
 value
   : "o" ":" input_name 
   | "m" ":" direction_spec 

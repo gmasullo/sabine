@@ -27,7 +27,7 @@
 
 machine hello {
   states:128 { }
-  inputs { 0, a1 }
+  inputs { i0, i1 }
   table {
     s=A,i=a0 -> o:a1,m:r,s:B
     s=A,i=a1 -> o:a1,m:l,s:B
