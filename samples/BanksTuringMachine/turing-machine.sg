@@ -25,16 +25,21 @@
 %{
 #include <stdint.h>
 #include "turing-machine.h"
+#include "expr.h"
 %}
 
 input 
-  : MACHINE name "{" machine_elements "}"  %{
+  : MACHINE name "{" machine_header_parts table_definition "}"  %{
     $cxt->name = $2;
   %}
   ;
 
-machine_elements
-  : states_definition inputs_definition table_definition
+machine_header_parts
+  : states_definition inputs_definition %{
+    printf("**** MACHINE HEADER COMPLETED *****\n");
+
+
+  %}
   ;
 
 ///
@@ -102,7 +107,7 @@ table_elements
   ;
 
 table_element
-  : cond_definition "->" values_definition 
+  : cond_definition "->" values_definition  
   ;
 
 cond_definition
@@ -110,15 +115,17 @@ cond_definition
   | cond
   ;
 
-cond  <cond_node>
-  : "s" "=" expr  %{
-    printf("CONDITION ON STATE\n");
-    $0 = cn_new($cxt,COND_ON_STATE,-1,-1);
-  %}
-  | "i" "=" expr %{
-    printf("CONDITION ON INPUT\n");
-    $0 = cn_new($cxt,COND_ON_INPUT,-1,-1);
-  %}
+cond 
+  : "s" "=" expr_op %{
+    target_t left_target;
+    TGT_INIT(left_target,TGT_VALUE_KIND_STA,0,0,$cxt->reg_bit_size);
+
+    printf("CONDITION LEFT: "); tgt_print(left_target);
+    printf(" RIGHT: "); tgt_print($3);
+    printf("\n");
+  %} 
+  | "s" "[" DEC_NUM ":" DEC_NUM "]"  "=" expr_op  
+  | "i" "=" expr_op
   ;
 
 values_definition
@@ -126,11 +133,22 @@ values_definition
   | value
   ;
 
-expr 
-  : IDENTIFIER
-  | DEC_NUM
-  | HEX_NUM
-  | BIN_NUM
+expr_op <target>
+  : BIN_NUM %{
+    bitset_t * bs = bs_new_from_bin_string($1);
+    int const_id =  tm_add_constant($cxt, bs);
+    TGT_INIT($0, TGT_VALUE_KIND_CON,const_id,0,bs->size);
+  %}
+  | IDENTIFIER %{
+    int const_id = tm_get_symbol($cxt,$1);
+    if(const_id < 0) {
+      printf("Error: symbol '%s' not defined\n",$1);
+      exit(1);
+    }
+    bitset_t * bs = tm_get_constant($cxt,const_id);
+    assert(bs);
+    TGT_INIT($0, TGT_VALUE_KIND_CON,const_id,0,bs->size);
+  %}
   ;
   
 value

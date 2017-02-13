@@ -26,13 +26,16 @@
 */
 
 machine hello {
-  states:128 { }
+  /*states:128 { A, B }*/
+  states {
+    A,B,C,D,E,F,G,H,I,J,K,M,N,O,P,Q,S,T,U,V,Z
+  }
   inputs { i0, i1 }
   table {
-    s=A,i=a0 -> o:a1,m:r,s:B
-    s=A,i=a1 -> o:a1,m:l,s:B
-    s=B,i=a0 -> o:a1,m:l,s:A
-    s=B,i=a1 -> o:a1,m:r,s:H
+    s=A,i=i0 -> o:a1,m:r,s:B
+    s=A,i=i1 -> o:a1,m:l,s:B
+    s=B,i=i0 -> o:a1,m:l,s:A
+    s=B,i=i1 -> o:a1,m:r,s:H
   }
 }
 

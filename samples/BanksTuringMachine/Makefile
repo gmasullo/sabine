@@ -1,30 +1,60 @@
+
+define echo
+	@GREEN='\033[0;31m';NC='\033[0m';printf "[$${GREEN}%-3s$${NC}] %s\n" "$(1)" "$(2)"
+endef
+
+define g_rm
+	$(call echo,RM,$1)
+	@rm -f $1
+endef
+
+define g_link
+	$(call echo,LNK,$1)
+	@gcc $1
+endef
+
+ccyellow=$(echo -e "33[1;33m")
+ccend=$(shell echo -e "33[0m")
+
 grammar_file=turing-machine.sg
 parser_name=parser
 #gcc_defines=-DSAB_TRACE
 
+sources= main.c turing-machine.c expr.c
+objs= $(parser_name).o $(sources:.c=.o) 
+dep_files=$(sources:.c=.d)
+
 all: turing
 
-turing: $(parser_name).o main.o turing-machine.o
-	gcc -o turing $^
+turing: $(objs)
+	$(call echo,LNK,$^)
+	@gcc -o turing $^
 
 $(parser_name).c $(parser_name).h: $(grammar_file) ../../sabine/BanksGenerator.py $(banks_runtime)
-	python ../../sabine/BanksGenerator.py  $(grammar_file) -o $(parser_name)  -r NeuNetReducer.NeuNetReducer -d grammar.output 
-
-#parser.o: parser.c
-#	@gcc -c -o parser.o parser.c -g 
-#
-#main.o: main.c
-#	@gcc -c -o turing.o turing.c -g
+	$(call echo,SAB,$(grammar_file))
+	@python ../../sabine/BanksGenerator.py  $(grammar_file) -o $(parser_name)  -r NeuNetReducer.NeuNetReducer -d grammar.output
 
 %.o : %.c
-	@gcc -c $< -o $@ $(gcc_defines)
+	$(call echo,CC,$<)
+	@gcc -c $< -o $@ $(gcc_defines) -MMD
 
 clean:
-	rm -f $(parser_name).c
-	rm -f $(parser_name).h
-	rm -f *.o
-	rm -f *.pyc
-	rm -f turing
-	rm -f grammar.output
+	$(call g_rm,$(parser_name).c)
+	$(call g_rm,$(parser_name).h)
+	$(call g_rm,*.o)
+	$(call g_rm,*.d)
+	$(call g_rm,*.pyc)
+	$(call g_rm,turing)
+	$(call g_rm,grammar.output)
 
+dump_me:
+	@echo  "Sources      :"$(sources)
+	@echo  "Object files :" $(objs)
+	@echo  "Grammar file :" $(grammar_file)
+	@echo  "Parser name  :" $(parser_name)
+	@echo  "Dep files    :" $(dep_files)
+
+.PHONY: clean dump_me
+
+-include $(dep_files)
 # vim:set noexpandtab:

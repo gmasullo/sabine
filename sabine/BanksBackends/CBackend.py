@@ -13,7 +13,8 @@ type_descriptors = {
     "int_const":      [ "int",                  "int_const",    "sem_to_int" ],
 # types for non terminals 
     "symbol":         [ "struct symbol_s *",    "symbol",   None ],
-    "cond_node":      [ "struct cond_node_s *", "condition",   None ]
+#"cond_node":      [ "struct cond_node_s *", "condition",   None ]
+    "target":      [ "unsigned",  "target",   None ]
 }
 
 class CBackend:
@@ -265,6 +266,8 @@ static int sab_reduce(sab_stack_element_t * res,
       output_stream.write("#endif // HELLO_H\n")
 
     with banks_data.OutputFile(banks_data.output_file_name + ".c") as output_stream:
+      for pcode in banks_data.precode:
+         output_stream.write("\n%s\n"%pcode)
       self.generate_semanthic_type(output_stream,all_types)
       filename = os.path.join(banks_data.runtime_path,"definitions.h")
       output_stream.insert_file(filename)
@@ -336,8 +339,8 @@ static int sab_reduce(sab_stack_element_t * res,
       self.generate_symbol_tables(output_stream,banks_data.nonterminals_idx,banks_data.terminals_idx,banks_data.symb_descr)
       self.__generate_rules(output_stream,banks_data.parser.rules,banks_data.nonterminals_idx)
 
-      for pcode in banks_data.precode:
-        output_stream.write("\n%s\n"%pcode)
+#for pcode in banks_data.precode:
+#        output_stream.write("\n%s\n"%pcode)
 
       self.generate_reduce_function(output_stream,banks_data.semcontext,banks_data.parser.states,banks_data.parser.rules,banks_data.symbols_types)
       self.generate_midrule_function(output_stream,banks_data.parser.states,banks_data.parser.rules,banks_data.symbols_types)
