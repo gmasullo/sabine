@@ -21,11 +21,27 @@
 
 %semcontext "turing_machine_t *"
 
+%right "&"
+%right "|"
+%right "+","+!"
+%right "-","-!"
+
 %precode 
 %{
 #include <stdint.h>
+#include <stdio.h>
 #include "turing-machine.h"
 #include "expr.h"
+  static int get_number_of_bits(int n) {
+    uint64_t pwr;
+    int n_bits;
+    n_bits = 0;
+    printf("ENTERING WITH %d\n",n);
+    for(pwr=1,n_bits=1;pwr<n;pwr<<=1,n_bits++)  {
+      printf("Pwr %llu, n_bits: %d\n",pwr,n_bits);
+    }
+    return n_bits;
+  }
 %}
 
 input 
@@ -38,7 +54,12 @@ machine_header_parts
   : states_definition inputs_definition %{
     printf("**** MACHINE HEADER COMPLETED *****\n");
 
-
+    int i;
+    int tot_size;
+    tot_size = $cxt->reg_bit_size + $cxt->inp_bit_size;
+    for(i=0; i<NUM_REGISTERS;i++) {
+      $cxt->registers[i] = bs_new(tot_size);
+    }
   %}
   ;
 
@@ -48,11 +69,7 @@ machine_header_parts
 ///
 states_definition
   : STATES "{" list_of_states "}" %{
-    uint64_t pwr;
-    int n_bits;
-    for(pwr=1,n_bits=1;pwr<$cxt->n_states;pwr<<=1,n_bits++) 
-      ;
-    $cxt->reg_bit_size = n_bits;
+    $cxt->reg_bit_size = get_number_of_bits($cxt->n_states);
   %}
   | STATES ":" DEC_NUM "{" list_of_states "}" %{
     $cxt->reg_bit_size = atoi($3);
@@ -79,7 +96,9 @@ state_name <string>
   ;
 
 inputs_definition 
-  : INPUTS "{" inputs_list "}"
+  : INPUTS "{" inputs_list "}" %{
+    $cxt->inp_bit_size = get_number_of_bits($cxt->n_inputs);
+  %}
   ;
 
 inputs_list
@@ -98,7 +117,13 @@ input_name <string>
   ;
 
 table_definition
-  : TABLE "{" table_elements "}"  
+  : TABLE "{" table_elements "}"  %{
+    printf("Table definition completed, %d entries\n",$cxt->used_entries/2);
+    int n_entries = tm_get_n_conditions($cxt);
+    int i;
+    for(i=0;i<n_entries;i++) 
+      tm_print_entry($cxt,i);
+  %}
   ;
 
 table_elements
@@ -107,7 +132,9 @@ table_elements
   ;
 
 table_element
-  : cond_definition "->" values_definition  
+  : cond_definition "->" values_definition  "--" direction_spec %{
+    tm_table_close_entry($cxt);
+  %}
   ;
 
 cond_definition
@@ -115,23 +142,108 @@ cond_definition
   | cond
   ;
 
-cond 
+cond <target>
   : "s" "=" expr_op %{
     target_t left_target;
     TGT_INIT(left_target,TGT_VALUE_KIND_STA,0,0,$cxt->reg_bit_size);
-
-    printf("CONDITION LEFT: "); tgt_print(left_target);
-    printf(" RIGHT: "); tgt_print($3);
-    printf("\n");
+    tm_add_table_cond($cxt,left_target,$3,0);
   %} 
-  | "s" "[" DEC_NUM ":" DEC_NUM "]"  "=" expr_op  
-  | "i" "=" expr_op
+  | "s" "[" DEC_NUM ":" DEC_NUM "]"  "=" expr_op  %{
+    target_t left_target;
+    int s = atoi($3);
+    int e = atoi($5);
+    if(s > e) {
+      printf("ERROR: start bigger than than end\n");
+      exit(1);
+    }
+    if(s < 0 || s > $cxt->reg_bit_size) {
+      printf("ERROR: Invalid start\n");
+      exit(1);
+    }
+    if(e < 0 || e > $cxt->reg_bit_size) {
+      printf("ERROR: Invalid end\n");
+      exit(1);
+    }
+    TGT_INIT(left_target,TGT_VALUE_KIND_STA,0,s,e);
+    tm_add_table_cond($cxt,left_target,$8,0);
+  %}
+  | "i" "=" expr_op %{
+    target_t left_target;
+    TGT_INIT(left_target,TGT_VALUE_KIND_INP,0,0,$cxt->inp_bit_size);
+    tm_add_table_cond($cxt,left_target,$3,0);
+  %} 
+  | "i" "[" DEC_NUM ":" DEC_NUM "]"  "=" expr_op  %{
+    target_t left_target;
+    int s = atoi($3);
+    int e = atoi($5);
+    if(s > e) {
+      printf("ERROR: start bigger than than end\n");
+      exit(1);
+    }
+    if(s < 0 || s > $cxt->inp_bit_size) {
+      printf("ERROR: Invalid start\n");
+      exit(1);
+    }
+    if(e < 0 || e > $cxt->inp_bit_size) {
+      printf("ERROR: Invalid end\n");
+      exit(1);
+    }
+    TGT_INIT(left_target,TGT_VALUE_KIND_INP,0,s,e);
+    tm_add_table_cond($cxt,left_target,$8,0);
+  %}
   ;
 
 values_definition
-  : values_definition "," value
-  | value
+  : values_definition "," op_assign
+  | op_assign
   ;
+
+
+op_assign 
+  : op_lvalue (":="|":") expr
+  ;
+
+expr <target>
+  : expr "&" expr  // 'and' operator
+  | expr "|" expr  // 'or' opretator
+  | expr "+" expr  // '+' opretator, 
+  | expr "+!" expr // '+' opretator,  but returing only the carry
+  | expr "-" expr  // '-' opretator, 
+  | expr "-!" expr // '-' opretator,  but returing only the carry
+  | "(" expr ")"
+  | op_lvalue
+  | expr_op 
+  ;
+
+op_lvalue <target>
+  : op_lvalue_status
+  | op_lvalue_input
+  ;
+
+op_lvalue_status <target>
+  : "s"  %{
+    TGT_INIT($0,TGT_VALUE_KIND_STA,0,0,$cxt->inp_bit_size);
+  %}
+  | "s" "[" DEC_NUM ":" DEC_NUM "]" %{
+    // TODO: check size of from,to
+    int from = atoi($3);
+    int to = atoi($5);
+    TGT_INIT($0,TGT_VALUE_KIND_STA,0,from,to);
+  %}
+  ;
+
+op_lvalue_input <target>
+  : "i"  %{
+    TGT_INIT($0,TGT_VALUE_KIND_INP,0,0,$cxt->inp_bit_size);
+  %}
+  | "i" "[" DEC_NUM ":" DEC_NUM "]" %{
+    // TODO: check size of from,to
+    int from = atoi($3);
+    int to = atoi($5);
+    TGT_INIT($0,TGT_VALUE_KIND_STA,0,from,to);
+  %}
+  ;
+
 
 expr_op <target>
   : BIN_NUM %{

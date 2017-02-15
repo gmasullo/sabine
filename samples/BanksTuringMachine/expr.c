@@ -6,11 +6,53 @@
 #include "expr.h"
 #define BITMASK(b) (1 << ((b) % CHAR_BIT))
 #define BITSLOT(b) ((b) / CHAR_BIT)
+#define BITOFFSET(b) ((b) % CHAR_BIT)
 #define BITSET(a, b) ((a)[BITSLOT(b)] |= BITMASK(b))
 #define BITCLEAR(a, b) ((a)[BITSLOT(b)] &= ~BITMASK(b))
 #define BITTEST(a, b) ((a)[BITSLOT(b)] & BITMASK(b))
 #define BITNSLOTS(nb) ((nb + CHAR_BIT - 1) / CHAR_BIT)
 
+
+uint64_t bs_extract_bits(bitset_t * self, int from, int to) {
+  /*
+     extract at most 64 bits from "from" bit to "to" bit
+  */
+  assert(from>=0);
+  assert(to>=0);
+  assert(from<=to);
+  assert(to - from < 64);
+
+  uint64_t value = 0;
+  int i;
+
+  int from_offset = BITOFFSET(from);
+  int from_slot = BITSLOT(from);
+
+  int to_offset = BITOFFSET(to);
+  int to_slot = BITSLOT(to);
+
+  if(from_offset == 0 && to_offset == 7) {
+    // this is the fastest case:
+    //   - the requested bits are byte aligned
+    int delta = to_slot - from_slot;
+    assert(delta >= 0 && delta <= 7);
+    for(i=0;i<delta;i++) {
+      int ii = from_slot + i;
+      if(ii < self->alloc_size)
+        value = (value<<8) | self->data[from_slot+i];
+    }
+  } else {
+    // very slot implementation of not byte aligned
+    // extract
+    for(i=from;i<=to;i++) {
+      if(i < self->size)
+        value = (value<<1) | BITTEST(self->data,i)?1:0;
+      else
+        break;
+    }
+  }
+  return value;
+}
 
 bitset_t * bs_new(int n_bit_sets) {
   bitset_t * self;

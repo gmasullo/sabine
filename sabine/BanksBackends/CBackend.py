@@ -41,7 +41,7 @@ class CBackend:
     while start_idx < llen:
       ret = self.rule_translator_dfa.run(text,consume_all_input=False,start_idx=start_idx)
       if not ret[0]:
-        raise ValueError("Invalid dollar argument '%s'"%ret[3])
+        raise ValueError("Invalid dollar argument '%s' while generating rule '%s'"%(ret[3],rule))
       code = ret[1][0]
       s = ret[3]
       if code == self.CHAR:

@@ -7,7 +7,6 @@
 typedef struct turing_machine_s turing_machine_t;
 typedef struct cond_node_s      cond_node_t;
 typedef struct symbol_s         symbol_t;
-typedef struct constant_s       constant_t;
 
 struct symbol_s {
   int            id;
@@ -17,30 +16,61 @@ struct symbol_s {
 };
 
 
+enum {
+  MAX_CONSTANTS = 200,
+  NUM_REGISTERS = 4,
+  MAX_ENTRIES = 1024,
+  MAX_OPERATIONS = 1024,
+};
 
-enum {MAX_CONSTANTS = 200};
 
+enum {
+  tm_op_assign,
+  tm_op_not,
+  tm_op_and,
+  tm_op_or,
+};
 
 struct turing_machine_s {
   const char *      name;
   int               reg_bit_size;
   int               inp_bit_size;
 
-  /* this are the "named" states */
+  /* these are the "named" states */
   struct symbol_s * states;
   int               n_states;
 
-  /* this are the "named" inputs */
+  /* these are the "named" inputs */
   struct symbol_s * inputs;
   int               n_inputs;
-
 
   /* constant pool */
   bitset_t  * constants_index;
   int         used_constants;
   bitset_t *  constant_pool[MAX_CONSTANTS];
-};
 
+  /* registers */
+  bitset_t *  registers[NUM_REGISTERS];
+  uint64_t    allocated_registers; // this is only used during loading of the machine
+                                   // i found no better place, even if i don't like
+                                   // it to be here
+
+  /* transition table */
+  struct {
+    target_t left;
+    target_t rite;
+    void * ptr;
+  } table[MAX_ENTRIES];
+  int table_entries[MAX_ENTRIES*2];
+  int used_entries;
+
+  struct {
+    uint8_t  op;
+    target_t left;
+    target_t rite;
+  } operations[MAX_OPERATIONS];
+
+};
 
 void        tm_init_from_file(turing_machine_t * self,const char * filename);
 void        tm_finalize(turing_machine_t * self);
@@ -50,5 +80,12 @@ void        tm_add_input_label(turing_machine_t * self, const char * input_label
 int         tm_get_symbol(turing_machine_t * self, const char * name);
 int         tm_add_constant(turing_machine_t *, bitset_t *);
 bitset_t *  tm_get_constant(turing_machine_t *, int idx);
+void        tm_add_table_cond(turing_machine_t *, target_t left, target_t rite, void *);
+void        tm_table_close_entry(turing_machine_t *);
+void        tm_print_entry(turing_machine_t *, int entry);
+int         tm_get_n_conditions(turing_machine_t *);
+
+int         tm_alloc_register(turing_machine_t *);
+void        tm_free_register(turing_machine_t *, int n);
 #endif
 

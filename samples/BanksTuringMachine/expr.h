@@ -64,6 +64,7 @@ struct bitset_s {
 bitset_t * bs_new(int n_bit_sets);
 bitset_t * bs_new_from_bin_string(const char * str);
 bitset_t * bs_new_from_uint(unsigned int value);
+uint64_t   bs_extract_bits(bitset_t *, int from, int to);
 void       bs_print(bitset_t *);
 
 
