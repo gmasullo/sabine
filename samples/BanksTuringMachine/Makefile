@@ -1,3 +1,4 @@
+#gcc_defines=-DSAB_TRACE
 
 define echo
 	@GREEN='\033[0;31m';NC='\033[0m';printf "[$${GREEN}%-3s$${NC}] %s\n" "$(1)" "$(2)"
@@ -18,7 +19,6 @@ ccend=$(shell echo -e "33[0m")
 
 grammar_file=turing-machine.sg
 parser_name=parser
-#gcc_defines=-DSAB_TRACE
 
 sources= main.c turing-machine.c expr.c
 objs= $(parser_name).o $(sources:.c=.o) 

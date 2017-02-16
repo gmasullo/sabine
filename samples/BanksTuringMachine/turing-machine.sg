@@ -119,8 +119,8 @@ input_name <string>
 
 table_definition
   : TABLE "{" table_elements "}"  %{
-    printf("Table definition completed, %d entries\n",$cxt->used_entries/2);
-    int n_entries = tm_get_n_conditions($cxt);
+    int n_entries = $cxt->used_entries;
+    printf("Table definition completed, %d entries\n",$cxt->used_entries);
     int i;
     for(i=0;i<n_entries;i++) 
       tm_print_entry($cxt,i);
@@ -135,7 +135,6 @@ table_elements
 table_element
   : cond_definition "->" values_definition  "--" direction_spec %{
     tm_table_close_entry($cxt);
-    tm_print_raw_tables($cxt);
   %}
   ;
 
@@ -214,14 +213,11 @@ op_assign
 
 expr <target>
   : expr "&" expr  %{
-    target_t left,rite;
-    left = $1; rite = $3;
-    printf("Creating an & operatori between: ");
-    tgt_print(left); printf(" and ");
-    tgt_print(rite);
-    printf("\n");
+    tm_add_operation($cxt, tm_op_and, $1, $3, TGT_INVALID);
   %}// 'and' operator
-  | expr "|" expr  // 'or' opretator
+  | expr "|" expr  %{ // 'or' opretator
+    tm_add_operation($cxt, tm_op_or, $1, $3, TGT_INVALID);
+  %}
   | expr "+" expr  // '+' opretator, 
   | expr "+!" expr // '+' opretator,  but returing only the carry
   | expr "-" expr  // '-' opretator, 
@@ -307,7 +303,8 @@ DIR_LEFT        := 'l' | "L"
 DIR_RIGHT       := "r" | "R"
 
 
-IDENTIFIER      := '[' ~[']']* ']' | ['a'..'z' 'A'..'Z' '_'] ['a'..'z''A'..'Z''_''0'..'9']*  <string>
+//IDENTIFIER      := '[' ~[']']* ']' | ['a'..'z' 'A'..'Z' '_'] ['a'..'z''A'..'Z''_''0'..'9']*  <string>
+IDENTIFIER      := ['a'..'z' 'A'..'Z' '_'] ['a'..'z''A'..'Z''_''0'..'9']*  <string>
 BIN_NUM         := "0b" ('0' | '1')+                                                         <string>
 DEC_NUM         := ['0'..'9']+                                                               <string>
 HEX_NUM         := "0x" ['0'..'9' 'a'..'f' 'A'..'F']+                                        <string>

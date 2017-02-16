@@ -60,20 +60,18 @@ struct turing_machine_s {
                                    // it to be here
 
   /* transition table */
-  int used_entries;
   struct {
     int oper_first_indx;
     int oper_number;
     int cond_first_indx;
     int cond_number;
   } entries[MAX_ENTRIES];
+  int used_entries;
 
   struct {
     target_t left;
     target_t rite;
-    int      op_first_idx;
-    int      op_number;
-  } table[MAX_CONDITIONS];
+  } conditions[MAX_CONDITIONS];
   int used_conditions;
 
   struct {
@@ -94,16 +92,16 @@ void        tm_add_input_label(turing_machine_t * self, const char * input_label
 int         tm_get_symbol(turing_machine_t * self, const char * name);
 int         tm_add_constant(turing_machine_t *, bitset_t *);
 bitset_t *  tm_get_constant(turing_machine_t *, int idx);
-int         tm_get_n_conditions(turing_machine_t *);
 
 int         tm_alloc_register(turing_machine_t *);
 void        tm_free_register(turing_machine_t *, int n);
+
+void        tm_dump_machine(turing_machine_t *);
 
 /* debug output functions */
 void        tm_print_entry(turing_machine_t *, int entry);
 void        tm_print_target(turing_machine_t * self, int target);
 void        tm_print_operation(turing_machine_t * self, int i);
-void        tm_print_raw_tables(turing_machine_t * self);
 
 /* the following fuunctions are meant to be used only when the turing machine
    is being construct
