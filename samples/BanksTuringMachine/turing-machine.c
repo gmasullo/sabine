@@ -71,6 +71,7 @@ int tm_add_state_label(turing_machine_t * self, const char * state_label) {
 }
 
 void tm_finalize(turing_machine_t * self) {
+#if 0
   struct symbol_s * symb, * tmp;
   printf("Machine:\n");
   printf("Name          : '%s'\n",self->name);
@@ -87,6 +88,7 @@ void tm_finalize(turing_machine_t * self) {
 //  HASH_ITER(hh, self->states, symb, tmp) {
 //    printf("  - '%s'=%d\n",symb->name,symb->id);
 //  }
+#endif
 }
 
 void tm_init_from_file(turing_machine_t * self, const char * filename) {
@@ -127,38 +129,19 @@ bitset_t *  tm_get_constant(turing_machine_t * self, int idx) {
 }
 
 void tm_table_close_entry(turing_machine_t * self) {
-  self->used_entries += 2;
-  int next_start = 
-    self->table_entries[self->used_entries-1] + self->table_entries[self->used_entries-2] ;
-  self->table_entries[self->used_entries] = next_start;
-  self->table_entries[self->used_entries+1] = 0;
+
 }
 
-void tm_add_table_cond(turing_machine_t * self, target_t left, target_t rite, void * data) {
-  // TODO: check if maximum number has reached before inserting into the array
-  int mi_1 = self->table_entries[self->used_entries];
-  int mi_2 = self->table_entries[self->used_entries+1]++;
-  int idx = mi_1 + mi_2;
-  self->table[idx].left = left;
-  self->table[idx].rite = rite;
+void  tm_add_operation(turing_machine_t * self, uint8_t op, target_t res, target_t left, target_t rite) {
+}
+
+void tm_add_condition(turing_machine_t * self, target_t left, target_t rite, void * data) {
 }
 
 void  tm_print_entry(turing_machine_t * self, int entry) {
-  entry *= 2;
-  assert(entry >= 0 && entry < self->used_entries);
-
-  int start_idx = self->table_entries[entry];
-  int n_entries = self->table_entries[entry+1];
-  int i;
-  printf("Entry number %d\n",entry/2+1);
-  for(i=0;i<n_entries;i++) {
-   target_t left = self->table[start_idx+i].left; 
-   target_t rite = self->table[start_idx+i].rite;
-   printf("  [%2d] condition: ",i+1); tgt_print(left); printf(" = "); tgt_print(rite); printf("\n");
-  }
 }
 int  tm_get_n_conditions(turing_machine_t * self) {
-  return self->used_entries/2;
+  return 0;
 }
 
 int tm_alloc_register(turing_machine_t * self) {
@@ -185,6 +168,53 @@ int tm_alloc_register(turing_machine_t * self) {
   }
   assert(0 && "Four registers are too low to handle this machine");
 }
+
 void tm_free_register(turing_machine_t * self, int n) {
   assert(NUM_REGISTERS==4);
+  assert(n>=0 && n<NUM_REGISTERS);
+  unsigned int mask = ~(1 << n);
+  self->allocated_registers &= mask;
 }
+
+void tm_print_target(turing_machine_t * self, int target) {
+  int idx;
+  if(target == TGT_INVALID) {
+    printf("TGT_INVALID\n");
+    return;
+  }
+  tgt_print(target); printf(" '");
+  idx = TGT_READ_INDX(target);
+  switch(TGT_READ_KIND(target)) {
+    case TGT_VALUE_KIND_REG:
+      assert(idx < NUM_REGISTERS);
+      bs_print(self->registers[idx]);
+      break;
+    case TGT_VALUE_KIND_CON:
+      assert(idx < self->used_constants);
+      bs_print(self->constant_pool[idx]);
+      break;
+
+    case TGT_VALUE_KIND_STA:
+      bs_print(self->state);
+      break;
+
+    case TGT_VALUE_KIND_INP:
+      break;
+  }
+  printf("'\n");
+}
+
+
+void tm_print_operation(turing_machine_t * self, int i) {
+  printf("[%03x] opcode: %02x - result ",i,self->operations[i].op); tgt_print(self->operations[i].result);
+  printf(" <- ");
+  tgt_print(self->operations[i].left); 
+  if(self->operations[i].rite != TGT_INVALID) {
+    printf(","); tgt_print(self->operations[i].rite);
+  }
+  printf("\n");
+}
+
+void tm_print_raw_tables(turing_machine_t * self) {
+}
+

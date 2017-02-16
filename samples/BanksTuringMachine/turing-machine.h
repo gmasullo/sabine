@@ -21,6 +21,7 @@ enum {
   NUM_REGISTERS = 4,
   MAX_ENTRIES = 1024,
   MAX_OPERATIONS = 1024,
+  MAX_CONDITIONS = 1024,
 };
 
 
@@ -49,6 +50,9 @@ struct turing_machine_s {
   int         used_constants;
   bitset_t *  constant_pool[MAX_CONSTANTS];
 
+  /* state */
+  bitset_t * state;
+
   /* registers */
   bitset_t *  registers[NUM_REGISTERS];
   uint64_t    allocated_registers; // this is only used during loading of the machine
@@ -56,19 +60,29 @@ struct turing_machine_s {
                                    // it to be here
 
   /* transition table */
+  int used_entries;
+  struct {
+    int oper_first_indx;
+    int oper_number;
+    int cond_first_indx;
+    int cond_number;
+  } entries[MAX_ENTRIES];
+
   struct {
     target_t left;
     target_t rite;
-    void * ptr;
-  } table[MAX_ENTRIES];
-  int table_entries[MAX_ENTRIES*2];
-  int used_entries;
+    int      op_first_idx;
+    int      op_number;
+  } table[MAX_CONDITIONS];
+  int used_conditions;
 
   struct {
     uint8_t  op;
+    target_t result;
     target_t left;
     target_t rite;
   } operations[MAX_OPERATIONS];
+  int used_operations;
 
 };
 
@@ -80,12 +94,22 @@ void        tm_add_input_label(turing_machine_t * self, const char * input_label
 int         tm_get_symbol(turing_machine_t * self, const char * name);
 int         tm_add_constant(turing_machine_t *, bitset_t *);
 bitset_t *  tm_get_constant(turing_machine_t *, int idx);
-void        tm_add_table_cond(turing_machine_t *, target_t left, target_t rite, void *);
-void        tm_table_close_entry(turing_machine_t *);
-void        tm_print_entry(turing_machine_t *, int entry);
 int         tm_get_n_conditions(turing_machine_t *);
 
 int         tm_alloc_register(turing_machine_t *);
 void        tm_free_register(turing_machine_t *, int n);
+
+/* debug output functions */
+void        tm_print_entry(turing_machine_t *, int entry);
+void        tm_print_target(turing_machine_t * self, int target);
+void        tm_print_operation(turing_machine_t * self, int i);
+void        tm_print_raw_tables(turing_machine_t * self);
+
+/* the following fuunctions are meant to be used only when the turing machine
+   is being construct
+*/
+void        tm_table_close_entry(turing_machine_t *);
+void        tm_add_condition(turing_machine_t *, target_t left, target_t rite, void *);
+void        tm_add_operation(turing_machine_t *, uint8_t op, target_t res, target_t left, target_t rite);
 #endif
 

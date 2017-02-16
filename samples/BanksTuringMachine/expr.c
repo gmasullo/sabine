@@ -120,6 +120,10 @@ void bs_print(bitset_t * self) {
 }
 
 void tgt_print(target_t tgt) {
+  if(tgt == TGT_INVALID) {
+    printf("TGT_INVALID");
+    return;
+  }
   switch(TGT_READ_KIND(tgt)) {
     case TGT_VALUE_KIND_REG:
       printf("REG_%d[%d:%d]",

@@ -23,8 +23,10 @@ enum {
   TGT_MASK_FROM = 0x000ffc00,
   TGT_SHFT_FROM = 10,
 
-  TGT_MASK_TO = 0x000003ff,
-  TGT_SHFT_TO = 0
+  TGT_MASK_TO   = 0x000003ff,
+  TGT_SHFT_TO   = 0,
+
+  TGT_INVALID   = 0xbff00000
 };
 
 #define TGT_READ(vle,msk,shft)       (((vle)&(msk))>>(shft))
