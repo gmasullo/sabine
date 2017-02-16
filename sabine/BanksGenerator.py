@@ -259,6 +259,7 @@ class BanksGenerator:
       accept_action,
       nonterminal_types,
       precode,
+      postcode,
       semcontext,
       symb_descr=None,
       token_actions={},
@@ -275,6 +276,7 @@ class BanksGenerator:
     self.terminals_idx["$invalid_char"] = len(self.terminals_idx)
     self.__prepare_path()
     self.precode = precode
+    self.postcode = postcode
     self.semcontext = semcontext
     self.symb_descr = symb_descr
 
@@ -509,6 +511,7 @@ class BanksGenerator:
         symb_descr = dict_data["symb_descr"],
         nonterminal_types = nonterminal_types,
         precode = dict_data["precode"],
+        postcode = dict_data["postcode"],
         semcontext = dict_data["semanthic_context"],
         token_actions = dict_data["token_actions"],
         options = options)

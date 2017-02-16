@@ -201,6 +201,7 @@ class __Reducer:
     self.reduce_list_tail = "reduce_list_tail"
 
     self.precode = []
+    self.postcode = []
 
     self.verbose = False
 
@@ -240,8 +241,9 @@ class __Reducer:
       "token_actions": self.token_actions,
       "nonterminal_types": self.nonterminal_types,
       "semanthic_context": self.semcontext,
-      "precode": self.precode
-    }
+      "precode": self.precode,
+      "postcode": self.postcode
+    } 
     return grammar_data
 
   def __get_auto_rule_symbol(self,obj):
@@ -415,6 +417,10 @@ class __Reducer:
   def reduce_precode(self,symbol,values):
     text = values[2][:-2]
     self.precode.append(text)
+
+  def reduce_postcode(self,symbol,values):
+    text = values[2][:-2]
+    self.postcode.append(text)
 
   def reduce_token_definition_more_input(self,symbol,values):
     if len(values) == 4 and values[0] == None:
@@ -697,6 +703,7 @@ __grammar = [
         [ "input_element",        [ "tokenizer_def" ]],
         [ "input_element",        [ "semanthic_context_def" ]],
         [ "input_element",        [ "precode_def" ]],
+        [ "input_element",        [ "postcode_def" ]],
         [ "input_element",        [ "tk_token_action", "ident", "action_specifier" ], "reduce_token_action" ],
 
         [ "grammar_name", [ "tk_grammar", "quoted_string" ], "set_grammar_name" ],
@@ -719,6 +726,7 @@ __grammar = [
 
         [ "semanthic_context_def", [ "tk_semcontext", "quoted_string" ], "reduce_sem_context" ],
         [ "precode_def", [ "tk_precode", "tk_open_action", "tk_close_action" ], "reduce_precode" ],
+        [ "postcode_def", [ "tk_postcode", "tk_open_action", "tk_close_action" ], "reduce_postcode" ],
 
         # additional tokenizer
         [ "tokenizer_def",  [ "tk_tokenizer", [ "ident", "start_tokenizer_def"], "{", "tokenizer_def_list", "}"], "end_tokenizer_def" ],
@@ -817,6 +825,7 @@ __tokens = [
         ["tk_grammar",NFA.s("%grammar"),              None ],
         ["tk_semcontext",  NFA.s("%semcontext"),          None ],
         ["tk_precode",  NFA.s("%precode"),          None ],
+        ["tk_postcode",  NFA.s("%postcode"),          None ],
         ["#",           NFA.i("#"),               None ],
         ["tk_open_action",  NFA.s("%{"),          None ],
 

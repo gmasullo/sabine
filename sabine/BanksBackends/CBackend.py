@@ -352,6 +352,9 @@ static int sab_reduce(sab_stack_element_t * res,
       output_stream.insert_file(filename)
       filename = os.path.join(banks_data.runtime_path,"parser.c")
       output_stream.insert_file(filename)
+      for pcode in banks_data.postcode:
+         print pcode
+         output_stream.write("\n%s\n"%pcode)
 
   def generate_semanthic_type(self,output_stream,used_type):
     output_stream.write("union sem_type {\n")
