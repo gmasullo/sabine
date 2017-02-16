@@ -18,7 +18,7 @@ struct symbol_s {
 
 enum {
   MAX_CONSTANTS = 200,
-  NUM_REGISTERS = 4,
+  NUM_REGISTERS = 20,
   MAX_ENTRIES = 1024,
   MAX_OPERATIONS = 1024,
   MAX_CONDITIONS = 1024,
@@ -55,9 +55,19 @@ struct turing_machine_s {
 
   /* registers */
   bitset_t *  registers[NUM_REGISTERS];
-  uint64_t    allocated_registers; // this is only used during loading of the machine
-                                   // i found no better place, even if i don't like
-                                   // it to be here
+
+
+  /* 
+  register allocator stack
+
+  this is only used during loading of the machine
+  i found no better place, even if i don't like
+  it to be here
+
+  */
+  uint64_t    alloc_reg_stack[NUM_REGISTERS];
+  uint64_t    alloc_reg_ptr;
+  
 
   /* transition table */
   struct {
@@ -81,7 +91,6 @@ struct turing_machine_s {
     target_t rite;
   } operations[MAX_OPERATIONS];
   int used_operations;
-
 };
 
 void        tm_init_from_file(turing_machine_t * self,const char * filename);
@@ -109,5 +118,8 @@ void        tm_print_operation(turing_machine_t * self, int i);
 void        tm_table_close_entry(turing_machine_t *);
 void        tm_add_condition(turing_machine_t *, target_t left, target_t rite, void *);
 void        tm_add_operation(turing_machine_t *, uint8_t op, target_t res, target_t left, target_t rite);
+
+void        tm_push_register(turing_machine_t *, int reg);
+int         tm_pop_register(turing_machine_t *);
 #endif
 

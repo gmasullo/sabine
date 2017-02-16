@@ -7,8 +7,34 @@
 
 
 
+/*
+generate(T) =
+ 	if T is a leaf write ``load top(), T''
+ 	if T is an internal node with children l and r then
+ 	if regs(r) = 0 then { generate(l); write ``op top(), r'' }
+ 	if regs(l ) > = regs(r)
+ 	then {	generate(l)
+ 	 	R := pop()
+ 	 	generate(r)
+ 	 	write ``op R, top()''
+ 	 	push(R) }
+ 	if regs(l ) < regs(r)
+ 	then {	swap the top two elements of the stack
+ 	 	generate(r)
+ 	 	R := pop()
+ 	 	generate(l)
+ 	 	write ``op top(), R''
+ 	 	push(R)
+ 	 	swap the top two elements of the stack }
+*/
+
+
 void tm_init(turing_machine_t * self) {
   bzero(self,sizeof(*self));
+	int i;
+	for(i=1;i<=NUM_REGISTERS;i++) {
+		tm_push_register(self,NUM_REGISTERS-i);
+	}
 }
 
 void tm_dump_states(turing_machine_t * self) {
@@ -30,12 +56,6 @@ void tm_add_input_label(turing_machine_t * self, const char * label) {
   int const_id =  tm_add_constant(self, bs);
 
   input->const_id = const_id;
-
-#if 0
-  printf("Defined Input: '%s'  recorded at const_id %d - value: %04x, bitset: ",input->name,input->const_id,input->id);
-  bs_print(bs);
-  printf("\n");
-#endif
 
   HASH_ADD_KEYPTR( hh, self->inputs, input->name, strlen(input->name), input );
 }
@@ -195,37 +215,18 @@ void  tm_print_entry(turing_machine_t * self, int entry) {
 
 }
 
-int tm_alloc_register(turing_machine_t * self) {
-  assert(NUM_REGISTERS==4);
-
-  if((self->allocated_registers & 0x1)  == 0) {
-    self->allocated_registers |= 1;
-    return 0;
-  }
-
-  if((self->allocated_registers & 0x2)  == 0) {
-    self->allocated_registers |= 2;
-    return 1;
-  }
-
-  if((self->allocated_registers & 0x4)  == 0) {
-    self->allocated_registers |= 4;
-    return 2;
-  }
-
-  if((self->allocated_registers & 0x8)  == 0) {
-    self->allocated_registers |= 8;
-    return 2;
-  }
-  assert(0 && "Four registers are too low to handle this machine");
+void tm_push_register(turing_machine_t * self, int reg) {
+  assert(reg >= 0 && reg < NUM_REGISTERS);
+	self->alloc_reg_stack[self->alloc_reg_ptr++] = reg;
+	printf("@@ PUSHING REG: %d\n",reg);
 }
 
-void tm_free_register(turing_machine_t * self, int n) {
-  assert(NUM_REGISTERS==4);
-  assert(n>=0 && n<NUM_REGISTERS);
-  unsigned int mask = ~(1 << n);
-  self->allocated_registers &= mask;
+int tm_pop_register(turing_machine_t * self) {
+	int reg= self->alloc_reg_stack[--self->alloc_reg_ptr];
+	printf("@@ POP REG: %d\n",reg);
+	return reg;
 }
+
 
 void tm_print_target(turing_machine_t * self, int target) {
   int idx;
