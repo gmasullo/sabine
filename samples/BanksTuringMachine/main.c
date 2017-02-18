@@ -40,6 +40,6 @@ int main(int ac, char ** av) {
   test_target_values();
 
   tm_init_from_file(&machine,av[1]);
-  tm_dump_machine(&machine);
+//  tm_dump_machine(&machine);
 }
 

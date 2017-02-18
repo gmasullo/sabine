@@ -267,6 +267,7 @@ class BanksGenerator:
     self.__handle_options(options)
     grammar = Grammar(name,productions,associativity,rule_assoc,symb_descr=symb_descr)
     pda = PDA(grammar,trace_creation=False)
+    self.num_of_conflicts = len(pda.conflicts)
 
     if self.output_descr !=  None:
       self.generate_pda_descr(pda,self.output_descr)
@@ -460,6 +461,7 @@ class BanksGenerator:
     return dfa
 
   def __pda(self,name,productions,associativity,rule_assoc,symb_descr,describe=False):
+    assert(False)
     grammar = Grammar(name,productions,associativity,rule_assoc,symb_descr=symb_descr)
     pda = PDA(grammar,trace_creation=describe)
 
@@ -540,6 +542,10 @@ def do_work():
 
     banks = BanksGenerator.fromDict(grammar_data,reducer,sem_convert(),options)
     banks.generate()
+
+
+    if banks.num_of_conflicts > 0:
+      print "WARNING: grammar has %d conflicts"%banks.num_of_conflicts
   except ValueError,e:
     if args.dump_stack:
        print '-'*60

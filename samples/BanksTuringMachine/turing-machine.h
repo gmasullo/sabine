@@ -30,6 +30,8 @@ enum {
   tm_op_not,
   tm_op_and,
   tm_op_or,
+  tm_op_plus,
+  tm_op_minus,
 };
 
 struct turing_machine_s {
@@ -112,12 +114,14 @@ void        tm_print_entry(turing_machine_t *, int entry);
 void        tm_print_target(turing_machine_t * self, int target);
 void        tm_print_operation(turing_machine_t * self, int i);
 
-/* the following fuunctions are meant to be used only when the turing machine
-   is being construct
+/* the following functions are meant to be used only when the turing machine
+   is being construct:
 */
 void        tm_table_close_entry(turing_machine_t *);
 void        tm_add_condition(turing_machine_t *, target_t left, target_t rite, void *);
-void        tm_add_operation(turing_machine_t *, uint8_t op, target_t res, target_t left, target_t rite);
+
+void        tm_add_operation_tree_node(turing_machine_t *, uint8_t op, target_t left, target_t rite);
+void        tm_compile_operation_tree(turing_machine_t * self, target_t assignee, target_t rite);
 
 void        tm_push_register(turing_machine_t *, int reg);
 int         tm_pop_register(turing_machine_t *);

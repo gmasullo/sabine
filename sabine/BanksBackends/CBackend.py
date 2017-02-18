@@ -137,6 +137,8 @@ static int sab_midrule(
 """)
 
   def generate_reduce_function(self,output_stream,context,states,rules,symbols_type):
+    if context == "":
+      context = "void *"
     output_stream.write("""
 static int sab_reduce(sab_stack_element_t * res,
         %s context,
@@ -353,7 +355,6 @@ static int sab_reduce(sab_stack_element_t * res,
       filename = os.path.join(banks_data.runtime_path,"parser.c")
       output_stream.insert_file(filename)
       for pcode in banks_data.postcode:
-         print pcode
          output_stream.write("\n%s\n"%pcode)
 
   def generate_semanthic_type(self,output_stream,used_type):

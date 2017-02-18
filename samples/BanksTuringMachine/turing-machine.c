@@ -162,26 +162,13 @@ void tm_table_close_entry(turing_machine_t * self) {
     self->entries[ent_idx-1].cond_first_indx + 
     self->entries[ent_idx-1].cond_number;
   self->entries[ent_idx].cond_number = 0;
-
-#if 0
-  printf("NEW ENTRY -->  "); tm_print_entry(self,ent_idx);
-  printf("So far: operations: %d, conditions: %d\n",
-      self->used_operations,
-      self->used_conditions);
-  printf("-------------------------------\n\n");
-#endif
 }
 
-void  tm_add_operation(turing_machine_t * self, uint8_t op, target_t res, target_t left, target_t rite) {
-  if(op !=  tm_op_assign) {
-    printf("  - Add operation to entry (ops: %d): ",self->used_operations); tm_print_entry(self,self->used_entries);
-    printf("  -- adding operation %d\n",op);
-  }
-
+static int tm_add_operation(turing_machine_t * self, uint8_t op, target_t res, target_t left, target_t rite) {
+  assert(0);
   int oper_idx =  self->entries[self->used_entries].oper_first_indx + 
                   self->entries[self->used_entries].oper_number++;
   assert(self->used_operations < MAX_OPERATIONS);
-
   
   assert(oper_idx == self->used_operations);
   self->used_operations++;
@@ -190,7 +177,13 @@ void  tm_add_operation(turing_machine_t * self, uint8_t op, target_t res, target
   self->operations[oper_idx].result = res;
   self->operations[oper_idx].left = left;
   self->operations[oper_idx].rite = rite;
+  return oper_idx;
+}
 
+void tm_add_operation_tree_node(turing_machine_t * self, uint8_t op, target_t left, target_t rite)  {
+}
+
+void tm_compile_operation_tree(turing_machine_t * self, target_t assignee, target_t rite)  {
 }
 
 void tm_add_condition(turing_machine_t * self, target_t left, target_t rite, void * data) {
@@ -218,12 +211,10 @@ void  tm_print_entry(turing_machine_t * self, int entry) {
 void tm_push_register(turing_machine_t * self, int reg) {
   assert(reg >= 0 && reg < NUM_REGISTERS);
 	self->alloc_reg_stack[self->alloc_reg_ptr++] = reg;
-	printf("@@ PUSHING REG: %d\n",reg);
 }
 
 int tm_pop_register(turing_machine_t * self) {
 	int reg= self->alloc_reg_stack[--self->alloc_reg_ptr];
-	printf("@@ POP REG: %d\n",reg);
 	return reg;
 }
 
