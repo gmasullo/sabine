@@ -93,6 +93,14 @@ struct turing_machine_s {
     target_t rite;
   } operations[MAX_OPERATIONS];
   int used_operations;
+
+  struct {
+    uint8_t  op;
+    target_t result;
+    target_t left;
+    target_t rite;
+  } op_stack[MAX_OPERATIONS];
+  int op_stack_ptr;
 };
 
 void        tm_init_from_file(turing_machine_t * self,const char * filename);
@@ -120,7 +128,7 @@ void        tm_print_operation(turing_machine_t * self, int i);
 void        tm_table_close_entry(turing_machine_t *);
 void        tm_add_condition(turing_machine_t *, target_t left, target_t rite, void *);
 
-void        tm_add_operation_tree_node(turing_machine_t *, uint8_t op, target_t left, target_t rite);
+target_t    tm_add_operation_tree_node(turing_machine_t *, uint8_t op, target_t left, target_t rite);
 void        tm_compile_operation_tree(turing_machine_t * self, target_t assignee, target_t rite);
 
 void        tm_push_register(turing_machine_t *, int reg);

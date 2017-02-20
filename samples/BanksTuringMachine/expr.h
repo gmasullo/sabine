@@ -50,6 +50,11 @@ enum {
    TGT_WRITE_FROM(tgt,from),\
    TGT_WRITE_TO(tgt,to))
 
+#define TGT_IS_REG(tgt) (TGT_READ_KIND(tgt) == TGT_VALUE_KIND_REG)
+#define TGT_IS_CON(tgt) (TGT_READ_KIND(tgt) == TGT_VALUE_KIND_CON)
+#define TGT_IS_STA(tgt) (TGT_READ_KIND(tgt) == TGT_VALUE_KIND_STA)
+#define TGT_IS_INP(tgt) (TGT_READ_KIND(tgt) == TGT_VALUE_KIND_INP)
+
 
 void tgt_print(target_t tgt);
 

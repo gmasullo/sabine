@@ -113,8 +113,7 @@ void tm_finalize(turing_machine_t * self) {
 
 void tm_init_from_file(turing_machine_t * self, const char * filename) {
   tm_init(self);
-  int oo=parse_file(filename,self);
-  printf("----->%d\n",oo);
+  parse_file(filename,self);
   tm_finalize(self);
 }
 
@@ -165,11 +164,9 @@ void tm_table_close_entry(turing_machine_t * self) {
 }
 
 static int tm_add_operation(turing_machine_t * self, uint8_t op, target_t res, target_t left, target_t rite) {
-  assert(0);
   int oper_idx =  self->entries[self->used_entries].oper_first_indx + 
                   self->entries[self->used_entries].oper_number++;
   assert(self->used_operations < MAX_OPERATIONS);
-  
   assert(oper_idx == self->used_operations);
   self->used_operations++;
 
@@ -177,19 +174,133 @@ static int tm_add_operation(turing_machine_t * self, uint8_t op, target_t res, t
   self->operations[oper_idx].result = res;
   self->operations[oper_idx].left = left;
   self->operations[oper_idx].rite = rite;
+
+  //printf("CREATED: ");tm_print_operation(self, oper_idx); printf("\n");
   return oper_idx;
 }
 
-void tm_add_operation_tree_node(turing_machine_t * self, uint8_t op, target_t left, target_t rite)  {
+static int tm_add_to_op_stack(turing_machine_t * self, uint8_t op, target_t res, target_t left, target_t rite) {
+  int oper_idx =  self->op_stack_ptr++;
+  assert(oper_idx < MAX_OPERATIONS);
+  self->op_stack[oper_idx].op = op;
+  self->op_stack[oper_idx].result = res;
+  self->op_stack[oper_idx].left = left;
+  self->op_stack[oper_idx].rite = rite;
+  return oper_idx;
+}
+
+target_t tm_add_operation_tree_node(turing_machine_t * self, uint8_t op, target_t left, target_t rite)  {
+  int oper_idx;
+  int n_registers;
+
+  int n_operations = 1;
+  if(TGT_IS_REG(left)) 
+    n_operations += TGT_READ_FROM(left);
+
+  if(TGT_IS_REG(rite)) 
+    n_operations += TGT_READ_FROM(rite);
+
+  oper_idx = tm_add_to_op_stack(self, op, 0, left, rite);
+
+  TGT_INIT(self->op_stack[oper_idx].result,
+    TGT_VALUE_KIND_REG,
+    oper_idx,
+    n_operations,0);
+
+  return self->op_stack[oper_idx].result;
+}
+
+static const char * _get_oper_label(int op) {
+  switch(op) {
+    case tm_op_assign: return "assign";
+    case tm_op_not:    return "not";
+    case tm_op_and:    return "and";
+    case tm_op_or:     return "or";
+    case tm_op_plus:   return "plus";
+    case tm_op_minus:  return "minus";
+    default:           return "!!ERROR!!";
+  }
+}
+
+
+
+/*
+Sethi-Ullman algorithm
+
+generate(T) =
+ 	if T is a leaf write ``load top(), T''
+ 	if T is an internal node with children l and r then
+ 	if regs(r) = 0 then { generate(l); write ``op top(), r'' }
+ 	if regs(l ) > = regs(r)
+ 	then {	
+    generate(l)
+ 	 	R := pop()
+ 	 	generate(r)
+ 	 	write ``op R, top()''
+ 	 	push(R) 
+  }
+ 	if regs(l ) < regs(r)
+ 	then 
+  {	swap the top two elements of the stack
+ 	 	generate(r)
+ 	 	R := pop()
+ 	 	generate(l)
+ 	 	write ``op top(), R''
+ 	 	push(R)
+ 	 	swap the top two elements of the stack 
+  }
+*/
+
+#define _GET_REG_NUMBER(tgt) (TGT_IS_REG(tgt)?TGT_READ_FROM(tgt):0)
+
+#define FREE_ANY_REGISTER(tm,a,b) do {\
+  if(TGT_READ_KIND(a) == TGT_VALUE_KIND_REG) {\
+    tm_push_register(tm,TGT_READ_INDX(a));\
+  }\
+  if(TGT_READ_KIND(b) == TGT_VALUE_KIND_REG) {\
+    tm_push_register(tm,TGT_READ_INDX(b));\
+  }\
+} while(0)
+
+static target_t _visit_op_node(turing_machine_t * self, target_t node, int level) {
+  if(TGT_IS_REG(node)) { // in this case node is internal (not a leaf)
+    int oper_idx = TGT_READ_INDX(node);
+    int n_regs_left = _GET_REG_NUMBER(self->op_stack[oper_idx].left);
+    int n_regs_rite = _GET_REG_NUMBER(self->op_stack[oper_idx].rite);
+    target_t left,rite,res;
+		if(n_regs_left >= n_regs_rite) {
+      int reg_n;
+      left = _visit_op_node(self,self->op_stack[oper_idx].left,level+1);
+      rite = _visit_op_node(self,self->op_stack[oper_idx].rite,level+1);
+      reg_n = tm_pop_register(self);
+      TGT_INIT(res,TGT_VALUE_KIND_REG,reg_n,0,2);
+      tm_add_operation(self, self->op_stack[oper_idx].op, res,left,rite );
+      FREE_ANY_REGISTER(self,left,rite);
+		} else { //if(n_regs_left < n_regs_rite) {
+      int reg_n;
+      rite = _visit_op_node(self,self->op_stack[oper_idx].rite,level+1);
+      left = _visit_op_node(self,self->op_stack[oper_idx].left,level+1);
+      reg_n = tm_pop_register(self);
+      TGT_INIT(res,TGT_VALUE_KIND_REG,reg_n,0,2);
+      tm_add_operation(self, self->op_stack[oper_idx].op,reg_n, left,rite);
+      FREE_ANY_REGISTER(self,left,rite);
+		} 
+		return res;
+  } else {               
+		return node;
+  }
+  assert(0);
 }
 
 void tm_compile_operation_tree(turing_machine_t * self, target_t assignee, target_t rite)  {
+  target_t tgt = _visit_op_node(self,rite,0);
+  self->op_stack_ptr = 0;
+  tm_add_operation(self, tm_op_assign,assignee,tgt,TGT_INVALID);
 }
 
 void tm_add_condition(turing_machine_t * self, target_t left, target_t rite, void * data) {
-  //printf("Add condition to entry (conds: %d): ",self->used_conditions); tm_print_entry(self,self->used_entries);
   int cond_idx =  self->entries[self->used_entries].cond_first_indx + 
-                  self->entries[self->used_entries].cond_number++;
+    self->entries[self->used_entries].cond_number++;
   assert(self->used_conditions < MAX_CONDITIONS);
 
   assert(cond_idx == self->used_conditions);
