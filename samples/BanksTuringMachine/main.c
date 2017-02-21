@@ -41,18 +41,22 @@ static void test_tape() {
     assert(tape_get_position(tape) == i);
     value = tape_read(tape);
     assert(value == 0);
-    tape_write(tape,1);
-    assert(tape_read(tape) == 1);
+    tape_write(tape,i);
+    printf("At pos: %llu - value %llu\n",tape_get_position(tape),tape_read(tape));
+    assert(tape_read(tape) == (i&3));
     tape_head_rite(tape);
     assert(tape_get_position(tape) == i+1);
   }
+  //printf("At pos: %llu - value %llu\n",tape_get_position(tape),tape_read(tape));
+  printf("---------------------\n");
 
   assert(tape_get_position(tape) == 1024);
 
   for(i=0;i<1024;i++) {
     tape_head_left(tape);
     value = tape_read(tape);
-    assert(value == 1);
+    printf("At pos: %llu - value %llu --- %d\n",tape_get_position(tape),tape_read(tape),i&3);
+    assert(value == ((1023-i)&3));
     tape_write(tape,0);
     value = tape_read(tape);
     assert(value == 0);

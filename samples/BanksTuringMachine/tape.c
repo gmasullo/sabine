@@ -53,11 +53,12 @@ void tape_write(tape_t * self,uint64_t value) {
   unsigned offset;
   assert(BITSLOT(position)<alloced);
   assert(BITSLOT(position+self->cell_bit_size)<alloced);
-  for(i=0,offset=position;i<self->cell_bit_size;i++,offset++) {
-    if(value & 0x1) 
+  for(i=0,offset=position+self->cell_bit_size-1;i<self->cell_bit_size;i++,offset--) {
+    if(value & 0x1)  {
       BITSET(data,offset);
-    else
+    } else {
       BITCLEAR(data,offset);
+    }
     value >>= 1;
   }
 }
@@ -83,9 +84,8 @@ uint64_t tape_read(tape_t * self) {
   unsigned offset;
   assert(BITSLOT(position)<alloced);
   assert(BITSLOT(position+self->cell_bit_size)<alloced);
-  for(i=0,offset=position;i<self->cell_bit_size;i++,offset++) {
-    result = (result<<1) | BITTEST(data, offset)?1:0;
-  }
+  for(i=0,offset=position;i<self->cell_bit_size;i++,offset++) 
+    result = (result<<1) | (BITTEST(data, offset)?1:0);
   return result;
 }
 
