@@ -270,6 +270,8 @@ static int sab_reduce(sab_stack_element_t * res,
     with banks_data.OutputFile(banks_data.output_file_name + ".c") as output_stream:
       for pcode in banks_data.precode:
          output_stream.write("\n%s\n"%pcode)
+      if banks_data.semcontext is not None and banks_data.semcontext != "":
+        output_stream.write("#define SAB_CONTEXT_TYPE %s\n"% banks_data.semcontext)
       self.generate_semanthic_type(output_stream,all_types)
       filename = os.path.join(banks_data.runtime_path,"definitions.h")
       output_stream.insert_file(filename)

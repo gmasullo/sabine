@@ -26,7 +26,11 @@ static void _print_sem_stack(
 }
 #endif
 
-static int parse_stream(sab_stream_t * stream, void * context) {
+#ifndef SAB_CONTEXT_TYPE
+#define SAB_CONTEXT_TYPE void *
+#endif
+
+static int parse_stream(sab_stream_t * stream, SAB_CONTEXT_TYPE context) {
   static sab_stack_element_t sem_stack[3000];
   static int sta_stack[3000];
   int tk;
