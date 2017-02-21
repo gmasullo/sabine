@@ -1,3 +1,4 @@
+sources= main.c turing-machine.c expr.c tape.c
 #gcc_defines=-DSAB_TRACE
 
 define echo
@@ -20,7 +21,6 @@ ccend=$(shell echo -e "33[0m")
 grammar_file=turing-machine.sg
 parser_name=parser
 
-sources= main.c turing-machine.c expr.c
 objs= $(parser_name).o $(sources:.c=.o) 
 dep_files=$(sources:.c=.d)
 

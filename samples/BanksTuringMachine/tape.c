@@ -1,0 +1,102 @@
+#include <stdlib.h>
+#include <stdio.h>
+#include <limits.h>
+#include <assert.h>
+#include "tape.h"
+
+#define BITMASK(b) (1 << ((b) % CHAR_BIT))
+#define BITSLOT(b) ((b) / CHAR_BIT)
+#define BITOFFSET(b) ((b) % CHAR_BIT)
+#define BITSET(a, b) ((a)[BITSLOT(b)] |= BITMASK(b))
+#define BITCLEAR(a, b) ((a)[BITSLOT(b)] &= ~BITMASK(b))
+#define BITTEST(a, b) ((a)[BITSLOT(b)] & BITMASK(b))
+#define BITNSLOTS(nb) ((nb + CHAR_BIT - 1) / CHAR_BIT)
+
+tape_t * tape_new(int max_tape_size_bytes, int cell_size_bit) {
+  tape_t * self;
+
+  self = calloc(1,sizeof(tape_t));
+
+  self->max_tape_size = max_tape_size_bytes;
+  self->head_position = 0;
+  self->cell_bit_size = cell_size_bit;
+
+  self->left_alloced = CHUNK_SIZE;
+  self->rite_alloced = CHUNK_SIZE;
+  self->rite_data = calloc(1,CHUNK_SIZE);
+  self->left_data = calloc(1,CHUNK_SIZE);
+  return self;
+}
+
+void tape_destroy(tape_t * self) {
+  free(self->left_data);
+  free(self->rite_data);
+  free(self);
+}
+
+void tape_write(tape_t * self,uint64_t value) {
+  uint8_t * data;
+  int       alloced;
+  unsigned  position;
+
+  if(self->head_position < 0)  {// if negative read on left side
+    position = 1 - self->head_position;
+    data = self->left_data;
+    alloced = self->left_alloced;
+  } else {
+    position = self->head_position;
+    data = self->rite_data;
+    alloced = self->rite_alloced;
+  }
+  position *= self->cell_bit_size;
+  int i;
+  unsigned offset;
+  assert(BITSLOT(position)<alloced);
+  assert(BITSLOT(position+self->cell_bit_size)<alloced);
+  for(i=0,offset=position;i<self->cell_bit_size;i++,offset++) {
+    if(value & 0x1) 
+      BITSET(data,offset);
+    else
+      BITCLEAR(data,offset);
+    value >>= 1;
+  }
+}
+
+uint64_t tape_read(tape_t * self) {
+  uint8_t * data;
+  int       alloced;
+  unsigned  position;
+  uint64_t  result;
+
+  if(self->head_position < 0)  {// if negative read on left side
+    position = 1 - self->head_position;
+    data = self->left_data;
+    alloced = self->left_alloced;
+  } else {
+    position = self->head_position;
+    data = self->rite_data;
+    alloced = self->rite_alloced;
+  }
+  result = 0;
+  position *= self->cell_bit_size;
+  int i;
+  unsigned offset;
+  assert(BITSLOT(position)<alloced);
+  assert(BITSLOT(position+self->cell_bit_size)<alloced);
+  for(i=0,offset=position;i<self->cell_bit_size;i++,offset++) {
+    result = (result<<1) | BITTEST(data, offset)?1:0;
+  }
+  return result;
+}
+
+uint64_t tape_head_rite(tape_t * self) {
+  return ++self->head_position;
+}
+
+uint64_t tape_head_left(tape_t * self) {
+  return --self->head_position;
+}
+
+uint64_t tape_get_position(tape_t * self) {
+  return self->head_position;
+}

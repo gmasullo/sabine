@@ -1,9 +1,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <assert.h>
+#include "tape.h"
 #include "parser.h"
 #include "turing-machine.h"
-
 
 static void test_target_values() {
     int i;
@@ -30,7 +30,42 @@ static void test_target_values() {
     }
 }
 
+static void test_tape() {
+  tape_t * tape;
+  uint64_t value;
+ 
+  tape = tape_new(64 * 1024, 2);
+
+  int i;
+  for(i=0;i<1024;i++) {
+    assert(tape_get_position(tape) == i);
+    value = tape_read(tape);
+    assert(value == 0);
+    tape_write(tape,1);
+    assert(tape_read(tape) == 1);
+    tape_head_rite(tape);
+    assert(tape_get_position(tape) == i+1);
+  }
+
+  assert(tape_get_position(tape) == 1024);
+
+  for(i=0;i<1024;i++) {
+    tape_head_left(tape);
+    value = tape_read(tape);
+    assert(value == 1);
+    tape_write(tape,0);
+    value = tape_read(tape);
+    assert(value == 0);
+  }
+
+  tape_destroy(tape);
+  exit(1);
+}
+
 int main(int ac, char ** av) {
+
+  test_tape();
+
   turing_machine_t machine;
   if(ac <= 1) {
     printf("Please provide a machine filename\n");
