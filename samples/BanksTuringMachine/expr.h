@@ -78,6 +78,7 @@ void       bs_print(bitset_t *);
 
 
 // *** expr node types ***
+#if 0
 enum {
   ent_compare
 };
@@ -88,7 +89,9 @@ struct expr_node_s {
   char     expr_type;
 };
 
-struct expr * cn_new(int on_what, int from, int to);
+//struct expr * cn_new(int on_what, int from, int to);
+#endif
+
 
 
 #endif

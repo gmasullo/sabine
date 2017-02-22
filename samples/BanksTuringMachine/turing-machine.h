@@ -137,6 +137,7 @@ void        tm_add_condition(turing_machine_t *, target_t left, target_t rite, v
 
 target_t    tm_add_operation_tree_node(turing_machine_t *, uint8_t op, target_t left, target_t rite);
 void        tm_compile_operation_tree(turing_machine_t * self, target_t assignee, target_t rite);
+void        tm_add_head_move(turing_machine_t * self, int op);
 
 void        tm_push_register(turing_machine_t *, int reg);
 int         tm_pop_register(turing_machine_t *);

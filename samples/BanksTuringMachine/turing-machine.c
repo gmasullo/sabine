@@ -4,9 +4,46 @@
 #include <assert.h>
 #include "parser.h"
 #include "turing-machine.h"
+#include "expr.h"
 
 
 static int tm_add_operation(turing_machine_t * self, uint8_t op, target_t res, target_t left, target_t rite);
+
+static uint64_t _extract_value_from_target(turing_machine_t * self, target_t tgt) {
+  int idx,from,to;
+
+  idx = TGT_READ_INDX(tgt);
+  from = TGT_READ_FROM(tgt);
+  to = TGT_READ_TO(tgt);
+
+  switch(TGT_READ_KIND(tgt)) {
+    case TGT_VALUE_KIND_REG: 
+    {
+      bitset_t * bs;
+      assert(idx < NUM_REGISTERS);
+      assert(from <= to);
+      bs = self->registers[idx];
+      return bs_extract_bits(bs,from, to);
+    }
+    case TGT_VALUE_KIND_CON:
+    {
+      bitset_t * bs;
+      assert(idx < self->used_constants);
+      assert(from <= to);
+      bs = self->constant_pool[idx];
+      return bs_extract_bits(bs,from, to);
+    }
+    case TGT_VALUE_KIND_STA:
+      assert(idx < self->used_constants);
+      assert(from <= to);
+      return bs_extract_bits(self->state,from,to);
+
+    case TGT_VALUE_KIND_INP:
+      return tape_read(self->tape);
+    default:
+      return 0;
+  }
+}
 
 /*
 generate(T) =

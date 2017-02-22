@@ -209,12 +209,6 @@ op_lvalue_input <target>
   : "i"  %{
     TGT_INIT($0,TGT_VALUE_KIND_INP,0,0,$cxt->inp_bit_size);
   %}
-  | "i" "[" DEC_NUM ":" DEC_NUM "]" %{
-    // TODO: check size of from,to
-    int from = atoi($3);
-    int to = atoi($5);
-    TGT_INIT($0,TGT_VALUE_KIND_STA,0,from,to);
-  %}
   ;
 
 expr_op <target>
