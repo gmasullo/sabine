@@ -6,6 +6,7 @@
 #include "turing-machine.h"
 
 
+static int tm_add_operation(turing_machine_t * self, uint8_t op, target_t res, target_t left, target_t rite);
 
 /*
 generate(T) =
@@ -91,24 +92,11 @@ int tm_add_state_label(turing_machine_t * self, const char * state_label) {
 }
 
 void tm_finalize(turing_machine_t * self) {
-#if 0
-  struct symbol_s * symb, * tmp;
-  printf("Machine:\n");
-  printf("Name          : '%s'\n",self->name);
-  printf("Register size : %d\n",self->reg_bit_size);
-  printf("Input size : %d\n",self->inp_bit_size);
-  printf("Named States  : %d\n",self->n_states);
-  int i;
-  for(i=0; i<self->used_entries; i++) {
-    printf("CONDITION --");
-    printf("  LEFT: "); tgt_print(self->table[i].left);
-    printf(" RITE: "); tgt_print(self->table[i].rite);
-    printf("\n");
+  if(self->tape == 0) {
+    int size = 64 * 1024;
+    printf("Creating default tape with size %d\n",size);
+    self->tape = tape_new(size,self->inp_bit_size);
   }
-//  HASH_ITER(hh, self->states, symb, tmp) {
-//    printf("  - '%s'=%d\n",symb->name,symb->id);
-//  }
-#endif
 }
 
 void tm_init_from_file(turing_machine_t * self, const char * filename) {
@@ -147,6 +135,10 @@ bitset_t *  tm_get_constant(turing_machine_t * self, int idx) {
   return self->constant_pool[idx];
 }
 
+void tm_add_head_move(turing_machine_t * self, int op) {
+  tm_add_operation(self,op,TGT_INVALID,TGT_INVALID,TGT_INVALID);
+}
+
 void tm_table_close_entry(turing_machine_t * self) {
   int ent_idx = ++self->used_entries;
 
@@ -169,6 +161,26 @@ static int tm_add_operation(turing_machine_t * self, uint8_t op, target_t res, t
   assert(self->used_operations < MAX_OPERATIONS);
   assert(oper_idx == self->used_operations);
   self->used_operations++;
+
+  int size_left = TGT_READ_TO(left) - TGT_READ_FROM(left);
+  int size_rite = TGT_READ_TO(rite) - TGT_READ_FROM(rite);
+  int size_res = TGT_READ_TO(res) - TGT_READ_FROM(res);
+  int size_max;
+
+  size_max = size_left;
+
+  if(!TGT_IS_INVALID(size_rite) && size_max < size_rite)
+    size_max = size_rite;
+
+  assert(size_left >= 0); // this should be garanteed by parser
+  assert(size_rite >= 0); // this should be garanteed by parser
+  assert(size_res >= 0); // this should be garanteed by parser
+  assert(size_res >= size_max); 
+
+  if(TGT_IS_REG(res)) {
+    TGT_WRITE_FROM(res,0);
+    TGT_WRITE_FROM(res,size_left+1);
+  }
 
   self->operations[oper_idx].op = op;
   self->operations[oper_idx].result = res;
@@ -218,10 +230,11 @@ static const char * _get_oper_label(int op) {
     case tm_op_or:     return "or";
     case tm_op_plus:   return "plus";
     case tm_op_minus:  return "minus";
-    default:           return "!!ERROR!!";
+    case tm_op_move_left:   return "move_left";
+    case tm_op_move_rite:   return "move_rite";
+    default:           assert(0);
   }
 }
-
 
 
 /*
@@ -262,6 +275,40 @@ generate(T) =
   }\
 } while(0)
 
+
+static void _check_and_adjust_sizes(target_t res, target_t left, target_t rite) {
+  int max;
+  if(!TGT_IS_INVALID(left)) {
+    int size_left = TGT_READ_TO(left) - TGT_READ_FROM(left) + 1;
+    max = size_left;
+    if(max > 64) {
+      fprintf(stderr,"ERROR: operand too big (max 64 bits)\n");
+      exit(1);
+    }
+  }
+
+  if(!TGT_IS_INVALID(rite)) {
+    int size_rite = TGT_READ_TO(rite) - TGT_READ_FROM(rite) + 1;
+    max = max < size_rite ? size_rite : max;
+    if(size_rite > 64) {
+      fprintf(stderr,"ERROR: operand too big (max 64 bits)\n");
+      exit(1);
+    }
+  }
+
+  if(TGT_IS_REG(res)) {
+    TGT_WRITE_FROM(res,0);
+    TGT_WRITE_TO(res,max-1);
+  } else {
+    int size_res = TGT_READ_TO(res) - TGT_READ_FROM(res) + 1;
+    if(size_res < max) {
+      fprintf(stderr,"ERROR: result size  not compatible with operands\n");
+      exit(1);
+    }
+
+  }
+}
+
 static target_t _visit_op_node(turing_machine_t * self, target_t node, int level) {
   if(TGT_IS_REG(node)) { // in this case node is internal (not a leaf)
     int oper_idx = TGT_READ_INDX(node);
@@ -274,6 +321,7 @@ static target_t _visit_op_node(turing_machine_t * self, target_t node, int level
       rite = _visit_op_node(self,self->op_stack[oper_idx].rite,level+1);
       reg_n = tm_pop_register(self);
       TGT_INIT(res,TGT_VALUE_KIND_REG,reg_n,0,2);
+      _check_and_adjust_sizes(res, left, rite);
       tm_add_operation(self, self->op_stack[oper_idx].op, res,left,rite );
       FREE_ANY_REGISTER(self,left,rite);
 		} else { //if(n_regs_left < n_regs_rite) {
@@ -282,6 +330,7 @@ static target_t _visit_op_node(turing_machine_t * self, target_t node, int level
       left = _visit_op_node(self,self->op_stack[oper_idx].left,level+1);
       reg_n = tm_pop_register(self);
       TGT_INIT(res,TGT_VALUE_KIND_REG,reg_n,0,2);
+      _check_and_adjust_sizes(res, left, rite);
       tm_add_operation(self, self->op_stack[oper_idx].op,reg_n, left,rite);
       FREE_ANY_REGISTER(self,left,rite);
 		} 
@@ -295,6 +344,7 @@ static target_t _visit_op_node(turing_machine_t * self, target_t node, int level
 void tm_compile_operation_tree(turing_machine_t * self, target_t assignee, target_t rite)  {
   target_t tgt = _visit_op_node(self,rite,0);
   self->op_stack_ptr = 0;
+  _check_and_adjust_sizes(assignee,rite,TGT_INVALID);
   tm_add_operation(self, tm_op_assign,assignee,tgt,TGT_INVALID);
 }
 
@@ -375,15 +425,19 @@ void tm_print_operation(turing_machine_t * self, int i) {
     case tm_op_and: printf("'and' "); break;
     case tm_op_or: printf("'or' "); break;
     case tm_op_assign: printf("'assign' "); break;
+    case tm_op_move_left: printf("'move_left' "); break;
+    case tm_op_move_rite: printf("'move_rite' "); break;
   }
 
-  printf("- result ");
-  tgt_print(self->operations[i].result);
+  if(self->operations[i].result != TGT_INVALID) {
+    printf("- result ");
+    tgt_print(self->operations[i].result);
 
-  printf(" <- ");
-  tgt_print(self->operations[i].left); 
-  if(self->operations[i].rite != TGT_INVALID) {
-    printf(","); tgt_print(self->operations[i].rite);
+    printf(" <- ");
+    tgt_print(self->operations[i].left); 
+    if(self->operations[i].rite != TGT_INVALID) {
+      printf(","); tgt_print(self->operations[i].rite);
+    }
   }
 }
 

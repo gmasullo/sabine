@@ -68,8 +68,6 @@ static void test_tape() {
 
 int main(int ac, char ** av) {
 
-  test_tape();
-
   turing_machine_t machine;
   if(ac <= 1) {
     printf("Please provide a machine filename\n");
@@ -79,6 +77,6 @@ int main(int ac, char ** av) {
   test_target_values();
 
   tm_init_from_file(&machine,av[1]);
-  //tm_dump_machine(&machine);
+  tm_dump_machine(&machine);
 }
 

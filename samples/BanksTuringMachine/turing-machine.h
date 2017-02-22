@@ -3,6 +3,7 @@
 
 #include "expr.h"
 #include "uthash.h"
+#include "tape.h"
 
 typedef struct turing_machine_s turing_machine_t;
 typedef struct cond_node_s      cond_node_t;
@@ -32,6 +33,8 @@ enum {
   tm_op_or,
   tm_op_plus,
   tm_op_minus,
+  tm_op_move_left,
+  tm_op_move_rite,
 };
 
 struct turing_machine_s {
@@ -101,6 +104,10 @@ struct turing_machine_s {
     target_t rite;
   } op_stack[MAX_OPERATIONS];
   int op_stack_ptr;
+
+
+  tape_t * tape;
+
 };
 
 void        tm_init_from_file(turing_machine_t * self,const char * filename);

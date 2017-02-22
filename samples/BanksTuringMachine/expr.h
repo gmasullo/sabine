@@ -55,6 +55,8 @@ enum {
 #define TGT_IS_STA(tgt) (TGT_READ_KIND(tgt) == TGT_VALUE_KIND_STA)
 #define TGT_IS_INP(tgt) (TGT_READ_KIND(tgt) == TGT_VALUE_KIND_INP)
 
+#define TGT_IS_INVALID(tgt) ((tgt) == TGT_INVALID)
+
 
 void tgt_print(target_t tgt);
 

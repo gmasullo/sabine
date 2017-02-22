@@ -29,11 +29,10 @@ machine hello {
   states { A, B, H }
   inputs { i0, i1 }
   table {
-    /*s=A,i=i0 -> i:i1,s:B -- r
+    s=A,i=i0 -> i:i1,s:B -- r
     s=A,i=i1 -> i:i1,s:B -- l
     s=B,i=i0 -> i:i1,s:A -- l
-    s=B,i=i1 -> i:i1,s:H -- r*/
-    s=B,i=i0 ->  s[0:1] := (s[0:1] | 0b10) &  (s[1:2] | 0b10) & (s|i) & (i|s)-- r 
+    s=B,i=i1 -> i:i1,s:H -- r
   }
 }
 

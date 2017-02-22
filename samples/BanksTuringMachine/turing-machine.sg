@@ -56,7 +56,7 @@
 %}
 
 input 
-  : MACHINE name "{" machine_header_parts table_definition "}"  %{
+  : MACHINE name "{" machine_header_parts table_definition tape_elements ? "}"  %{
     $cxt->name = $2;
   %}
   ;
@@ -140,6 +140,11 @@ table_elements
 
 table_element
   : cond_definition "->" values_definition  "--" direction_spec %{
+    if($5 == 1) 
+      tm_add_head_move($cxt, tm_op_move_left);
+    else
+      tm_add_head_move($cxt, tm_op_move_rite);
+    
     tm_table_close_entry($cxt);
   %}
   ;
@@ -212,7 +217,6 @@ op_lvalue_input <target>
   %}
   ;
 
-
 expr_op <target>
   : BIN_NUM %{
     bitset_t * bs = bs_new_from_bin_string($1);
@@ -237,7 +241,24 @@ value
   | "s" ":" state_name 
   ;
 
-direction_spec : DIR_LEFT | DIR_RIGHT ;
+direction_spec <int_const>
+  : DIR_LEFT %{ $0=-1; %}| DIR_RIGHT %{ $0=1; %} ;
+
+
+tape_size_spec 
+  : MAX_SIZE num
+  | CELL_SIZE num
+  ;
+
+tape_elements
+  : tape_elements tape_element
+  | tape_element
+  ;
+
+tape_element 
+  : MAP  STRING_LITERAL "@" num
+  ;
+  
 
 num <string> 
   : DEC_NUM  
@@ -251,16 +272,22 @@ name <string>
 
 // main tokenizer tokens
 MACHINE         := "machine"
+TAPE            := "tape"
 STATES          := "states"
 INPUTS          := "inputs"
 TABLE           := "table"
+MAP             := "map"
 REG_SIZE        := "reg_size"
+MAX_SIZE        := "max_size"
+CELL_SIZE       := "cell_size"
+SIZE            := "size"
 DIR_LEFT        := 'l' | "L" 
 DIR_RIGHT       := "r" | "R"
 
 
 //IDENTIFIER      := '[' ~[']']* ']' | ['a'..'z' 'A'..'Z' '_'] ['a'..'z''A'..'Z''_''0'..'9']*  <string>
 IDENTIFIER      := ['a'..'z' 'A'..'Z' '_'] ['a'..'z''A'..'Z''_''0'..'9']*  <string>
+STRING_LITERAL  := ['a'..'z' 'A'..'Z' '_'] ['a'..'z''A'..'Z''_''0'..'9']*  <string>
 BIN_NUM         := "0b" ('0' | '1')+                                                         <string>
 DEC_NUM         := ['0'..'9']+                                                               <string>
 HEX_NUM         := "0x" ['0'..'9' 'a'..'f' 'A'..'F']+                                        <string>
