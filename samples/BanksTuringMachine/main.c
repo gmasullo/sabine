@@ -66,7 +66,40 @@ static void test_tape() {
   exit(1);
 }
 
+static void test_bitset() {
+  bitset_t * bs = bs_new(8);
+
+  //assert(bs_extract_bits(bs,0,7) == 0);
+
+  assert(bs_get_bit(bs,1) == 0);
+  bs_set_bit(bs,1);
+  assert(bs_get_bit(bs,1) == 1);
+
+  assert(bs_extract_bits(bs,0,7) == 2);
+
+  bs_set_bit(bs,2);
+  assert(bs_extract_bits(bs,0,7) == 6);
+
+  bs_clear_bit(bs,2);
+  assert(bs_extract_bits(bs,0,7) == 2);
+
+  bs = bs_new(160);
+  
+  int i,pos;
+  for(i=0;i<160;i++) {
+    bs_set_bit(bs,i);
+    assert(bs_get_bit(bs,i) == 1);
+    bs_clear_bit(bs,i);
+    assert(bs_get_bit(bs,i) == 0);
+  }
+
+  for(i=0,pos=0;i<160/8;i++,pos+=8) {
+    bs_set_from_value(bs, i, pos, pos+7);
+  }
+}
+
 int main(int ac, char ** av) {
+  test_bitset();
 
   turing_machine_t machine;
   if(ac <= 1) {
@@ -77,6 +110,8 @@ int main(int ac, char ** av) {
   test_target_values();
 
   tm_init_from_file(&machine,av[1]);
-  tm_dump_machine(&machine);
+  //tm_dump_machine(&machine);
+  tm_execute_step(&machine);
+  tm_execute_step(&machine);
 }
 

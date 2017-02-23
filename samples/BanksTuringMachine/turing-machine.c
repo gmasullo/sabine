@@ -9,8 +9,10 @@
 
 static int tm_add_operation(turing_machine_t * self, uint8_t op, target_t res, target_t left, target_t rite);
 
-static uint64_t _extract_value_from_target(turing_machine_t * self, target_t tgt) {
+static void _assign_value_to_target(turing_machine_t * self, target_t tgt, uint64_t value) {
   int idx,from,to;
+
+  assert(!TGT_IS_INVALID(tgt));
 
   idx = TGT_READ_INDX(tgt);
   from = TGT_READ_FROM(tgt);
@@ -23,7 +25,8 @@ static uint64_t _extract_value_from_target(turing_machine_t * self, target_t tgt
       assert(idx < NUM_REGISTERS);
       assert(from <= to);
       bs = self->registers[idx];
-      return bs_extract_bits(bs,from, to);
+      bs_set_from_value(bs, value, from, to);
+      break;
     }
     case TGT_VALUE_KIND_CON:
     {
@@ -31,7 +34,48 @@ static uint64_t _extract_value_from_target(turing_machine_t * self, target_t tgt
       assert(idx < self->used_constants);
       assert(from <= to);
       bs = self->constant_pool[idx];
-      return bs_extract_bits(bs,from, to);
+      bs_set_from_value(bs, value, from, to);
+      break;
+    }
+    case TGT_VALUE_KIND_STA:
+      assert(idx < self->used_constants);
+      assert(from <= to);
+      bs_set_from_value(self->state, value, from, to);
+      break;
+
+    case TGT_VALUE_KIND_INP:
+      tape_write(self->tape,value);
+      break;
+    default:
+      assert(0 && "Invalid target type");
+  }
+}
+
+static uint64_t _extract_value_from_target(turing_machine_t * self, target_t tgt) {
+  int idx,from,to;
+
+  assert(!TGT_IS_INVALID(tgt));
+
+  idx = TGT_READ_INDX(tgt);
+  from = TGT_READ_FROM(tgt);
+  to = TGT_READ_TO(tgt);
+
+  switch(TGT_READ_KIND(tgt)) {
+    case TGT_VALUE_KIND_REG: 
+    {
+      bitset_t * bs;
+      assert(idx < NUM_REGISTERS);
+      assert(from <= to);
+      bs = self->registers[idx];
+      return bs_extract_bits(bs,from,to);
+    }
+    case TGT_VALUE_KIND_CON:
+    {
+      bitset_t * bs;
+      assert(idx < self->used_constants);
+      assert(from <= to);
+      bs = self->constant_pool[idx];
+      return bs_extract_bits(bs,from,to);
     }
     case TGT_VALUE_KIND_STA:
       assert(idx < self->used_constants);
@@ -41,9 +85,81 @@ static uint64_t _extract_value_from_target(turing_machine_t * self, target_t tgt
     case TGT_VALUE_KIND_INP:
       return tape_read(self->tape);
     default:
-      return 0;
+      assert(0 && "Invalid target type");
   }
 }
+
+static  int _check_condition(turing_machine_t * self, target_t left, target_t rite) {
+  assert(!TGT_IS_INVALID(left));
+  assert(!TGT_IS_INVALID(rite));
+
+  uint64_t v_left = _extract_value_from_target(self,left);
+  uint64_t v_rite = _extract_value_from_target(self,rite);
+
+  return v_left == v_rite;
+}
+
+static int _check_conditions_for_entry(turing_machine_t * self, int entry) {
+  int i_cond;
+  int first_cond = self->entries[entry].cond_first_indx;
+  int last_cond = self->entries[entry].cond_number + first_cond;
+  int res;
+
+  //printf("ENTRY %d\n",entry);
+
+  for(i_cond=first_cond,res=1; i_cond < last_cond; i_cond++) {
+    if(!_check_condition(self, 
+          self->conditions[i_cond].rite,
+          self->conditions[i_cond].left)) {
+      res = 0;
+      break;
+    } 
+  }
+  return res;
+}
+
+static void _execute_operation(turing_machine_t * self, int i_oper) {
+    //tm_print_operation(self,i_oper); printf("\n");
+    switch(self->operations[i_oper].op) {
+      case tm_op_assign:
+        {
+          uint64_t value;
+          value = _extract_value_from_target(self,self->operations[i_oper].left);
+          _assign_value_to_target(self, self->operations[i_oper].result, value);
+        }
+        break;
+      case tm_op_move_left:
+        tape_head_left(self->tape);
+        break;
+      case tm_op_move_rite:
+        tape_head_rite(self->tape);
+        break;
+      default:
+        assert(0 && "Not implemented");
+    }
+}
+static void _execute_operations_for_entry(turing_machine_t * self, int entry) {
+  //printf("EXECUTING CODE FOR ENTRY %d\n",entry);
+  int i_oper;
+  int first_oper = self->entries[entry].oper_first_indx;
+  int last_oper = self->entries[entry].oper_number + first_oper;
+  for(i_oper=first_oper; i_oper < last_oper; i_oper++) {
+    _execute_operation(self,i_oper);
+  }
+
+}
+
+void tm_execute_step(turing_machine_t * self) {
+
+  printf("state is "); bs_print_hex(self->state); printf("\n");
+
+  int i=0;
+  for(i=0; i<self->used_entries; i++) {
+    if(_check_conditions_for_entry(self,i)) 
+      _execute_operations_for_entry(self,i);
+  }
+}
+
 
 /*
 generate(T) =

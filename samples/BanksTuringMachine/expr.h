@@ -73,25 +73,14 @@ struct bitset_s {
 bitset_t * bs_new(int n_bit_sets);
 bitset_t * bs_new_from_bin_string(const char * str);
 bitset_t * bs_new_from_uint(unsigned int value);
+void       bs_destroy(bitset_t *);
 uint64_t   bs_extract_bits(bitset_t *, int from, int to);
 void       bs_print(bitset_t *);
-
-
-// *** expr node types ***
-#if 0
-enum {
-  ent_compare
-};
-struct expr_node_s {
-  target_t op_a;
-  target_t op_b;
-  target_t res;
-  char     expr_type;
-};
-
-//struct expr * cn_new(int on_what, int from, int to);
-#endif
-
+void       bs_print_hex(bitset_t * self);
+void       bs_set_from_value(bitset_t *, uint64_t value, int from, int to);
+void       bs_set_bit(bitset_t *, int pos);
+void       bs_clear_bit(bitset_t *, int pos);
+int        bs_get_bit(bitset_t * self, int pos);
 
 
 #endif

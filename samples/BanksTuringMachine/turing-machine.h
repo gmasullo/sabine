@@ -123,11 +123,13 @@ int         tm_alloc_register(turing_machine_t *);
 void        tm_free_register(turing_machine_t *, int n);
 
 void        tm_dump_machine(turing_machine_t *);
+void        tm_execute_step(turing_machine_t * self);
 
 /* debug output functions */
 void        tm_print_entry(turing_machine_t *, int entry);
 void        tm_print_target(turing_machine_t * self, int target);
 void        tm_print_operation(turing_machine_t * self, int i);
+void        tm_print_condition(turing_machine_t * self, int i);
 
 /* the following functions are meant to be used only when the turing machine
    is being construct:

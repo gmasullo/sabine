@@ -23,34 +23,14 @@ uint64_t bs_extract_bits(bitset_t * self, int from, int to) {
   assert(to - from < 64);
 
   uint64_t value = 0;
+
   int i;
-
-  int from_offset = BITOFFSET(from);
-  int from_slot = BITSLOT(from);
-
-  int to_offset = BITOFFSET(to);
-  int to_slot = BITSLOT(to);
-
-  if(from_offset == 0 && to_offset == 7) {
-    // this is the fastest case:
-    //   - the requested bits are byte aligned
-    int delta = to_slot - from_slot;
-    assert(delta >= 0 && delta <= 7);
-    for(i=0;i<delta;i++) {
-      int ii = from_slot + i;
-      if(ii < self->alloc_size)
-        value = (value<<8) | self->data[from_slot+i];
-    }
-  } else {
-    // very slot implementation of not byte aligned
-    // extract
-    for(i=from;i<=to;i++) {
-      if(i < self->size)
-        value = (value<<1) | BITTEST(self->data,i)?1:0;
-      else
-        break;
+  for(i=to;i>=from;i--) {
+    if(i<self->size) {
+      value = (value<<1) | (BITTEST(self->data,i)?1:0);
     }
   }
+
   return value;
 }
 
@@ -92,6 +72,34 @@ bitset_t * bs_new_from_uint(unsigned int value) {
   return self;
 }
 
+void  bs_set_from_value(bitset_t * self, uint64_t value, int from, int to) {
+  int i;
+  for(i=from;i<=to;i++) {
+    int v = value & 1;
+    value >>= 1;
+    BITSET(self->data,i);
+  }
+}
+
+int bs_get_bit(bitset_t * self, int pos) {
+  if(pos>=0 && pos<self->size) {
+    return BITTEST(self->data, pos)?1:0;
+  }
+  return 0;
+}
+
+void bs_set_bit(bitset_t * self, int pos) {
+  if(pos>=0 && pos<self->size) {
+    BITSET(self->data,pos);
+  }
+}
+
+void bs_clear_bit(bitset_t * self, int pos) {
+  if(pos>=0 && pos<self->size) {
+    BITCLEAR(self->data,pos);
+  }
+}
+
 bitset_t * bs_new_from_bin_string(const char * str) {
   assert(str[0] == '0' && str[1] == 'b');
   int n_bits;
@@ -116,6 +124,21 @@ void bs_print(bitset_t * self) {
       printf("1");
     else 
       printf("0");
+  }
+}
+
+void bs_print_hex(bitset_t * self) {
+  int i;
+  uint8_t value;
+  uint8_t mask[] = { 0x1, 0x2, 0x4, 0x8 };
+
+  value = 0;
+  for(i=self->size-1;i>=0;i--) {
+    value = value | BITTEST(self->data,i)?mask[i%3]:0;
+    if(i%0xf==0) {
+      printf("%1x",value);
+      value = 0;
+    }
   }
 }
 
