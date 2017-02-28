@@ -25,6 +25,11 @@ enum {
   MAX_CONDITIONS = 1024,
 };
 
+enum {
+  trace_none = 0,
+  trace_normal,
+  trace_verbose
+};
 
 enum {
   tm_op_assign,
@@ -41,6 +46,8 @@ struct turing_machine_s {
   const char *      name;
   int               reg_bit_size;
   int               inp_bit_size;
+
+  int               trace_level;
 
   /* these are the "named" states */
   struct symbol_s * states;
@@ -108,6 +115,8 @@ struct turing_machine_s {
 
   tape_t * tape;
 
+  int n_steps;
+
 };
 
 void        tm_init_from_file(turing_machine_t * self,const char * filename);
@@ -123,7 +132,7 @@ int         tm_alloc_register(turing_machine_t *);
 void        tm_free_register(turing_machine_t *, int n);
 
 void        tm_dump_machine(turing_machine_t *);
-void        tm_execute_step(turing_machine_t * self);
+int         tm_execute_step(turing_machine_t * self);
 
 /* debug output functions */
 void        tm_print_entry(turing_machine_t *, int entry);

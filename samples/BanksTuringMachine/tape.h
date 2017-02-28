@@ -16,6 +16,12 @@ struct tape_s {
   int       rite_alloced;
   uint8_t * left_data;
   uint8_t * rite_data;
+
+  int       max_read;
+  int       min_read;
+
+  int       max_written;
+  int       min_written;
 };
 
 tape_t * tape_new(int max_tape_size_bytes, int cell_size_bit);
@@ -26,6 +32,7 @@ void     tape_write(tape_t *,uint64_t value);
 uint64_t tape_head_rite(tape_t *);
 uint64_t tape_head_left(tape_t *);
 uint64_t tape_get_position(tape_t *);
+void     tape_dump_all(tape_t *);
 
 
 #endif

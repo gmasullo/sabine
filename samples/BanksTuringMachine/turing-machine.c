@@ -40,10 +40,14 @@ static void _assign_value_to_target(turing_machine_t * self, target_t tgt, uint6
     case TGT_VALUE_KIND_STA:
       assert(idx < self->used_constants);
       assert(from <= to);
-      bs_set_from_value(self->state, value, from, to);
+      if(self->trace_level >= trace_normal) 
+        printf("      assign s[%d:%d] <- %llx\n",from,to,value);
+      bs_set_from_value_with_debug(self->state, value, from, to);
       break;
 
     case TGT_VALUE_KIND_INP:
+      if(self->trace_level >= trace_normal) 
+        printf("      assign i[%d:%d] <- %llx\n",from,to,value);
       tape_write(self->tape,value);
       break;
     default:
@@ -93,10 +97,18 @@ static  int _check_condition(turing_machine_t * self, target_t left, target_t ri
   assert(!TGT_IS_INVALID(left));
   assert(!TGT_IS_INVALID(rite));
 
+  int res;
+
   uint64_t v_left = _extract_value_from_target(self,left);
   uint64_t v_rite = _extract_value_from_target(self,rite);
+  res =  v_left == v_rite;
 
-  return v_left == v_rite;
+  if(self->trace_level == trace_verbose) {
+    printf("    - checking "); tm_print_target(self,left); printf(" == ");
+    tm_print_target(self,rite); printf("[%llx == %llx] -> %s\n",v_left,v_rite,res?"TRUE":"FALSE");
+  }
+
+  return res;
 }
 
 static int _check_conditions_for_entry(turing_machine_t * self, int entry) {
@@ -105,12 +117,15 @@ static int _check_conditions_for_entry(turing_machine_t * self, int entry) {
   int last_cond = self->entries[entry].cond_number + first_cond;
   int res;
 
-  //printf("ENTRY %d\n",entry);
+  if(self->trace_level == trace_verbose)
+    printf(" entry %d\n",entry);
 
   for(i_cond=first_cond,res=1; i_cond < last_cond; i_cond++) {
     if(!_check_condition(self, 
           self->conditions[i_cond].rite,
           self->conditions[i_cond].left)) {
+
+
       res = 0;
       break;
     } 
@@ -119,7 +134,6 @@ static int _check_conditions_for_entry(turing_machine_t * self, int entry) {
 }
 
 static void _execute_operation(turing_machine_t * self, int i_oper) {
-    //tm_print_operation(self,i_oper); printf("\n");
     switch(self->operations[i_oper].op) {
       case tm_op_assign:
         {
@@ -130,16 +144,19 @@ static void _execute_operation(turing_machine_t * self, int i_oper) {
         break;
       case tm_op_move_left:
         tape_head_left(self->tape);
+        if(self->trace_level >= trace_normal)
+          printf("      move left to %lld\n",tape_get_position(self->tape));
         break;
       case tm_op_move_rite:
         tape_head_rite(self->tape);
+        if(self->trace_level >= trace_normal)
+          printf("      move rite to %lld\n",tape_get_position(self->tape));
         break;
       default:
         assert(0 && "Not implemented");
     }
 }
 static void _execute_operations_for_entry(turing_machine_t * self, int entry) {
-  //printf("EXECUTING CODE FOR ENTRY %d\n",entry);
   int i_oper;
   int first_oper = self->entries[entry].oper_first_indx;
   int last_oper = self->entries[entry].oper_number + first_oper;
@@ -149,15 +166,25 @@ static void _execute_operations_for_entry(turing_machine_t * self, int entry) {
 
 }
 
-void tm_execute_step(turing_machine_t * self) {
-
-  printf("state is "); bs_print_hex(self->state); printf("\n");
+int  tm_execute_step(turing_machine_t * self) {
+  int res = 0;
+  if(self->trace_level >= trace_normal) {
+    printf("state is "); bs_print(self->state); printf(", head position %lld, input is %lld\n",
+        tape_get_position(self->tape),tape_read(self->tape));
+  }
 
   int i=0;
   for(i=0; i<self->used_entries; i++) {
-    if(_check_conditions_for_entry(self,i)) 
+    if(_check_conditions_for_entry(self,i)) {
       _execute_operations_for_entry(self,i);
+      res = 1;
+      self->n_steps++;
+      if(self->trace_level >= trace_normal) 
+        printf("      executed entry %d\n",i);
+      break;
+    }
   }
+  return res;
 }
 
 
@@ -247,7 +274,7 @@ int tm_add_state_label(turing_machine_t * self, const char * state_label) {
 void tm_finalize(turing_machine_t * self) {
   if(self->tape == 0) {
     int size = 64 * 1024;
-    printf("Creating default tape with size %d\n",size);
+    printf("Creating default tape with size %d %d\n",size,self->inp_bit_size);
     self->tape = tape_new(size,self->inp_bit_size);
   }
 }
@@ -536,7 +563,7 @@ int tm_pop_register(turing_machine_t * self) {
 void tm_print_target(turing_machine_t * self, int target) {
   int idx;
   if(target == TGT_INVALID) {
-    printf("TGT_INVALID\n");
+    printf("TGT_INVALID");
     return;
   }
   tgt_print(target); printf(" '");
@@ -558,7 +585,6 @@ void tm_print_target(turing_machine_t * self, int target) {
     case TGT_VALUE_KIND_INP:
       break;
   }
-  printf("'\n");
 }
 
 

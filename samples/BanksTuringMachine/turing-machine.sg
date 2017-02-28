@@ -40,7 +40,7 @@
     uint64_t pwr;
     int n_bits;
     n_bits = 0;
-    for(pwr=1,n_bits=1;pwr<n;pwr<<=1,n_bits++) 
+    for(pwr=1,n_bits=0;pwr<=n;pwr<<=1,n_bits++)  
       ;
     return n_bits;
   }
@@ -56,11 +56,11 @@
 %}
 
 input 
-  : MACHINE name "{" machine_header_parts table_definition tape_elements ? "}"  %{
+  //: MACHINE name "{" machine_header_parts table_definition triggers tape_elements ? "}"  %{
+  : MACHINE name "{" machine_header_parts table_definition ? "}"  %{
     $cxt->name = $2;
   %}
   ;
-
 
 machine_header_parts
   : states_definition inputs_definition %{
@@ -71,6 +71,7 @@ machine_header_parts
       $cxt->registers[i] = bs_new(tot_size);
     }
     $cxt->state = bs_new($cxt->reg_bit_size);
+    $cxt->tape = tape_new(1024,$cxt->inp_bit_size);
   %}
   ;
 
@@ -81,6 +82,7 @@ machine_header_parts
 states_definition
   : STATES "{" list_of_states "}" %{
     $cxt->reg_bit_size = get_number_of_bits($cxt->n_states);
+    printf("STATES %d, bits %d\n",$cxt->n_states,$cxt->reg_bit_size);
   %}
   | STATES ":" DEC_NUM "{" list_of_states "}" %{
     $cxt->reg_bit_size = atoi($3);
@@ -109,6 +111,7 @@ state_name <string>
 inputs_definition 
   : INPUTS "{" inputs_list "}" %{
     $cxt->inp_bit_size = get_number_of_bits($cxt->n_inputs);
+    printf("INPUTS %d, bits: %d\n",$cxt->n_inputs,$cxt->inp_bit_size);
   %}
   ;
 
@@ -141,9 +144,9 @@ table_elements
 table_element
   : cond_definition "->" values_definition  "--" direction_spec %{
     if($5 == 1) 
-      tm_add_head_move($cxt, tm_op_move_left);
-    else
       tm_add_head_move($cxt, tm_op_move_rite);
+    else
+      tm_add_head_move($cxt, tm_op_move_left);
     
     tm_table_close_entry($cxt);
   %}
@@ -161,12 +164,12 @@ cond <target>
   ;
 
 values_definition
-  : values_definition "," op_assign
-  | op_assign
+  : values_definition "," stmt_assign
+  | stmt_assign
   ;
 
-op_assign 
-  : op_lvalue (":="|":") expr %{
+stmt_assign 
+  : op_lvalue (":="|":"|"=") expr %{
     /* 
        expression on the right side of assignment
        has been built as a parse tree.
@@ -207,7 +210,7 @@ op_lvalue_status <target>
 
 op_lvalue_input <target>
   : "i"  %{
-    TGT_INIT($0,TGT_VALUE_KIND_INP,0,0,$cxt->inp_bit_size);
+    TGT_INIT($0,TGT_VALUE_KIND_INP,0,0,$cxt->inp_bit_size-1);
   %}
   ;
 
@@ -262,6 +265,16 @@ num <string>
 
 name <string>
   : IDENTIFIER
+  ;
+
+triggers
+  : trigger +
+  ;
+
+trigger
+  : "enter-state" %{
+    printf("GETTING ENTER STATE\n");
+  %}
   ;
 
 // main tokenizer tokens

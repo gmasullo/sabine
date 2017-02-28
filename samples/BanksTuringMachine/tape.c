@@ -37,7 +37,13 @@ void tape_destroy(tape_t * self) {
 void tape_write(tape_t * self,uint64_t value) {
   uint8_t * data;
   int       alloced;
-  unsigned  position;
+  int  position;
+
+  if(self->head_position < self->min_written)
+    self->min_written = self->head_position;
+
+  if(self->head_position > self->max_written)
+    self->max_written = self->head_position;
 
   if(self->head_position < 0)  {// if negative read on left side
     position = 1 - self->head_position;
@@ -63,18 +69,19 @@ void tape_write(tape_t * self,uint64_t value) {
   }
 }
 
-uint64_t tape_read(tape_t * self) {
+
+uint64_t tape_read_at_pos(tape_t * self, int pos) {
   uint8_t * data;
   int       alloced;
-  unsigned  position;
+  int  position;
   uint64_t  result;
 
-  if(self->head_position < 0)  {// if negative read on left side
-    position = 1 - self->head_position;
+  if(pos  < 0)  {// if negative read on left side
+    position = 1 - pos;
     data = self->left_data;
     alloced = self->left_alloced;
   } else {
-    position = self->head_position;
+    position = pos;
     data = self->rite_data;
     alloced = self->rite_alloced;
   }
@@ -89,6 +96,16 @@ uint64_t tape_read(tape_t * self) {
   return result;
 }
 
+uint64_t tape_read(tape_t * self) {
+  if(self->head_position < self->min_read)
+    self->min_read = self->head_position;
+
+  if(self->head_position > self->max_read)
+    self->max_read = self->head_position;
+
+  return tape_read_at_pos(self,self->head_position);
+}
+
 uint64_t tape_head_rite(tape_t * self) {
   return ++self->head_position;
 }
@@ -99,4 +116,14 @@ uint64_t tape_head_left(tape_t * self) {
 
 uint64_t tape_get_position(tape_t * self) {
   return self->head_position;
+}
+
+void  tape_dump_all(tape_t *self) {
+  int i;
+  printf("TAPE: ");
+  for(i=self->min_written;i<=self->max_written;i++) {
+    uint64_t value = tape_read_at_pos(self,i);
+    printf(" %d:%lld ",i,value);
+  }
+  printf("\n");
 }

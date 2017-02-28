@@ -72,12 +72,26 @@ bitset_t * bs_new_from_uint(unsigned int value) {
   return self;
 }
 
-void  bs_set_from_value(bitset_t * self, uint64_t value, int from, int to) {
+void bs_set_from_value_with_debug(bitset_t * self, uint64_t value, int from, int to) {
   int i;
   for(i=from;i<=to;i++) {
     int v = value & 1;
+    if(value & 1) 
+      BITSET(self->data,i);
+    else
+      BITCLEAR(self->data,i);
     value >>= 1;
-    BITSET(self->data,i);
+  }
+}
+
+void  bs_set_from_value(bitset_t * self, uint64_t value, int from, int to) {
+  int i;
+  for(i=from;i<=to;i++) {
+    if(value & 1) 
+      BITSET(self->data,i);
+    else
+      BITCLEAR(self->data,i);
+    value >>= 1;
   }
 }
 
@@ -117,7 +131,19 @@ bitset_t * bs_new_from_bin_string(const char * str) {
   return self;
 }
 
+void bs_print_with_debug(bitset_t * self) {
+  int i;
+  for(i=self->size-1; i>=0; i--) {
+    printf("[checking bit at %d is %d]\n",i,BITTEST(self->data,i));
+    if(BITTEST(self->data, i)) 
+      printf("1");
+    else 
+      printf("0");
+  }
+}
+
 void bs_print(bitset_t * self) {
+#if 0
   int i;
   for(i=self->size-1; i>=0; i--) {
     if(BITTEST(self->data, i)) 
@@ -125,6 +151,10 @@ void bs_print(bitset_t * self) {
     else 
       printf("0");
   }
+#endif
+
+ uint64_t v =  bs_extract_bits(self, 0, self->size);
+ printf("%llu",v);
 }
 
 void bs_print_hex(bitset_t * self) {
