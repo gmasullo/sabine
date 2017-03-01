@@ -19,7 +19,6 @@ machine hello {
     s=C,i=i1 -> i=i1,s=D -- L
     s=D,i=i1 -> i=i0,s=A -- R
   }
-  enter-state
 }
 
 

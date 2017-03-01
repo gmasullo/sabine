@@ -107,9 +107,9 @@ int main(int ac, char ** av) {
     exit(1);
   }
 
-  test_target_values();
 
   tm_init_from_file(&machine,av[1]);
+  tm_dump_machine(&machine);
   int n_steps=0;
   machine.trace_level = trace_normal;
   while(tm_execute_step(&machine) && n_steps < 1000) 

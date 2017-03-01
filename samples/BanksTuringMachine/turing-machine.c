@@ -42,7 +42,7 @@ static void _assign_value_to_target(turing_machine_t * self, target_t tgt, uint6
       assert(from <= to);
       if(self->trace_level >= trace_normal) 
         printf("      assign s[%d:%d] <- %llx\n",from,to,value);
-      bs_set_from_value_with_debug(self->state, value, from, to);
+      bs_set_from_value(self->state, value, from, to);
       break;
 
     case TGT_VALUE_KIND_INP:
@@ -218,10 +218,22 @@ void tm_init(turing_machine_t * self) {
 	}
 }
 
+void tm_dump_constants(turing_machine_t * self) {
+  int i;
+  printf("Constants\n");
+  for(i=0;i<self->used_constants;i++) {
+    printf(" - %d value=%llu, size: %d\n",
+        i,
+        bs_extract_bits(self->constant_pool[i],0,self->constant_pool[i]->size),
+        self->constant_pool[i]->size);
+  }
+}
+
 void tm_dump_states(turing_machine_t * self) {
   struct symbol_s * symb, * tmp;
   HASH_ITER(hh, self->states, symb, tmp) {
-    printf("  - '%s'=%d\n",symb->name,symb->id);
+    bitset_t * bs = self->constant_pool[symb->const_id];
+    printf("  - '%s'=%llu (id=%d), size=%d\n",symb->name,bs_extract_bits(bs,0,bs->size),symb->id,bs->size);
   }
 }
 
@@ -256,8 +268,12 @@ int tm_add_state_label(turing_machine_t * self, const char * state_label) {
   state->name = state_label;
   state->id = self->n_states++;
 
+
   bitset_t * bs = bs_new_from_uint((unsigned)state->id);
   int const_id =  tm_add_constant(self, bs);
+
+  printf("LABEL '%s' SIZE: %d id: %d, const value: %llu\n",
+      state_label,bs->size,state->id,bs_extract_bits(bs,0,bs->size));
 
   state->const_id = const_id;
 
@@ -482,6 +498,9 @@ static void _check_and_adjust_sizes(target_t res, target_t left, target_t rite) 
   } else {
     int size_res = TGT_READ_TO(res) - TGT_READ_FROM(res) + 1;
     if(size_res < max) {
+      printf("1-"); tgt_print(res); printf("\n");
+      printf("2-"); tgt_print(left); printf("\n");
+      printf("3-"); tgt_print(rite); printf("\n");
       fprintf(stderr,"ERROR: result size  not compatible with operands\n");
       exit(1);
     }
@@ -583,6 +602,7 @@ void tm_print_target(turing_machine_t * self, int target) {
       break;
 
     case TGT_VALUE_KIND_INP:
+      tgt_print(target);
       break;
   }
 }
@@ -613,9 +633,11 @@ void tm_print_operation(turing_machine_t * self, int i) {
     tgt_print(self->operations[i].result);
 
     printf(" <- ");
-    tgt_print(self->operations[i].left); 
+    //tgt_print(self->operations[i].left); 
+    tm_print_target(self,self->operations[i].left);
     if(self->operations[i].rite != TGT_INVALID) {
-      printf(","); tgt_print(self->operations[i].rite);
+      //printf(","); tgt_print(self->operations[i].rite);
+      printf(",-----"); tm_print_target(self,self->operations[i].rite);
     }
   }
 }
@@ -624,6 +646,10 @@ void  tm_dump_machine(turing_machine_t * self) {
   printf("Machine: '%s'\n",self->name);
 
   // print named states
+  tm_dump_states(self);
+
+  tm_dump_constants(self);
+
   // print names inputs
 
   printf("TABLE:\n");

@@ -72,6 +72,7 @@ machine_header_parts
     }
     $cxt->state = bs_new($cxt->reg_bit_size);
     $cxt->tape = tape_new(1024,$cxt->inp_bit_size);
+    tm_dump_machine($cxt);
   %}
   ;
 
@@ -221,14 +222,16 @@ expr_op <target>
     TGT_INIT($0, TGT_VALUE_KIND_CON,const_id,0,bs->size);
   %}
   | IDENTIFIER %{
+    printf("------------------>'%s' - ",$1);
     int const_id = tm_get_symbol($cxt,$1);
     if(const_id < 0) {
       printf("Error: symbol '%s' not defined\n",$1);
       exit(1);
     }
     bitset_t * bs = tm_get_constant($cxt,const_id);
+    printf(" -- returing size %d, value %llu\n",bs->size,bs_extract_bits(bs,0,bs->size));
     assert(bs);
-    TGT_INIT($0, TGT_VALUE_KIND_CON,const_id,0,bs->size);
+    TGT_INIT($0, TGT_VALUE_KIND_CON,const_id,0,bs->size-1);
   %}
   ;
   
@@ -239,7 +242,7 @@ value
   ;
 
 direction_spec <int_const>
-  : DIR_LEFT %{ $0=-1; %}| DIR_RIGHT %{ $0=1; %} ;
+  : DIR_LEFT %{ $0=-1; %} | DIR_RIGHT %{ $0=1; %} ;
 
 
 tape_size_spec 

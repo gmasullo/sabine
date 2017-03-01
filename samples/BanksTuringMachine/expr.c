@@ -44,23 +44,26 @@ bitset_t * bs_new(int n_bit_sets) {
   return self;
 }
 
+static int get_number_of_bits(int n) {
+  uint64_t pwr;
+  int n_bits;
+  n_bits = 0;
+  for(pwr=1,n_bits=0;pwr<=n;pwr<<=1,n_bits++)  
+    ;
+  return n_bits;
+}
+
+
 bitset_t * bs_new_from_uint(unsigned int value) {
   unsigned int digits;
-  unsigned int backup;
 
-  backup = value;
-  digits=0;
-  while(value) {
-    digits++;
-    value>>=1;
-  }
+  digits = get_number_of_bits(value);
 
   if(digits == 0)
     digits = 1;
 
   bitset_t * self = bs_new(digits);
 
-  value = backup;
   digits = 0;
   while(value) {
     if(value & 0x1)
@@ -86,6 +89,7 @@ void bs_set_from_value_with_debug(bitset_t * self, uint64_t value, int from, int
 
 void  bs_set_from_value(bitset_t * self, uint64_t value, int from, int to) {
   int i;
+
   for(i=from;i<=to;i++) {
     if(value & 1) 
       BITSET(self->data,i);
