@@ -272,8 +272,9 @@ int tm_add_state_label(turing_machine_t * self, const char * state_label) {
   bitset_t * bs = bs_new_from_uint((unsigned)state->id);
   int const_id =  tm_add_constant(self, bs);
 
-  printf("LABEL '%s' SIZE: %d id: %d, const value: %llu\n",
-      state_label,bs->size,state->id,bs_extract_bits(bs,0,bs->size));
+  if(self->trace_level >= trace_normal) 
+    printf("LABEL '%s' SIZE: %d id: %d, const value: %llu\n",
+        state_label,bs->size,state->id,bs_extract_bits(bs,0,bs->size));
 
   state->const_id = const_id;
 

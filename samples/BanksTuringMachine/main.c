@@ -109,9 +109,9 @@ int main(int ac, char ** av) {
 
 
   tm_init_from_file(&machine,av[1]);
-  tm_dump_machine(&machine);
+ // tm_dump_machine(&machine);
   int n_steps=0;
-  machine.trace_level = trace_normal;
+  //machine.trace_level = trace_normal;
   while(tm_execute_step(&machine) && n_steps < 1000) 
     n_steps++;
   printf("Executed #steps:  %d\n",machine.n_steps);
