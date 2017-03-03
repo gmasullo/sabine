@@ -44,7 +44,7 @@ enum {
 
 struct turing_machine_s {
   const char *      name;
-  int               reg_bit_size;
+  int               sta_bit_size;
   int               inp_bit_size;
 
   int               trace_level;

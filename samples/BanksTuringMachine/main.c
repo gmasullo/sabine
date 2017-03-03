@@ -1,6 +1,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <assert.h>
+#include <ctype.h>
+#include <unistd.h>
+
 #include "tape.h"
 #include "parser.h"
 #include "turing-machine.h"
@@ -66,6 +69,8 @@ static void test_tape() {
   exit(1);
 }
 
+
+
 static void test_bitset() {
   bitset_t * bs = bs_new(8);
 
@@ -98,24 +103,83 @@ static void test_bitset() {
   }
 }
 
+static int dump_machine = 0;
+static int trace_level = 0;
+static const char * file_name = 0;
+static unsigned max_steps = 100000;
+
+static void print_help(const char * pname) {
+  printf("Syntax:\n"
+      "%s <option> <turing-file>\n",pname);
+
+  printf("\noptions are:\n");
+  printf("\t-t\n\t\ttrace execution\n");
+  printf("\t-d\n\t\tdump machine\n");
+  printf("\t-s <N_STEPS>\n\t\tMAX NUMBER OF STEPS (default %d)\n",max_steps);
+}
+
+static int parse_arguments(int ac, char ** av) {
+  int c;
+  char * cvalue;
+  while ((c = getopt (ac, av, "tdhs:")) != -1)
+    switch (c)
+    {
+      case 't':
+        trace_level = trace_normal;
+        printf("TRACE LAVEL\n");
+        break;
+      case 'd':
+        dump_machine = 1;
+        break;
+      case 'h':
+        print_help(av[0]);
+        break;
+      case 's':
+        max_steps = atoi(optarg);
+        break;
+      case '?':
+        if (isprint (optopt))
+          fprintf (stderr, "Unknown option `-%c'.\n", optopt);
+        else
+          fprintf (stderr,
+              "Unknown option character `\\x%x'.\n",
+              optopt);
+        return 1;
+      default:
+        abort ();
+    }
+    int index;
+
+
+    file_name = av[optind];
+    for (index = optind+1; index < ac; index++)
+          printf (" Ignored argument %s\n", av[index]);
+  return 0;
+}
+
 int main(int ac, char ** av) {
   test_bitset();
 
   turing_machine_t machine;
-  if(ac <= 1) {
-    printf("Please provide a machine filename\n");
+
+  parse_arguments(ac,av);
+
+  if(file_name == 0) {
+    printf("Please provide a machine filename\n\n");
+    print_help(av[0]);
     exit(1);
   }
 
+  tm_init_from_file(&machine,file_name);
+  if(dump_machine)
+    tm_dump_machine(&machine);
 
-  tm_init_from_file(&machine,av[1]);
- // tm_dump_machine(&machine);
-  int n_steps=0;
-  //machine.trace_level = trace_normal;
-  while(tm_execute_step(&machine) && n_steps < 1000) 
+  unsigned int n_steps=0;
+  machine.trace_level = trace_level;
+  while(tm_execute_step(&machine) && n_steps < max_steps) 
     n_steps++;
   printf("Executed #steps:  %d\n",machine.n_steps);
   printf("------\n");
-  tape_dump_all(machine.tape);
+  //tape_dump_all(machine.tape);
 }
 

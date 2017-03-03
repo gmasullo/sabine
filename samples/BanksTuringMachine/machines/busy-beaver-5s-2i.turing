@@ -1,0 +1,49 @@
+/*
+   current 5-state, 2-symbol best contender (possible busy beaver)
+
+      A   B   C   D   E
+   0  1RB 1RC 1RD 1LA 1RH
+   1  1LC 1RB 0LE 1LD 0LA
+
+a0 -> b1l    a1 -> a1l
+b0 -> c1r    b1 -> b1r
+c0 -> a1l    c1 -> d1r
+d0 -> a1l    d1 -> e1r
+e0 -> h1r    e1 -> c0r
+
+*/
+
+machine hello {
+  states { A, B, C, D, E, H }
+  inputs { i0, i1 }
+  /*table {
+
+    s=A,i=i0 -> i=i1,s=B -- L
+    s=B,i=i0 -> i=i1,s=C -- R
+    s=C,i=i0 -> i=i1,s=A -- L 
+    s=D,i=i0 -> i=i1,s=A -- L
+    s=E,i=i0 -> i=i1,s=H -- R
+
+    s=A,i=i1 -> i=i1,s=A -- L
+    s=B,i=i1 -> i=i1,s=B -- R
+    s=C,i=i1 -> i=i1,s=D -- R
+    s=D,i=i1 -> i=i1,s=E -- R
+    s=E,i=i1 -> i=i0,s=C -- R
+  }*/
+  table {
+    s=A,i=i0 -> i=i1,s=B -- R
+    s=B,i=i0 -> i=i1,s=C -- R
+    s=C,i=i0 -> i=i1,s=D -- R 
+    s=D,i=i0 -> i=i1,s=A -- L
+    s=E,i=i0 -> i=i1,s=H -- R
+
+    s=A,i=i1 -> i=i1,s=C -- L
+    s=B,i=i1 -> i=i1,s=B -- R
+    s=C,i=i1 -> i=i0,s=E -- L
+    s=D,i=i1 -> i=i1,s=D -- L
+    s=E,i=i1 -> i=i0,s=A -- L
+  }
+}
+
+
+

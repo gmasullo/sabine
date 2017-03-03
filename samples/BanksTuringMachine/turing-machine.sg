@@ -40,8 +40,8 @@
     uint64_t pwr;
     int n_bits;
     n_bits = 0;
-    for(pwr=1,n_bits=0;pwr<=n;pwr<<=1,n_bits++)  
-      ;
+    for(pwr=1,n_bits=0;pwr<n;pwr<<=1)   
+      n_bits++;
     return n_bits;
   }
 
@@ -66,11 +66,11 @@ machine_header_parts
   : states_definition inputs_definition %{
     int i;
     int tot_size;
-    tot_size = $cxt->reg_bit_size + $cxt->inp_bit_size;
+    tot_size = $cxt->sta_bit_size + $cxt->inp_bit_size;
     for(i=0; i<NUM_REGISTERS;i++) {
       $cxt->registers[i] = bs_new(tot_size);
     }
-    $cxt->state = bs_new($cxt->reg_bit_size);
+    $cxt->state = bs_new($cxt->sta_bit_size);
     $cxt->tape = tape_new(1024,$cxt->inp_bit_size);
   %}
   ;
@@ -81,14 +81,14 @@ machine_header_parts
 ///
 states_definition
   : STATES "{" list_of_states "}" %{
-    $cxt->reg_bit_size = get_number_of_bits($cxt->n_states);
-    //printf("STATES %d, bits %d\n",$cxt->n_states,$cxt->reg_bit_size);
+    $cxt->sta_bit_size = get_number_of_bits($cxt->n_states);
+    printf("STATES %d, bits %d\n",$cxt->n_states,$cxt->sta_bit_size);
   %}
   | STATES ":" DEC_NUM "{" list_of_states "}" %{
-    $cxt->reg_bit_size = atoi($3);
+    $cxt->sta_bit_size = atoi($3);
   %}
   | STATES ":" DEC_NUM "{" "}" %{
-    $cxt->reg_bit_size = atoi($3);
+    $cxt->sta_bit_size = atoi($3);
   %}
   ;
 
@@ -197,7 +197,7 @@ op_lvalue <target>
 
 op_lvalue_status <target>
   : "s"  %{
-    TGT_INIT($0,TGT_VALUE_KIND_STA,0,0,$cxt->inp_bit_size);
+    TGT_INIT($0,TGT_VALUE_KIND_STA,0,0,$cxt->sta_bit_size);
   %}
   | "s" "[" DEC_NUM ":" DEC_NUM "]" %{
     // TODO: check size of from,to

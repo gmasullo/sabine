@@ -28,6 +28,18 @@ tape_t * tape_new(int max_tape_size_bytes, int cell_size_bit) {
   return self;
 }
 
+static void _resize_left(tape_t * self) {
+  self->left_alloced += CHUNK_SIZE;
+  self->left_data = realloc(self->left_data,self->left_alloced);
+  assert(self->left_data);
+}
+
+static void _resize_rite(tape_t * self) {
+  self->rite_alloced += CHUNK_SIZE;
+  self->rite_data = realloc(self->rite_data,self->rite_alloced);
+  assert(self->rite_data);
+}
+
 void tape_destroy(tape_t * self) {
   free(self->left_data);
   free(self->rite_data);
@@ -70,6 +82,7 @@ void tape_write(tape_t * self,uint64_t value) {
 }
 
 
+
 uint64_t tape_read_at_pos(tape_t * self, int pos) {
   uint8_t * data;
   int       alloced;
@@ -80,10 +93,14 @@ uint64_t tape_read_at_pos(tape_t * self, int pos) {
     position = 1 - pos;
     data = self->left_data;
     alloced = self->left_alloced;
+    if(position+self->cell_bit_size > alloced)
+      _resize_left(self);
   } else {
     position = pos;
     data = self->rite_data;
     alloced = self->rite_alloced;
+    if(position+self->cell_bit_size > alloced)
+      _resize_rite(self);
   }
   result = 0;
   position *= self->cell_bit_size;
