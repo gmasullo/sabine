@@ -683,11 +683,17 @@ class __Reducer:
     self.current_tokenizer = None
 
   def reduce_type(self,symbol,values):
-    type_name = values[1]
-    type_string = values[3]
+    assert(len(values) == 8 or len(values) == 6)
+    type_name     = values[1]
+    target_type   = values[3]
+    field         = values[5]
+    if len(values) == 8:
+      conv_function = values[7]
+    else:
+      conv_function = None
     if type_name in self.types:
       raise ValueError("Type: '%s' already defined"%(type_name))
-    self.types[type_name] = type_string
+    self.types[type_name] = [ target_type, field, conv_function ]
 
 __grammar = [
         [ "input",                [ "input_element"  ],                               "reduce_input" ],
@@ -706,9 +712,11 @@ __grammar = [
         [ "input_element",        [ "postcode_def" ]],
         [ "input_element",        [ "tk_token_action", "ident", "action_specifier" ], "reduce_token_action" ],
 
-        [ "grammar_name", [ "tk_grammar", "quoted_string" ], "set_grammar_name" ],
-        [ "accept_action", [ "tk_accept", "quoted_string" ], "set_accept_action" ],
-        [ "type_specifier", [ "tk_type", "ident", "=", "quoted_string" ], "reduce_type" ],
+        [ "grammar_name",   [ "tk_grammar", "quoted_string" ], "set_grammar_name" ],
+        [ "accept_action",  [ "tk_accept", "quoted_string" ], "set_accept_action" ],
+#[ "type_specifier", [ "tk_type", "ident", "=", "quoted_string" ], "reduce_type" ],
+        [ "type_specifier", [ "tk_type", "ident", "tk_target_type", "quoted_string", "tk_field", "ident", "tk_conv_function", "ident"  ], "reduce_type" ],
+        [ "type_specifier", [ "tk_type", "ident", "tk_target_type", "quoted_string", "tk_field", "ident"  ], "reduce_type" ],
 
         [ "reduce_list_specifier", [ "tk_reduce_list", "ident", ",", "ident" ], "reduce_list_specifier"],
 
@@ -826,6 +834,11 @@ __tokens = [
         ["tk_semcontext",  NFA.s("%semcontext"),          None ],
         ["tk_precode",  NFA.s("%precode"),          None ],
         ["tk_postcode",  NFA.s("%postcode"),          None ],
+
+        ["tk_target_type",      NFA.s("%target-type"),    None ],
+        ["tk_field",            NFA.s("%field"),          None ],
+        ["tk_conv_function",    NFA.s("%conv-funct"),     None ],
+
         ["#",           NFA.i("#"),               None ],
         ["tk_open_action",  NFA.s("%{"),          None ],
 

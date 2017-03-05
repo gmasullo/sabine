@@ -27,8 +27,6 @@ grammar = """
 %right "*","/"
 %right "+","-"
 
-%type gennaro = "const char *"
-
 input : input_el ( ";" input_el ) * 
       ; 
 

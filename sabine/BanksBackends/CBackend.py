@@ -7,14 +7,22 @@ from copy import copy
 import NFAlib
 
 type_descriptors = {
+#    types for terminals
+#    - name
+#    - type for the target languague
+#    - name of the field in the "struct" (if target is C)
+#    - function to convert from "const char *" (as read by tokenizer) to target type
     "string":         [ "char *",               "string",         "sem_to_string" ],
     "string_literal": [ "char *",               "string_literal", "sem_to_string_literal" ],
     "float_const":    [ "double",               "float_const",    "sem_to_double" ],
     "int_const":      [ "int",                  "int_const",    "sem_to_int" ],
-# types for non terminals 
+#   types for non terminals 
+#   - name
+#   - type for the target language
+#   - name of the field in the "struct" (if target is C)
+#   - "None" because no need for the function to convert
     "symbol":         [ "struct symbol_s *",    "symbol",   None ],
-#"cond_node":      [ "struct cond_node_s *", "condition",   None ]
-    "target":      [ "unsigned",  "target",   None ]
+    "target":         [ "unsigned",  "target",   None   ]
 }
 
 class CBackend:
