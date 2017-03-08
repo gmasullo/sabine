@@ -526,9 +526,6 @@ def do_work():
   args = parse_cmd_line()
   get_current_working_directory()
   try:
-#  print "Checking if reducer exists (%s)..."%args.reducer,
-#  reducer = load_module(args.reducer)
-#  print "ok"
     reducer = None
     print "    - checking if semantic converter exists (%s)..."%args.sem_convert,
     sem_convert = load_module(args.sem_convert)
@@ -588,7 +585,6 @@ def parse_cmd_line():
   parser = argparse.ArgumentParser(description='BanksGenerator. A parser generator.')
   parser.add_argument('grammar_file', help='grammar source file name')
   parser.add_argument('-o', '--output',help='output file name')
-  parser.add_argument('-r', '--reducer',help="""class to be used as reducer. must be in the form 'module.class' and module must be reachable from PYTHON_PATH either in current directory""")
   parser.add_argument('-s', '--sem-convert',help="""class to be used as semanthic values convert (for terminal symbols). must be in the form 'module.class' and module must be reachable from PYTHON_PATH either in current directory""")
   parser.add_argument('-d', '--pda-descr',help="""generate description of pda""")
   parser.add_argument('-k', '--reducer-skeleton',help="""generate reducer skeleton from reducing functions""")
@@ -605,9 +601,9 @@ def parse_cmd_line():
 #if args.output == None:
 ##    args.output = self.__generate_output_filename(args.grammar_file)
 
-  if args.reducer == None:
-    print "FATAL: please provide a reducer class (try '-h' for help)"
-    sys.exit(1)
+#  if args.reducer == None:
+#    print "FATAL: please provide a reducer class (try '-h' for help)"
+#    sys.exit(1)
 
   if args.sem_convert == None:
     args.sem_convert = "SemanticValuesManager.SemanticValuesManager"

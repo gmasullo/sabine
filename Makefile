@@ -15,8 +15,6 @@ turing:
 clean_turing:
 	@cd samples/BanksTuringMachine && make clean
 
- 
-
 
 banks:
 	python sabine/BanksGenerator.py ./samples/BanksNeuNet/neural-network.sg     -r hl -o ./hello
