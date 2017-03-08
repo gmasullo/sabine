@@ -180,6 +180,7 @@ class __Reducer:
     self.rule_precedence = { }
     self.accept_action = None
     self.nonterminal_types = { }
+    self.sem_types_def = { }
 
     self.types = { }
     self.token_actions = { "$default": {} }
@@ -217,9 +218,8 @@ class __Reducer:
     self.__cook_precedence()
 
     all_tokens = self.automatic_tokens + self.tokens
-#all_tokens.extend(self.automatic_tokens)
     all_productions = self.productions
-    all_types = self.types.items()
+    all_types = self.types #self.types.items()
 
     if len(all_productions) == 0:
       raise ValueError("Error: no productions in this grammar")
@@ -837,7 +837,7 @@ __tokens = [
 
         ["tk_target_type",      NFA.s("%target-type"),    None ],
         ["tk_field",            NFA.s("%field"),          None ],
-        ["tk_conv_function",    NFA.s("%conv-funct"),     None ],
+        ["tk_conv_function",    NFA.s("%conv-func"),     None ],
 
         ["#",           NFA.i("#"),               None ],
         ["tk_open_action",  NFA.s("%{"),          None ],

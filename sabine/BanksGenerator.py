@@ -263,6 +263,7 @@ class BanksGenerator:
       semcontext,
       symb_descr=None,
       token_actions={},
+      types_definition={},
       options=None):
     self.__handle_options(options)
     grammar = Grammar(name,productions,associativity,rule_assoc,symb_descr=symb_descr)
@@ -280,6 +281,7 @@ class BanksGenerator:
     self.postcode = postcode
     self.semcontext = semcontext
     self.symb_descr = symb_descr
+    self.types_definition = types_definition
 
     self.symbols_types.update(nonterminal_types)
 
@@ -496,7 +498,8 @@ class BanksGenerator:
 #        print "   ->",t
 
 
-    if dict_data.has_key("types"):
+#if dict_data.has_key("types"):
+    if dict_data.has_key("nonterminal_types"):
       nonterminal_types = dict_data["nonterminal_types"]
     else:
       nonterminal_types = { }
@@ -516,6 +519,7 @@ class BanksGenerator:
         postcode = dict_data["postcode"],
         semcontext = dict_data["semanthic_context"],
         token_actions = dict_data["token_actions"],
+        types_definition = dict_data["types"],
         options = options)
 
 def do_work():

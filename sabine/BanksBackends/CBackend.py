@@ -6,7 +6,7 @@ from dfa import DFA
 from copy import copy
 import NFAlib
 
-type_descriptors = {
+DELETE_ME_PLEASE_type_descriptors = {
 #    types for terminals
 #    - name
 #    - type for the target languague
@@ -43,7 +43,7 @@ class CBackend:
   def __init__(self):
     pass
 
-  def __translate_rule(self,text,output_stream,rule_size,rule,symbols_type):
+  def __translate_rule(self,text,output_stream,rule_size,rule,symbols_type,type_descriptors):
     start_idx = 0
     llen = len(text)
     while start_idx < llen:
@@ -113,14 +113,14 @@ class CBackend:
 
     output_stream.write("};\n")
 
-  def __generate_single_rule_code(self,output_stream,rule,symbols_type):
+  def __generate_single_rule_code(self,output_stream,rule,symbols_type,types_definition):
     action = rule.data
     assert(action != None)
     if type(action) == type(""): # this is funciton call (not yet supported by banks)
       raise ValueError("Function call is not support by BanksGenerator (rule: %d, func: '%s')"%(rule.idx,action))
-    self.__translate_rule(action.get_text(),output_stream,len(rule.RH),rule,symbols_type)
+    self.__translate_rule(action.get_text(),output_stream,len(rule.RH),rule,symbols_type,types_definition)
 
-  def generate_midrule_function(self,output_stream,states,rules,symbols_type):
+  def generate_midrule_function(self,output_stream,states,rules,symbols_type,types_definition):
     output_stream.write("""
 static int sab_midrule(
         int state,
@@ -144,7 +144,7 @@ static int sab_midrule(
    };
 """)
 
-  def generate_reduce_function(self,output_stream,context,states,rules,symbols_type):
+  def generate_reduce_function(self,output_stream,context,states,rules,symbols_type,types_definition):
     if context == "":
       context = "void *"
     output_stream.write("""
@@ -160,7 +160,7 @@ static int sab_reduce(sab_stack_element_t * res,
     for rule in rules:
       if rule.data != None:
         output_stream.write("     case %d: // %s\n{\n"%(rule.idx,rule))
-        self.__generate_single_rule_code(output_stream,rule,symbols_type)
+        self.__generate_single_rule_code(output_stream,rule,symbols_type,types_definition)
         output_stream.write("     \n}\n   break;\n")
       else:
         output_stream.write("// rule %s (is handled in default)\n"%rule)
@@ -256,7 +256,7 @@ static int sab_reduce(sab_stack_element_t * res,
         
     with banks_data.OutputFile(banks_data.output_file_name + ".h") as output_stream:
       output_stream.write("#ifndef HELLO_H\n#define HELLO_H\n")
-      self.generate_semanthic_type(output_stream,all_types)
+      self.generate_semanthic_type(output_stream,all_types,banks_data.types_definition)
       filename = os.path.join(banks_data.runtime_path,"definitions.h")
       output_stream.insert_file(filename)
       output_stream.write("enum tokens {\n")
@@ -280,10 +280,10 @@ static int sab_reduce(sab_stack_element_t * res,
          output_stream.write("\n%s\n"%pcode)
       if banks_data.semcontext is not None and banks_data.semcontext != "":
         output_stream.write("#define SAB_CONTEXT_TYPE %s\n"% banks_data.semcontext)
-      self.generate_semanthic_type(output_stream,all_types)
+      self.generate_semanthic_type(output_stream,all_types,banks_data.types_definition)
       filename = os.path.join(banks_data.runtime_path,"definitions.h")
       output_stream.insert_file(filename)
-      self.generate_semanthic_type_calls(output_stream,banks_data.used_types)
+      self.generate_semanthic_type_calls(output_stream,banks_data.used_types,banks_data.types_definition)
       filename = os.path.join(banks_data.runtime_path,"leading.c")
       output_stream.insert_file(filename)
       filename = os.path.join(banks_data.runtime_path,"sem_value.c")
@@ -354,8 +354,8 @@ static int sab_reduce(sab_stack_element_t * res,
 #for pcode in banks_data.precode:
 #        output_stream.write("\n%s\n"%pcode)
 
-      self.generate_reduce_function(output_stream,banks_data.semcontext,banks_data.parser.states,banks_data.parser.rules,banks_data.symbols_types)
-      self.generate_midrule_function(output_stream,banks_data.parser.states,banks_data.parser.rules,banks_data.symbols_types)
+      self.generate_reduce_function(output_stream,banks_data.semcontext,banks_data.parser.states,banks_data.parser.rules,banks_data.symbols_types,banks_data.types_definition)
+      self.generate_midrule_function(output_stream,banks_data.parser.states,banks_data.parser.rules,banks_data.symbols_types,banks_data.types_definition)
 
 
 
@@ -367,7 +367,7 @@ static int sab_reduce(sab_stack_element_t * res,
       for pcode in banks_data.postcode:
          output_stream.write("\n%s\n"%pcode)
 
-  def generate_semanthic_type(self,output_stream,used_type):
+  def generate_semanthic_type(self,output_stream,used_type,type_descriptors):
     output_stream.write("union sem_type {\n")
     for ty in used_type:
       if ty == None or ty == Ignore or ty == MoreInput:
@@ -380,7 +380,7 @@ static int sab_reduce(sab_stack_element_t * res,
       output_stream.write("  %s %s;\n"%(target_type,member_name))
     output_stream.write("};\n")
 
-  def generate_semanthic_type_calls(self,output_stream,used_type):
+  def generate_semanthic_type_calls(self,output_stream,used_type,type_descriptors):
     for ty in used_type:
       if ty == None or ty == Ignore or ty == MoreInput:
         continue

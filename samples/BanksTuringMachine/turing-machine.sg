@@ -21,6 +21,15 @@
 
 %semcontext "turing_machine_t *"
 
+%type string         %target-type "char *"  %field string          %conv-func sem_to_string
+%type string_literal %target-type "char *"  %field string_literal  %conv-func sem_to_string_literal
+%type float_const    %target-type "double"  %field float_const     %conv-func sem_to_double
+%type int_const      %target-type "int"     %field int_const       %conv-func sem_to_int
+
+%type symbol         %target-type "struct symbol_s *"     %field symbol 
+%type target         %target-type "unsigned"              %field target 
+
+
 %left "&"
 %left "|"
 %left "+","-"
