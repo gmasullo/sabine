@@ -16,6 +16,11 @@ struct symbol_s {
   UT_hash_handle hh;  
 };
 
+struct alias_s {
+  const char *   name;
+  target_t       target;
+  UT_hash_handle hh;  
+};
 
 enum {
   MAX_CONSTANTS = 200,
@@ -48,6 +53,11 @@ struct turing_machine_s {
   int               inp_bit_size;
 
   int               trace_level;
+
+  /* these are aliases (i.e. subpart of state either input) */
+  struct alias_s *  aliases;
+  int               n_aliases;
+
 
   /* these are the "named" states */
   struct symbol_s * states;
@@ -122,11 +132,15 @@ struct turing_machine_s {
 void        tm_init_from_file(turing_machine_t * self,const char * filename);
 void        tm_finalize(turing_machine_t * self);
 void        tm_dump_states(turing_machine_t * self);
+
 int         tm_add_state_label(turing_machine_t * self, const char * state_label);
 void        tm_add_input_label(turing_machine_t * self, const char * input_label);
+int         tm_add_alias(turing_machine_t * self, const char * name, target_t tgt);
+
 int         tm_get_symbol(turing_machine_t * self, const char * name);
 int         tm_add_constant(turing_machine_t *, bitset_t *);
 bitset_t *  tm_get_constant(turing_machine_t *, int idx);
+target_t    tm_get_alias(turing_machine_t * self, const char * name);
 
 int         tm_alloc_register(turing_machine_t *);
 void        tm_free_register(turing_machine_t *, int n);

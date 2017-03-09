@@ -107,6 +107,7 @@ static int dump_machine = 0;
 static int trace_level = 0;
 static const char * file_name = 0;
 static unsigned max_steps = 100000;
+static unsigned execute = 1;
 
 static void print_help(const char * pname) {
   printf("Syntax:\n"
@@ -116,12 +117,13 @@ static void print_help(const char * pname) {
   printf("\t-t\n\t\ttrace execution\n");
   printf("\t-d\n\t\tdump machine\n");
   printf("\t-s <N_STEPS>\n\t\tMAX NUMBER OF STEPS (default %d)\n",max_steps);
+  printf("\t-n\n\t\tdon't execute the machine\n");
 }
 
 static int parse_arguments(int ac, char ** av) {
   int c;
   char * cvalue;
-  while ((c = getopt (ac, av, "tdhs:")) != -1)
+  while ((c = getopt (ac, av, "tdhs:n")) != -1)
     switch (c)
     {
       case 't':
@@ -130,6 +132,9 @@ static int parse_arguments(int ac, char ** av) {
         break;
       case 'd':
         dump_machine = 1;
+        break;
+      case 'n':
+        execute = 0;
         break;
       case 'h':
         print_help(av[0]);
@@ -176,10 +181,12 @@ int main(int ac, char ** av) {
 
   unsigned int n_steps=0;
   machine.trace_level = trace_level;
-  while(tm_execute_step(&machine) && n_steps < max_steps) 
-    n_steps++;
-  printf("Executed #steps:  %d\n",machine.n_steps);
-  printf("------\n");
+  if(execute) {
+    while(tm_execute_step(&machine) && n_steps < max_steps) 
+      n_steps++;
+    printf("Executed #steps:  %d\n",machine.n_steps);
+    printf("------\n");
+  }
   //tape_dump_all(machine.tape);
 }
 
