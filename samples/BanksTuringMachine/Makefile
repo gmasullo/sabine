@@ -1,4 +1,6 @@
 sources= main.c turing-machine.c expr.c tape.c
+externals=lua-5.3.4/src/liblua.a
+platform=macosx
 #gcc_defines=-DSAB_TRACE
 
 define echo
@@ -26,7 +28,7 @@ dep_files=$(sources:.c=.d)
 
 all: turing
 
-turing: $(objs)
+turing: $(objs) $(externals)
 	$(call echo,LNK,$^)
 	@gcc -o turing $^
 
@@ -34,6 +36,9 @@ $(parser_name).c $(parser_name).h: $(grammar_file) ../../sabine/BanksGenerator.p
 	$(call echo,SAB,$(grammar_file))
 #@python ../../sabine/BanksGenerator.py  $(grammar_file) -o $(parser_name)  -r NeuNetReducer.NeuNetReducer -d grammar.output
 	@python ../../sabine/BanksGenerator.py  $(grammar_file) -o $(parser_name)  -d grammar.output
+
+lua-5.3.4/src/liblua.a:
+	@cd lua-5.3.4/src && make $(platform)
 
 %.o : %.c
 	$(call echo,CC,$<)
@@ -48,14 +53,19 @@ clean:
 	$(call g_rm,turing)
 	$(call g_rm,grammar.output)
 
+clean_ext:
+	@cd lua-5.3.4/src && make clean
+
+
 dump_me:
-	@echo  "Sources      :"$(sources)
+	@echo  "Sources      :" $(sources)
 	@echo  "Object files :" $(objs)
 	@echo  "Grammar file :" $(grammar_file)
 	@echo  "Parser name  :" $(parser_name)
 	@echo  "Dep files    :" $(dep_files)
+	@echo  "External     :" $(externals)
 
-.PHONY: clean dump_me
+.PHONY: clean dump_me 
 
 -include $(dep_files)
 # vim:set noexpandtab:
