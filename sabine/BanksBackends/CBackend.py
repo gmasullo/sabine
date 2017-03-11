@@ -210,6 +210,8 @@ static int sab_reduce(sab_stack_element_t * res,
       output_stream.write("    case %d: // %s\n"%(tok_idx,tok.name))
       output_stream.write("      switch(lookahead->idx) {\n");
       for tok_name in tok.token_actions:
+        if tok_name not in tokens_idx:
+          continue
         data = tok.token_actions[tok_name]
         tk_idx = tokens_idx[tok_name]
         output_stream.write("       case %d: // %s action: %s\n"%(tk_idx,tok_name,data))
