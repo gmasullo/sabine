@@ -5,9 +5,14 @@
 #include "uthash.h"
 #include "tape.h"
 
+#include <lua.h>
+#include <lauxlib.h>
+#include <lualib.h>
+
 typedef struct turing_machine_s turing_machine_t;
 typedef struct cond_node_s      cond_node_t;
 typedef struct symbol_s         symbol_t;
+typedef struct callback_s       callback_t;
 
 struct symbol_s {
   int            id;
@@ -22,12 +27,20 @@ struct alias_s {
   UT_hash_handle hh;  
 };
 
+struct callback_s {
+  const char *  name;
+  const char *  code;
+  int           id;
+  UT_hash_handle hh;  
+};
+
 enum {
   MAX_CONSTANTS = 200,
   NUM_REGISTERS = 20,
   MAX_ENTRIES = 1024,
   MAX_OPERATIONS = 1024,
   MAX_CONDITIONS = 1024,
+  MAX_CALLBACKS  = 1024,
 };
 
 enum {
@@ -37,6 +50,7 @@ enum {
 };
 
 enum {
+  tm_op_callback_execute,
   tm_op_assign,
   tm_op_not,
   tm_op_and,
@@ -45,6 +59,8 @@ enum {
   tm_op_minus,
   tm_op_move_left,
   tm_op_move_rite,
+  tm_op_arith_sl,
+  tm_op_arith_sr,
 };
 
 struct turing_machine_s {
@@ -57,6 +73,10 @@ struct turing_machine_s {
   /* these are aliases (i.e. subpart of state either input) */
   struct alias_s *  aliases;
   int               n_aliases;
+
+  callback_t *      callbacks;
+  callback_t *      callbacks_vec[MAX_CALLBACKS];
+  int               n_callbacks;
 
 
   /* these are the "named" states */
@@ -127,6 +147,8 @@ struct turing_machine_s {
 
   int n_steps;
 
+  lua_State * lua;
+
 };
 
 void        tm_init_from_file(turing_machine_t * self,const char * filename);
@@ -136,11 +158,13 @@ void        tm_dump_states(turing_machine_t * self);
 int         tm_add_state_label(turing_machine_t * self, const char * state_label);
 void        tm_add_input_label(turing_machine_t * self, const char * input_label);
 int         tm_add_alias(turing_machine_t * self, const char * name, target_t tgt);
+int         tm_add_callback(turing_machine_t * self, const char * name, const char * code);
 
 int         tm_get_symbol(turing_machine_t * self, const char * name);
 int         tm_add_constant(turing_machine_t *, bitset_t *);
 bitset_t *  tm_get_constant(turing_machine_t *, int idx);
 target_t    tm_get_alias(turing_machine_t * self, const char * name);
+int         tm_find_callback(turing_machine_t * self, const char * name);
 
 int         tm_alloc_register(turing_machine_t *);
 void        tm_free_register(turing_machine_t *, int n);
@@ -163,6 +187,7 @@ void        tm_add_condition(turing_machine_t *, target_t left, target_t rite, v
 target_t    tm_add_operation_tree_node(turing_machine_t *, uint8_t op, target_t left, target_t rite);
 void        tm_compile_operation_tree(turing_machine_t * self, target_t assignee, target_t rite);
 void        tm_add_head_move(turing_machine_t * self, int op);
+void        tm_add_callback_execute(turing_machine_t * self, int id);
 
 void        tm_push_register(turing_machine_t *, int reg);
 int         tm_pop_register(turing_machine_t *);

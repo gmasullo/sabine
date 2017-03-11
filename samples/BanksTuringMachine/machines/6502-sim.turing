@@ -6,15 +6,51 @@ machine _6502 {
   states : 128 { }
   inputs : 8 { }
   aliases {
+
+    /* the status subparts */
     INT_STATE   = s[0:7]    /* this is the current 'internal state' of the simulated CPU */
     INSTR_REG   = s[24:31]  /* this is the last fetched instruction fisrt byte */
     POS         = s[8:23]   /* this is the current position on the tape (max 16 bits, 64K) */
+
+    A           = s[24:31]  /* this is the accumilator */
+    X           = s[32:39]  /* this is X register      */
+    Y           = s[40:47]  /* this is Y register      */
+
+
+    /* opcodes */
+
+    /*
+      ASL (Arithmetic Shift Left)
+
+      Affects Flags: S Z C
+      MODE           SYNTAX       HEX LEN TIM
+      Accumulator   ASL A         $0A  1   2
+      Zero Page     ASL $44       $06  2   5
+      Zero Page,X   ASL $44,X     $16  2   6
+      Absolute      ASL $4400     $0E  3   6
+      Absolute,X    ASL $4400,X   $1E  3   7
+    */
+    ASL_acc = 0x0a
   }
+  callback test_callback %{
+    print("HELLO, WORD FROM LUA");
+  %}
   table {
-    /* INT_STATE is "fetch instruction" */
-    s[0:7] = 0 -> 
-/*      INSTR_REG = i, POS = POS + 1 -- r */
-      POS = POS + 1 -- r 
+    /* INT_STATE = 0 is "fetch instruction" */
+    INT_STATE = 0 -> 
+      INSTR_REG = i, 
+      POS = POS + 1, 
+      INT_STATE = 1,
+      exec test_callback
+    -- r 
+
+    /* INT_STATE = 1 is "decode instruction" */
+    INSTR_REG = ASL_acc ->
+      A = A << 1,
+      INT_STATE = 0
+    -- r
+      
+
   }
 }
 

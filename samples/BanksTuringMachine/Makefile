@@ -1,7 +1,10 @@
 sources= main.c turing-machine.c expr.c tape.c
 externals=lua-5.3.4/src/liblua.a
 platform=macosx
+includes=-Ilua-5.3.4/src
 #gcc_defines=-DSAB_TRACE
+
+compile_flags=$(gcc_defines) $(includes)
 
 define echo
 	@GREEN='\033[0;31m';NC='\033[0m';printf "[$${GREEN}%-3s$${NC}] %s\n" "$(1)" "$(2)"
@@ -42,7 +45,7 @@ lua-5.3.4/src/liblua.a:
 
 %.o : %.c
 	$(call echo,CC,$<)
-	@gcc -c $< -o $@ $(gcc_defines) -MMD
+	@gcc -c $< -o $@ $(compile_flags) -MMD
 
 clean:
 	$(call g_rm,$(parser_name).c)

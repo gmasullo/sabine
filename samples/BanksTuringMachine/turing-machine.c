@@ -155,9 +155,15 @@ static void _execute_operation(turing_machine_t * self, int i_oper) {
         {
           uint64_t left = _extract_value_from_target(self,self->operations[i_oper].left);
           uint64_t rite = _extract_value_from_target(self,self->operations[i_oper].rite);
-          printf("----\n");
           _assign_value_to_target(self, self->operations[i_oper].result, left+rite);
-          printf("----^^^\n");
+        }
+        break;
+      case tm_op_callback_execute:
+        {
+          int id = TGT_READ_INDX(self->operations[i_oper].result);
+          assert(id >= 0 && id < self->n_callbacks);
+          callback_t * callback = self->callbacks_vec[id];
+          luaL_dostring(self->lua,callback->code);
         }
         break;
       default:
@@ -217,6 +223,12 @@ generate(T) =
  	 	swap the top two elements of the stack }
 */
 
+static void _tm_init_lua(turing_machine_t * self) {
+  if(self->lua) 
+    lua_close(self->lua);
+  self->lua = luaL_newstate();
+  luaL_openlibs(self->lua);
+}
 
 void tm_init(turing_machine_t * self) {
   bzero(self,sizeof(*self));
@@ -224,6 +236,7 @@ void tm_init(turing_machine_t * self) {
 	for(i=1;i<=NUM_REGISTERS;i++) {
 		tm_push_register(self,NUM_REGISTERS-i);
 	}
+  _tm_init_lua(self);
 }
 
 void tm_dump_constants(turing_machine_t * self) {
@@ -261,10 +274,43 @@ void tm_add_input_label(turing_machine_t * self, const char * label) {
   HASH_ADD_KEYPTR( hh, self->inputs, input->name, strlen(input->name), input );
 }
 
+int tm_add_callback(turing_machine_t * self, const char * name, const char * code) {
+  callback_t * callback, * tmp;
+
+  if(self->n_callbacks == MAX_CALLBACKS)
+    return -2;
+
+  if(name == 0) {
+#define TMPL "callback_0000"
+#define FMT  "callback_%04d"
+    enum { max_size = sizeof(TMPL) };
+    char tmpl[max_size];
+    snprintf(tmpl,max_size,FMT,self->n_callbacks);
+    name = strdup(tmpl);
+#undef TMPL
+#undef FMT
+  }
+
+  HASH_FIND_STR( self->callbacks, name,  tmp);
+  if(tmp!=0) {
+    printf("ERROR: alias '%s' already defined\n",name);
+    return -1;
+  }
+
+  int id = self->n_callbacks++;
+  callback = calloc(1,sizeof(*callback));
+  callback->name = name;
+  callback->code = code;
+  callback->id = id;
+
+  HASH_ADD_KEYPTR( hh, self->callbacks, callback->name, strlen(callback->name), callback );
+
+  self->callbacks_vec[id] = callback;
+  return id;
+}
+
 int tm_add_alias(turing_machine_t * self, const char * name, target_t tgt) {
   struct alias_s * alias, * tmp;
-
-  printf("ADDING ALIAS '%s' <- ",name); tgt_print(tgt); printf("\n");
 
   HASH_FIND_STR( self->aliases, name,  tmp);
   if(tmp!=0) {
@@ -277,7 +323,7 @@ int tm_add_alias(turing_machine_t * self, const char * name, target_t tgt) {
   alias->target = tgt;
 
   HASH_ADD_KEYPTR( hh, self->aliases, alias->name, strlen(alias->name), alias );
-  return 0;
+  return self->n_aliases++;
 }
 
 int tm_add_state_label(turing_machine_t * self, const char * state_label) {
@@ -338,6 +384,15 @@ target_t tm_get_alias(turing_machine_t * self, const char * name) {
   return TGT_INVALID;
 }
 
+int tm_find_callback(turing_machine_t * self, const char * name) {
+  callback_t * callback;
+  HASH_FIND_STR( self->callbacks, name, callback);
+
+  if(callback) 
+    return callback->id;
+  return -1;;
+}
+
 int tm_get_symbol(turing_machine_t * self, const char * name) {
   symbol_t * symbol;
   HASH_FIND_STR( self->states, name, symbol);
@@ -370,6 +425,13 @@ bitset_t *  tm_get_constant(turing_machine_t * self, int idx) {
 
 void tm_add_head_move(turing_machine_t * self, int op) {
   tm_add_operation(self,op,TGT_INVALID,TGT_INVALID,TGT_INVALID);
+}
+
+void tm_add_callback_execute(turing_machine_t * self, int id) {
+  target_t tgt;
+  assert(id >= 0 && id < self->n_callbacks);
+  TGT_WRITE_INDX(tgt,id);
+  tm_add_operation(self,tm_op_callback_execute,tgt,TGT_INVALID,TGT_INVALID);
 }
 
 void tm_table_close_entry(turing_machine_t * self) {
@@ -409,8 +471,7 @@ static int tm_add_operation(turing_machine_t * self, uint8_t op, target_t res, t
   assert(size_left >= 0); // this should be garanteed by parser
   assert(size_rite >= 0); // this should be garanteed by parser
   assert(size_res >= 0); // this should be garanteed by parser
-  assert(size_res >= size_max); 
-
+  assert((TGT_IS_INVALID(left) && TGT_IS_INVALID(rite)) || size_res >= size_max); 
 
 #if 0
   if(TGT_IS_REG(res)) {
@@ -424,7 +485,6 @@ static int tm_add_operation(turing_machine_t * self, uint8_t op, target_t res, t
   self->operations[oper_idx].left = left;
   self->operations[oper_idx].rite = rite;
 
-  printf("CREATED: ");tm_print_operation(self, oper_idx); printf("\n");
   return oper_idx;
 }
 
@@ -469,6 +529,8 @@ static const char * _get_oper_label(int op) {
     case tm_op_minus:  return "minus";
     case tm_op_move_left:   return "move_left";
     case tm_op_move_rite:   return "move_rite";
+    case tm_op_arith_sl:   return "arit_shift_left";
+    case tm_op_arith_sr:   return "arit_shift_rite";
     default:           assert(0);
   }
 }
@@ -538,7 +600,6 @@ static target_t _check_and_adjust_sizes(target_t res, target_t left, target_t ri
   if(TGT_IS_REG(res)) {
     TGT_WRITE_FROM(res,0);
     TGT_WRITE_TO(res,max-1);
-    tgt_print(res);
   } else {
     int size_res = TGT_READ_TO(res) - TGT_READ_FROM(res) + 1;
     if(size_res < max) {
@@ -565,10 +626,7 @@ static target_t _visit_op_node(turing_machine_t * self, target_t node, int level
       reg_n = tm_pop_register(self);
       TGT_INIT(res,TGT_VALUE_KIND_REG,reg_n,0,2);
       res = _check_and_adjust_sizes(res, left, rite);
-      printf("%d -- ",__LINE__); tgt_print(res); printf("<--\n");
       int o =  tm_add_operation(self, self->op_stack[oper_idx].op, res,left,rite );
-      tm_print_operation(self,o);
-      printf("%d -- ",__LINE__); tgt_print(res); printf("<--\n");
       FREE_ANY_REGISTER(self,left,rite);
 		} else { //if(n_regs_left < n_regs_rite) {
       int reg_n;
@@ -673,6 +731,10 @@ void tm_print_operation(turing_machine_t * self, int i) {
     case tm_op_move_rite: printf("'move_rite' "); break;
     case tm_op_plus: printf("'+' "); break;
     case tm_op_minus: printf("'-' "); break;
+    case tm_op_arith_sl: printf("'<<' "); break;
+    case tm_op_arith_sr: printf("'>>' "); break;
+    case tm_op_callback_execute: printf("'exec' "); break;
+    default: assert(0); break;
   }
 
   if(self->operations[i].result != TGT_INVALID) {

@@ -25,6 +25,7 @@
 %type string_literal %target-type "char *"  %field string_literal  %conv-func sem_to_string_literal
 %type float_const    %target-type "double"  %field float_const     %conv-func sem_to_double
 %type int_const      %target-type "int"     %field int_const       %conv-func sem_to_int
+%type long_string    %target-type "char *"  %field long_string     %conv-func sem_long_string
 
 %type symbol         %target-type "struct symbol_s *"     %field symbol 
 %type target         %target-type "unsigned"              %field target 
@@ -33,6 +34,7 @@
 %left "&"
 %left "|"
 %left "+","-"
+%left "<<",">>"
 
 %postcode %{
   // HELLO
@@ -40,6 +42,7 @@
 
 %precode 
 %{
+#include <assert.h>
 #include <stdint.h>
 #include <stdio.h>
 #include "turing-machine.h"
@@ -62,6 +65,20 @@
     tm_push_register(tm,TGT_READ_INDX(b));\
   }\
 } while(0)
+
+
+static char * sem_long_string(const char * in) {
+  int len = strlen(in);
+  assert(len >= 2);
+  assert(in[len-2] == '%');
+  assert(in[len-1] == '}');
+  len -= 2;
+  char * out = malloc(len+1);
+  memcpy(out,in,len);
+  out[len] = 0;
+  return out;
+}
+
 %}
 
 input 
@@ -72,7 +89,7 @@ input
   ;
 
 machine_header_parts
-  : states_definition inputs_definition aliases_definition ? %{
+  : states_definition inputs_definition aliases_definition ? callbacks_definition ? %{
     int i;
     int tot_size;
     tot_size = $cxt->sta_bit_size + $cxt->inp_bit_size;
@@ -81,6 +98,17 @@ machine_header_parts
     }
     $cxt->state = bs_new($cxt->sta_bit_size);
     $cxt->tape = tape_new(1024,$cxt->inp_bit_size);
+  %}
+  ;
+
+callbacks_definition
+  : callbacks_definition callback_def
+  | callback_def
+  ;
+
+callback_def
+  : CALLBACK IDENTIFIER long_string_stop %{
+    tm_add_callback($cxt,$2,$3);
   %}
   ;
 
@@ -94,10 +122,29 @@ list_of_alias
   ;
 
 alias 
-  :  IDENTIFIER "=" op_lvalue %{
+  : IDENTIFIER "=" op_lvalue %{
     if(tm_add_alias($cxt,$1,$3) < 0) {
       exit(1);
     }
+  %}
+  | IDENTIFIER "=" const_expr %{
+    if(tm_add_alias($cxt,$1,$3) < 0) 
+      exit(1);
+  %}
+  ;
+
+const_expr  <target>
+  : DEC_NUM %{
+    uint16_t value = atoi($1);
+    bitset_t * bs = bs_new_from_uint(value);
+    int const_id =  tm_add_constant($cxt, bs);
+    TGT_INIT($0, TGT_VALUE_KIND_CON,const_id,0,bs->size);
+  %}
+  | HEX_NUM %{
+    uint64_t value = strtoll($1,0,16);
+    bitset_t * bs = bs_new_from_uint(value);
+    int const_id =  tm_add_constant($cxt, bs);
+    TGT_INIT($0, TGT_VALUE_KIND_CON,const_id,0,bs->size);
   %}
   ;
 
@@ -170,7 +217,7 @@ table_elements
   ;
 
 table_element
-  : cond_definition "->" values_definition  "--" direction_spec %{
+  : cond_definition "->" stmts_definition  "--" direction_spec %{
     if($5 == 1) 
       tm_add_head_move($cxt, tm_op_move_rite);
     else
@@ -191,9 +238,25 @@ cond <target>
   %}
   ;
 
-values_definition
-  : values_definition "," stmt_assign
-  | stmt_assign
+stmts_definition
+  : stmts_definition "," stmt
+  | stmt
+  ;
+
+stmt
+  : stmt_assign
+  | stmt_call_lua
+  ;
+
+stmt_call_lua
+  : EXEC IDENTIFIER %{
+    int id = tm_find_callback($cxt,$2);
+    tm_add_callback_execute($cxt,id);
+  %}
+  | long_string_stop %{
+    int id = tm_add_callback($cxt,$1,0);
+    tm_add_callback_execute($cxt,id);
+  %}
   ;
 
 stmt_assign 
@@ -210,10 +273,12 @@ stmt_assign
   ;
 
 expr <target>
-  : expr "&" expr  %{ $0=tm_add_operation_tree_node($cxt, tm_op_and,   $1, $3); %}
-  | expr "|" expr  %{ $0=tm_add_operation_tree_node($cxt, tm_op_or,    $1, $3); %}
-  | expr "+" expr  %{ $0=tm_add_operation_tree_node($cxt, tm_op_plus,  $1, $3); %}
-  | expr "-" expr  %{ $0=tm_add_operation_tree_node($cxt, tm_op_minus, $1, $3); %}
+  : expr "&"  expr  %{ $0=tm_add_operation_tree_node($cxt, tm_op_and,   $1, $3); %}
+  | expr "|"  expr  %{ $0=tm_add_operation_tree_node($cxt, tm_op_or,    $1, $3); %}
+  | expr "+"  expr  %{ $0=tm_add_operation_tree_node($cxt, tm_op_plus,  $1, $3); %}
+  | expr "-"  expr  %{ $0=tm_add_operation_tree_node($cxt, tm_op_minus, $1, $3); %}
+  | expr "<<" expr  %{ $0=tm_add_operation_tree_node($cxt, tm_op_arith_sl, $1, $3); %}
+  | expr ">>" expr  %{ $0=tm_add_operation_tree_node($cxt, tm_op_arith_sr, $1, $3); %}
   | "(" expr ")"   %{ $0 = $2; %}
   | op_lvalue_status 
   | op_lvalue_input
@@ -231,8 +296,7 @@ expr <target>
   | IDENTIFIER %{
     target_t tgt;
     tgt = tm_get_alias($cxt,$1);
-    if(tgt != TGT_INVALID) {
-      printf("RETURNING ALIAS %s\n",$1);
+    if(tgt != TGT_INVALID && !(TGT_IS_REG(tgt) || TGT_IS_INP(tgt))) {
       $0 = tgt;
     } else {
       int const_id = tm_get_symbol($cxt,$1);
@@ -278,11 +342,11 @@ op_lvalue_input <target>
   %}
   ;
 
-value
-  : "o" ":" input_name 
-  | "m" ":" direction_spec 
-  | "s" ":" state_name 
-  ;
+//value
+  //: "o" ":" input_name 
+  //| "m" ":" direction_spec 
+  //| "s" ":" state_name 
+  //;
 
 direction_spec <int_const>
   : DIR_LEFT %{ $0=-1; %} | DIR_RIGHT %{ $0=1; %} ;
@@ -328,6 +392,7 @@ MACHINE         := "machine"
 TAPE            := "tape"
 STATES          := "states"
 ALIASES         := "aliases"
+CALLBACK        := "callback"
 INPUTS          := "inputs"
 TABLE           := "table"
 MAP             := "map"
@@ -337,6 +402,7 @@ CELL_SIZE       := "cell_size"
 SIZE            := "size"
 DIR_LEFT        := 'l' | "L" 
 DIR_RIGHT       := "r" | "R"
+EXEC            := "exec"
 
 
 //IDENTIFIER      := '[' ~[']']* ']' | ['a'..'z' 'A'..'Z' '_'] ['a'..'z''A'..'Z''_''0'..'9']*  <string>
@@ -360,5 +426,19 @@ c_style_start    := "/*" %ignore
   c_style_text_new_line := '\n' %ignore
 
   %tokenact c_style_stop        <poptknr>
+}
+
+//
+// long string
+//
+long_string_start := "%{" %ignore
+%tokenact long_string_start    <pushtknr:long_string>
+
+%tokenizer long_string {
+  long_string_stop     :=  "%}"       <long_string>
+  long_string_text     := .           %moreinput
+  long_string_new_line := '\n'    %moreinput
+  
+  %tokenact long_string_stop <poptknr>
 }
 
