@@ -53,7 +53,7 @@ get_more_input:
       continue;
     input = tables->input_translation[ch];
     state_pntr = tables->state_vectors[state];
-    next_state = state_pntr[input];
+    next_state = input == -1 ? -1 : state_pntr[input];
     accepting = state_pntr[tables->n_inputs+1];
 
 #ifdef SAB_TRACE_TOKENIZER
