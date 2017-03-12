@@ -2,6 +2,7 @@
 #include <stdio.h>
 #include <limits.h>
 #include <assert.h>
+#include <lauxlib.h>
 #include "parser.h"
 #include "turing-machine.h"
 #include "expr.h"
@@ -81,7 +82,6 @@ static uint64_t _extract_value_from_target(turing_machine_t * self, target_t tgt
       return bs_extract_bits(bs,from,to);
     }
     case TGT_VALUE_KIND_STA:
-      assert(idx < self->used_constants);
       assert(from <= to);
       return bs_extract_bits(self->state,from,to);
 
@@ -163,7 +163,12 @@ static void _execute_operation(turing_machine_t * self, int i_oper) {
           int id = TGT_READ_INDX(self->operations[i_oper].result);
           assert(id >= 0 && id < self->n_callbacks);
           callback_t * callback = self->callbacks_vec[id];
-          luaL_dostring(self->lua,callback->code);
+          int err=luaL_dostring(self->lua,callback->code);
+          if (err) {
+             fprintf(stderr, "Callback error:%s\n", lua_tostring(self->lua, -1));
+             lua_pop(self->lua, 1);  /* pop error message from the stack */
+             exit(1);
+          }
         }
         break;
       default:
@@ -223,11 +228,68 @@ generate(T) =
  	 	swap the top two elements of the stack }
 */
 
+
+static int _lua_cb_get_state(lua_State * lua) {
+  int n_args = lua_gettop(lua);
+  turing_machine_t *  self = (turing_machine_t*)lua_touserdata(lua, lua_upvalueindex(1));
+  assert(lua == self->lua);
+
+  if(n_args == 2) {
+    target_t tgt;
+    uint64_t value;
+
+    int from = luaL_checkinteger(lua, 1); 
+    int to = luaL_checkinteger(lua, 2); 
+
+    TGT_WRITE_KIND(tgt,TGT_VALUE_KIND_STA);
+    TGT_WRITE_FROM(tgt,from);
+    TGT_WRITE_TO(tgt,to);
+
+    value = _extract_value_from_target(self, tgt);
+    lua_pushinteger(lua,value);
+    return 1;
+
+  } else if(n_args == 0) {
+    target_t tgt;
+    int max;
+    uint64_t value;
+    TGT_WRITE_KIND(tgt,TGT_VALUE_KIND_STA);
+    TGT_WRITE_FROM(tgt,0);
+    max = 63 > self->inp_bit_size? self->inp_bit_size : 63;
+    TGT_WRITE_TO(tgt,max);
+    value = _extract_value_from_target(self, tgt);
+    lua_pushinteger(lua,value);
+    return 1;
+  } else {
+    luaL_error(lua, "wrong number of args, it can be 0 either 2 (received %d)", n_args);
+  }
+  return 0;
+}
+
+static int _lua_cb_get_tape(lua_State * lua) {
+  printf("HECOLO\n");
+  return 0;
+}
+
 static void _tm_init_lua(turing_machine_t * self) {
   if(self->lua) 
     lua_close(self->lua);
   self->lua = luaL_newstate();
   luaL_openlibs(self->lua);
+
+  static const struct luaL_Reg funcs[] = {
+    {"get_state", _lua_cb_get_state},
+    {"get_table", _lua_cb_get_tape},
+    {0, 0}};
+
+  printf("-------->%p<------\n",self);
+
+  luaL_newmetatable(self->lua, "luaL_TM");
+  lua_pushlightuserdata(self->lua, self);
+  luaL_setfuncs (self->lua, funcs, 1);
+  lua_pushvalue(self->lua, -1);
+  lua_setfield(self->lua, -1, "__index");
+  lua_setglobal(self->lua, "TM");
 }
 
 void tm_init(turing_machine_t * self) {
@@ -470,7 +532,7 @@ static int tm_add_operation(turing_machine_t * self, uint8_t op, target_t res, t
 
   assert(size_left >= 0); // this should be garanteed by parser
   assert(size_rite >= 0); // this should be garanteed by parser
-  assert(size_res >= 0); // this should be garanteed by parser
+  assert((TGT_IS_INVALID(left) && TGT_IS_INVALID(rite)) || size_res >= 0); 
   assert((TGT_IS_INVALID(left) && TGT_IS_INVALID(rite)) || size_res >= size_max); 
 
 #if 0

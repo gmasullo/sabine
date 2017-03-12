@@ -15,25 +15,15 @@ machine _6502 {
     A           = s[24:31]  /* this is the accumilator */
     X           = s[32:39]  /* this is X register      */
     Y           = s[40:47]  /* this is Y register      */
-
-
-    /* opcodes */
-
-    /*
-      ASL (Arithmetic Shift Left)
-
-      Affects Flags: S Z C
-      MODE           SYNTAX       HEX LEN TIM
-      Accumulator   ASL A         $0A  1   2
-      Zero Page     ASL $44       $06  2   5
-      Zero Page,X   ASL $44,X     $16  2   6
-      Absolute      ASL $4400     $0E  3   6
-      Absolute,X    ASL $4400,X   $1E  3   7
-    */
-    ASL_acc = 0x0a
   }
-  callback test_callback %{
-    print("HELLO, WORD FROM LUA");
+  callback print_int_state  %{
+    print(string.format("INT_STATE = %x", TM.get_state(0,7)))
+  %}
+  callback print_registers  %{
+    print(string.format("A = %02x, X= %02x, Y = %02x", 
+          TM.get_state(24,31),
+          TM.get_state(32,39),
+          TM.get_state(40,47)))
   %}
   table {
     /* INT_STATE = 0 is "fetch instruction" */
@@ -41,15 +31,11 @@ machine _6502 {
       INSTR_REG = i, 
       POS = POS + 1, 
       INT_STATE = 1,
-      exec test_callback
+      exec print_int_state,
+      exec print_registers 
     -- r 
 
-    /* INT_STATE = 1 is "decode instruction" */
-    INSTR_REG = ASL_acc ->
-      A = A << 1,
-      INT_STATE = 0
-    -- r
-      
+    /* INT_STATE = 1 is "decode instrunction */
 
   }
 }

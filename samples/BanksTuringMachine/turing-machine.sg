@@ -254,7 +254,7 @@ stmt_call_lua
     tm_add_callback_execute($cxt,id);
   %}
   | long_string_stop %{
-    int id = tm_add_callback($cxt,$1,0);
+    int id = tm_add_callback($cxt,0,$1);
     tm_add_callback_execute($cxt,id);
   %}
   ;

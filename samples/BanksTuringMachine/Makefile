@@ -41,6 +41,9 @@ $(parser_name).c $(parser_name).h: $(grammar_file) ../../sabine/BanksGenerator.p
 	@python ../../sabine/BanksGenerator.py  $(grammar_file) -o $(parser_name)  -d grammar.output
 
 lua-5.3.4/src/liblua.a:
+	@echo "***********************************"
+	@echo "Bulding external lib: lua"
+	@echo "***********************************"
 	@cd lua-5.3.4/src && make $(platform)
 
 %.o : %.c

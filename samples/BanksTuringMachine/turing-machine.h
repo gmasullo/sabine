@@ -166,8 +166,6 @@ bitset_t *  tm_get_constant(turing_machine_t *, int idx);
 target_t    tm_get_alias(turing_machine_t * self, const char * name);
 int         tm_find_callback(turing_machine_t * self, const char * name);
 
-int         tm_alloc_register(turing_machine_t *);
-void        tm_free_register(turing_machine_t *, int n);
 
 void        tm_dump_machine(turing_machine_t *);
 int         tm_execute_step(turing_machine_t * self);
@@ -181,6 +179,9 @@ void        tm_print_condition(turing_machine_t * self, int i);
 /* the following functions are meant to be used only when the turing machine
    is being construct:
 */
+int         tm_alloc_register(turing_machine_t *);
+void        tm_free_register(turing_machine_t *, int n);
+
 void        tm_table_close_entry(turing_machine_t *);
 void        tm_add_condition(turing_machine_t *, target_t left, target_t rite, void *);
 

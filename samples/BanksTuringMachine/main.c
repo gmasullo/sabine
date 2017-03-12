@@ -184,6 +184,7 @@ int main(int ac, char ** av) {
   if(execute) {
     while(tm_execute_step(&machine) && n_steps < max_steps) 
       n_steps++;
+    printf("\n\n\n");
     printf("Executed #steps:  %d\n",machine.n_steps);
     printf("------\n");
   }
