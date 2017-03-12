@@ -8,6 +8,18 @@
 #include "expr.h"
 
 
+#define _CHECK_IF_STATE_TARGET_IS_VALID(_tm,_tgt) (\
+    (TGT_READ_KIND(_tgt) == TGT_VALUE_KIND_STA) &&\
+    (TGT_READ_FROM(_tgt) <= TGT_READ_TO(_tgt)) &&\
+    (TGT_READ_TO(_tgt) - TGT_READ_FROM(_tgt) <= 64) &&\
+    (TGT_READ_TO(_tgt) - TGT_READ_FROM(_tgt) <= (_tm)->sta_bit_size))
+
+#define _CHECK_IF_INP_TARGET_IS_VALID(_tm,_tgt) (\
+    (TGT_READ_KIND(_tgt) == TGT_VALUE_KIND_INP) &&\
+    (TGT_READ_FROM(_tgt) <= TGT_READ_TO(_tgt)) &&\
+    (TGT_READ_TO(_tgt) - TGT_READ_FROM(_tgt) <= 64) &&\
+    (TGT_READ_TO(_tgt) - TGT_READ_FROM(_tgt) <= (_tm)->inp_bit_size))
+
 static int tm_add_operation(turing_machine_t * self, uint8_t op, target_t res, target_t left, target_t rite);
 
 static void _assign_value_to_target(turing_machine_t * self, target_t tgt, uint64_t value) {
@@ -229,6 +241,19 @@ generate(T) =
 */
 
 
+static int _lua_cb_get_alias(lua_State * lua) {
+  const char * alias = luaL_checkstring(lua, 1); 
+  turing_machine_t *  self = (turing_machine_t*)lua_touserdata(lua, lua_upvalueindex(1));
+  assert(lua == self->lua);
+  target_t tgt = tm_get_alias(self, alias);
+  if(TGT_IS_INVALID(tgt)) {
+    luaL_error(lua, "invalid alias name ('%s')",alias);
+    return 0;
+  }
+  lua_pushinteger(lua, _extract_value_from_target(self, tgt));
+  return 1;
+}
+
 static int _lua_cb_get_state(lua_State * lua) {
   int n_args = lua_gettop(lua);
   turing_machine_t *  self = (turing_machine_t*)lua_touserdata(lua, lua_upvalueindex(1));
@@ -244,6 +269,11 @@ static int _lua_cb_get_state(lua_State * lua) {
     TGT_WRITE_KIND(tgt,TGT_VALUE_KIND_STA);
     TGT_WRITE_FROM(tgt,from);
     TGT_WRITE_TO(tgt,to);
+
+    if(!_CHECK_IF_STATE_TARGET_IS_VALID(self,tgt)) {
+      luaL_error(lua, "invalid indices (from: %d, to: %d)",from,to);
+      return 0;
+    }
 
     value = _extract_value_from_target(self, tgt);
     lua_pushinteger(lua,value);
@@ -267,7 +297,31 @@ static int _lua_cb_get_state(lua_State * lua) {
 }
 
 static int _lua_cb_get_tape(lua_State * lua) {
-  printf("HECOLO\n");
+  int n_args = lua_gettop(lua);
+  turing_machine_t *  self = (turing_machine_t*)lua_touserdata(lua, lua_upvalueindex(1));
+  assert(lua == self->lua);
+  if(n_args == 2) {
+    target_t tgt;
+    uint64_t value;
+
+    int from = luaL_checkinteger(lua, 1); 
+    int to = luaL_checkinteger(lua, 2); 
+
+    TGT_WRITE_KIND(tgt,TGT_VALUE_KIND_INP);
+    TGT_WRITE_FROM(tgt,from);
+    TGT_WRITE_TO(tgt,to);
+
+    if(!_CHECK_IF_INP_TARGET_IS_VALID(self,tgt)) {
+      luaL_error(lua, "invalid indices (from: %d, to: %d)",from,to);
+      return 0;
+    }
+    value = _extract_value_from_target(self, tgt);
+    lua_pushinteger(lua,value);
+    return 1;
+    return 1;
+  } else {
+    luaL_error(lua, "wrong number of args, it can be 2 (received %d)", n_args);
+  }
   return 0;
 }
 
@@ -279,7 +333,8 @@ static void _tm_init_lua(turing_machine_t * self) {
 
   static const struct luaL_Reg funcs[] = {
     {"get_state", _lua_cb_get_state},
-    {"get_table", _lua_cb_get_tape},
+    {"get_tape", _lua_cb_get_tape},
+    {"get_alias", _lua_cb_get_alias},
     {0, 0}};
 
   printf("-------->%p<------\n",self);

@@ -220,8 +220,9 @@ table_element
   : cond_definition "->" stmts_definition  "--" direction_spec %{
     if($5 == 1) 
       tm_add_head_move($cxt, tm_op_move_rite);
-    else
+    else {if($5 == -1) 
       tm_add_head_move($cxt, tm_op_move_left);
+    }
     
     tm_table_close_entry($cxt);
   %}
@@ -288,6 +289,12 @@ expr <target>
     int const_id =  tm_add_constant($cxt, bs);
     TGT_INIT($0, TGT_VALUE_KIND_CON,const_id,0,bs->size);
   %}
+  | HEX_NUM %{
+    uint64_t value = strtoll($1,0,16);
+    bitset_t * bs = bs_new_from_uint(value);
+    int const_id =  tm_add_constant($cxt, bs);
+    TGT_INIT($0, TGT_VALUE_KIND_CON,const_id,0,bs->size);
+  %}
   | BIN_NUM %{
     bitset_t * bs = bs_new_from_bin_string($1);
     int const_id =  tm_add_constant($cxt, bs);
@@ -349,8 +356,8 @@ op_lvalue_input <target>
   //;
 
 direction_spec <int_const>
-  : DIR_LEFT %{ $0=-1; %} | DIR_RIGHT %{ $0=1; %} ;
-
+  : DIR_LEFT %{ $0=-1; %} | DIR_RIGHT %{ $0=1; %}  | DIR_NOTHING %{ $0=2; %} ;
+  
 
 tape_size_spec 
   : MAX_SIZE num
@@ -402,6 +409,7 @@ CELL_SIZE       := "cell_size"
 SIZE            := "size"
 DIR_LEFT        := 'l' | "L" 
 DIR_RIGHT       := "r" | "R"
+DIR_NOTHING     := "n" | "N"
 EXEC            := "exec"
 
 

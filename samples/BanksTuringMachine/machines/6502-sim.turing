@@ -1,42 +1,148 @@
 /*
+   -----------------------------
    This is a 6502 cpu simulator.
+   -----------------------------
+
+
+   The machine is using the following pattern to decode instructions:
+
+    http://www.llx.com/~nparker/a2/opcodes.html
+
+
+   Mostly the link is showing a schema where the instruction 8 bits can be matched against 
+   the following schema:
+   
+     aaabbbcc
+
+
+   the two bits 'cc' is giving instruction 4 instruction groups (see below).
+
+
+   The following table is showing how many operands (1 either 2) must be
+   fetched after the instruction byte, depending on addressing mode:
+
+
+     Addressing mode      Additional bytes
+     accumulator          0
+     (zero page,X)        1
+     zero page            1
+     #immediate           1
+     absolute             2
+     (zero page),Y        1
+     zero page,X          1
+     absolute,Y           2
+     absolute,X           2
+
+
+   Group with cc = 01
+   ------------------
+
+           This group is having aaa is encoding instruction, bbb the addressing mode.
+
+             aaa  opcode
+             -----------
+             000  ORA
+             001  AND
+             010  EOR
+             011  ADC
+             100  STA
+             101  LDA
+             110  CMP
+             111  SBC
+
+             bbb  addressing mode
+             ---------------------
+             000  (zero page,X)
+             001  zero page
+             010  #immediate
+             011  absolute
+             100  (zero page),Y
+             101  zero page,X
+             110  absolute,Y
+             111  absolute,X
+
+   Group with cc = 10
+   ------------------
+
+              aaa opcode
+              ----------
+              000  ASL
+              001  ROL
+              010  LSR
+              011  ROR
+              100  STX
+              101  LDX
+              110  DEC
+              111  INC
+
+
+              bbb  addressing mode
+              -------------------
+              000  #immediate
+              001  zero page
+              010  accumulator
+              011  absolute
+              101  zero page,X
+              111  absolute,X
+
+
+
 */
 
 machine _6502 {
   states : 128 { }
   inputs : 8 { }
   aliases {
-
     /* the status subparts */
     INT_STATE   = s[0:7]    /* this is the current 'internal state' of the simulated CPU */
     INSTR_REG   = s[24:31]  /* this is the last fetched instruction fisrt byte */
+      aaa       = s[24:26]  
+      bbb       = s[27:29]  
+      cc        = s[30:31]  
+      i_aaa     = s[5:7]  
+      i_bbb     = s[2:4]  
+      i_cc      = s[0:1]  
     POS         = s[8:23]   /* this is the current position on the tape (max 16 bits, 64K) */
 
     A           = s[24:31]  /* this is the accumilator */
     X           = s[32:39]  /* this is X register      */
     Y           = s[40:47]  /* this is Y register      */
+
+    OP1         = s[48:55]    /* second instrct byte     */
+    OP2         = s[56:63]    /* second instrct byte     */
+
+
+    /* internal state rapresentation */
+    IS_FETCH_DECODE_INSTR    = 0  /* fetch instruction  */
+    IS_FETCH_1               = 2  /* fetch only 1       */
+    IS_FETCH_1_of_2          = 3  /* fetch op1 of 2     */
+    IS_FETCH_2_of_2          = 4  /* fetch op2 of 2     */
+    IS_EXECUTE               =  5 /* execute            */
   }
-  callback print_int_state  %{
-    print(string.format("INT_STATE = %x", TM.get_state(0,7)))
-  %}
   callback print_registers  %{
-    print(string.format("A = %02x, X= %02x, Y = %02x", 
-          TM.get_state(24,31),
-          TM.get_state(32,39),
-          TM.get_state(40,47)))
+    v = TM.get_alias("INT_STATE")
+    s = "<invalid>";
+    if v == 0  then s = "<fetch_instr>" end
+    if v == 1  then s = "<decode_instr>" end
+    if v == 2  then s = "<fetch_op1>" end
+    if v == 3  then s = "<fetch_op2>" end
+
+    print(string.format("INTERNAL STATE = %s,A = 0x%02x, X= 0x%02x, Y = 0x%02x, TAPE=0x%02x, POS=0x%04x ", 
+          s,
+          TM.get_alias("INT_STATE"),
+          TM.get_alias("A"),
+          TM.get_alias("X"),
+          TM.get_alias("Y"),
+          TM.get_tape(0,7),
+          TM.get_alias("POS")))
   %}
   table {
-    /* INT_STATE = 0 is "fetch instruction" */
-    INT_STATE = 0 -> 
+    INT_STATE = IS_FETCH_DECODE_INSTR -> 
       INSTR_REG = i, 
       POS = POS + 1, 
-      INT_STATE = 1,
-      exec print_int_state,
+      A = 0x12, X = 0x34, Y = 0x56,
       exec print_registers 
     -- r 
-
-    /* INT_STATE = 1 is "decode instrunction */
-
   }
 }
 
