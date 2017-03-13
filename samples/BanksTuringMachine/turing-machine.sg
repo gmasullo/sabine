@@ -230,9 +230,15 @@ table_element
 
 cond_definition
   : cond_definition  "," cond
+  | cond_definition sub_condition
   | cond
   ;
 
+
+sub_condition
+  : "{" cond_definition "}"
+  ;
+ 
 cond <target>
   : op_lvalue "=" expr  %{ 
     tm_add_condition($cxt,$1,$3,0);

@@ -118,7 +118,6 @@ static  int _check_condition(turing_machine_t * self, target_t left, target_t ri
     printf("    - checking "); tm_print_target(self,left); printf(" == ");
     tm_print_target(self,rite); printf("[%llx == %llx] -> %s\n",v_left,v_rite,res?"TRUE":"FALSE");
   }
-
   return res;
 }
 
@@ -135,8 +134,6 @@ static int _check_conditions_for_entry(turing_machine_t * self, int entry) {
     if(!_check_condition(self, 
           self->conditions[i_cond].rite,
           self->conditions[i_cond].left)) {
-
-
       res = 0;
       break;
     } 
@@ -197,7 +194,7 @@ static void _execute_operations_for_entry(turing_machine_t * self, int entry) {
 
 }
 
-int  tm_execute_step(turing_machine_t * self) {
+int tm_execute_step(turing_machine_t * self) {
   int res = 0;
   if(self->trace_level >= trace_normal) {
     printf("state is "); bs_print(self->state); printf(", head position %lld, input is %lld\n",
@@ -556,15 +553,17 @@ void tm_table_close_entry(turing_machine_t * self) {
 
   assert(ent_idx < MAX_ENTRIES);
 
-  self->entries[ent_idx].oper_first_indx = 
-    self->entries[ent_idx-1].oper_first_indx + 
-    self->entries[ent_idx-1].oper_number;
+  self->entries[ent_idx].oper_first_indx = self->used_operations;
   self->entries[ent_idx].oper_number = 0;
 
-  self->entries[ent_idx].cond_first_indx = 
-    self->entries[ent_idx-1].cond_first_indx + 
-    self->entries[ent_idx-1].cond_number;
+  assert(self->entries[ent_idx-1].oper_first_indx + 
+          self->entries[ent_idx-1].oper_number == self->used_operations);
+
+  self->entries[ent_idx].cond_first_indx = self->used_conditions;
   self->entries[ent_idx].cond_number = 0;
+
+  assert( self->entries[ent_idx-1].cond_first_indx + 
+    self->entries[ent_idx-1].cond_number == self->used_conditions);
 }
 
 static int tm_add_operation(turing_machine_t * self, uint8_t op, target_t res, target_t left, target_t rite) {
