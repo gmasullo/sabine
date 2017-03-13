@@ -1,0 +1,42 @@
+/*
+   
+   From wikipedia: https://en.wikipedia.org/wiki/Busy_beaver
+   --------------------------------------------------------
+
+   The busy beaver game consists of designing a halting, binary-alphabet Turing 
+   machine which writes  the most 1s on the tape,  using only a  limited set of 
+   states. The rules for the 2-state game are as follows:
+
+     1. the machine must have two states in addition to the halting state, and
+     2. the tape starts with 0s only.
+
+   As the player,  you should conceive each state aiming for the maximum output 
+   of 1s on the tape while making sure the machine 
+   will halt eventually.
+
+   The nth busy beaver, BB-n or simply "busy beaver" is the Turing machine that 
+   wins the n-state Busy Beaver Game. That is, it attains the maximum number of 
+   1s  among  all other possible  n-state  competing  Turing Machines. The BB-2 
+   Turing machine, for instance, achieves four 1s in six steps.
+
+   The Busy Beaver  Game has implications in computability  theory, the halting 
+   problem,  and complexity theory.  The concept was first  introduced by Tibor 
+   Rado in his 1962 paper, "On Non-Computable Functions".
+*/
+
+machine hello {
+  states { A, B, H }
+  inputs { i0, i1 }
+  table {
+    s=A {
+      i=i0 -> i:i1,s:B -- r
+      i=i1 -> i:i1,s:B -- l
+    }
+    s=B {
+      i=i0 -> i:i1,s:A -- l
+      i=i1 -> i:i1,s:H -- r
+    }
+  }
+}
+
+
