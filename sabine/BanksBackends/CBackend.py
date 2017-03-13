@@ -120,16 +120,17 @@ class CBackend:
       raise ValueError("Function call is not support by BanksGenerator (rule: %d, func: '%s')"%(rule.idx,action))
     self.__translate_rule(action.get_text(),output_stream,len(rule.RH),rule,symbols_type,types_definition)
 
-  def generate_midrule_function(self,output_stream,states,rules,symbols_type,types_definition):
+  def generate_midrule_function(self,output_stream,context,states,rules,symbols_type,types_definition):
     output_stream.write("""
 static int sab_midrule(
+        %s context,
         int state,
         sab_stack_element_t * sem_values) {
     int return_value;
     return_value = 1;
-   //printf("@@@@@@ reducing rule %d of size %d\\n",reduced_rule,reduced_rule_size);
+   //printf("@@@@@@ reducing rule %%d of size %%d\\n",reduced_rule,reduced_rule_size);
    switch(state) {
-""")
+"""%context)
     for state in states:
      if len(state.data_lst):
        output_stream.write("case %d:\n"%state.idx)
@@ -137,7 +138,7 @@ static int sab_midrule(
        rule_size = state.data_lst[0][0]
        action = state.data_lst[0][1]
        rule = state.data_lst[0][2]
-       self.__translate_rule(action.get_text(),output_stream,rule_size,rule,symbols_type)
+       self.__translate_rule(action.get_text(),output_stream,rule_size,rule,symbols_type,types_definition)
        output_stream.write("break;\n")
     output_stream.write("""}
    return 0;
@@ -356,8 +357,8 @@ static int sab_reduce(sab_stack_element_t * res,
 #for pcode in banks_data.precode:
 #        output_stream.write("\n%s\n"%pcode)
 
-      self.generate_reduce_function(output_stream,banks_data.semcontext,banks_data.parser.states,banks_data.parser.rules,banks_data.symbols_types,banks_data.types_definition)
-      self.generate_midrule_function(output_stream,banks_data.parser.states,banks_data.parser.rules,banks_data.symbols_types,banks_data.types_definition)
+      self.generate_reduce_function( output_stream,banks_data.semcontext,banks_data.parser.states,banks_data.parser.rules,banks_data.symbols_types,banks_data.types_definition)
+      self.generate_midrule_function(output_stream,banks_data.semcontext,banks_data.parser.states,banks_data.parser.rules,banks_data.symbols_types,banks_data.types_definition)
 
 
 
