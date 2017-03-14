@@ -51,6 +51,8 @@ void tape_write(tape_t * self,uint64_t value) {
   int       alloced;
   int  position;
 
+  //printf("W %d:POS:%d - VAL:  %llu\n",self->cell_bit_size,self->head_position,value);
+
   if(self->head_position < self->min_written)
     self->min_written = self->head_position;
 
@@ -58,17 +60,32 @@ void tape_write(tape_t * self,uint64_t value) {
     self->max_written = self->head_position;
 
   if(self->head_position < 0)  {// if negative read on left side
-    position = 1 - self->head_position;
+    position = (1 - self->head_position) * self->cell_bit_size;
     data = self->left_data;
     alloced = self->left_alloced;
+    if(BITSLOT(position+self->cell_bit_size) >= alloced) {
+      _resize_left(self);
+      alloced = self->left_alloced;
+      data = self->left_data;
+    }
   } else {
-    position = self->head_position;
+    position = self->head_position * self->cell_bit_size;
     data = self->rite_data;
     alloced = self->rite_alloced;
+    if(BITSLOT(position+self->cell_bit_size) >= alloced) {
+      _resize_rite(self);
+      data = self->rite_data;
+      alloced = self->rite_alloced;
+    }
   }
-  position *= self->cell_bit_size;
   int i;
   unsigned offset;
+#if 0
+  printf("head position %d, bit aligned pos: %d, byte slot: %d, last bit: %d, alloc: %d\n",
+      self->head_position,position,BITSLOT(position),
+      BITSLOT(position+self->cell_bit_size),
+      alloced);
+#endif
   assert(BITSLOT(position)<alloced);
   assert(BITSLOT(position+self->cell_bit_size)<alloced);
   for(i=0,offset=position+self->cell_bit_size-1;i<self->cell_bit_size;i++,offset--) {
@@ -93,14 +110,20 @@ uint64_t tape_read_at_pos(tape_t * self, int pos) {
     position = 1 - pos;
     data = self->left_data;
     alloced = self->left_alloced;
-    if(position+self->cell_bit_size > alloced)
+    if(BITSLOT(position+self->cell_bit_size) >= alloced) {
       _resize_left(self);
+      data = self->left_data;
+      alloced = self->left_alloced;
+    }
   } else {
     position = pos;
     data = self->rite_data;
     alloced = self->rite_alloced;
-    if(position+self->cell_bit_size > alloced)
+    if(BITSLOT(position+self->cell_bit_size) >= alloced) {
       _resize_rite(self);
+      data = self->rite_data;
+      alloced = self->rite_alloced;
+    }
   }
   result = 0;
   position *= self->cell_bit_size;
@@ -120,7 +143,9 @@ uint64_t tape_read(tape_t * self) {
   if(self->head_position > self->max_read)
     self->max_read = self->head_position;
 
-  return tape_read_at_pos(self,self->head_position);
+  uint64_t v = tape_read_at_pos(self,self->head_position);
+  //printf("R %d:POS:%d - VAL:  %llu\n",self->cell_bit_size,self->head_position,v);
+  return v;
 }
 
 uint64_t tape_head_rite(tape_t * self) {
@@ -144,3 +169,14 @@ void  tape_dump_all(tape_t *self) {
   }
   printf("\n");
 }
+
+void tape_set_writing_address(tape_t * self, uint64_t address) {
+  self->write_cursor = address;
+}
+
+#if 0
+void tape_write(tape_t * self, uint64_t value) {
+  self->rite_data[self->write_cursor] = value & 0xff;
+}
+#endif
+

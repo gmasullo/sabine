@@ -8,6 +8,7 @@
 #include "parser.h"
 #include "turing-machine.h"
 
+
 static void test_target_values() {
     int i;
     uint32_t value;
@@ -33,7 +34,48 @@ static void test_target_values() {
     }
 }
 
+static void test_tape_n_bit(int n_bit, uint64_t mask) {
+  tape_t * tape;
+  int i;
+  int size = 1000; //64*1024;
+
+  printf("TESTI TAPE WITH HEAD SIZE: %d [%llx]\n",n_bit,mask);
+  tape = tape_new(size,n_bit);
+  for(i=0;i<size;i++) {
+    tape_write(tape,i&mask);
+    tape_head_rite(tape);
+  }
+
+  printf("\ndone\n");
+
+  for(i=0;i<size;i++) {
+    uint64_t value;
+    tape_head_left(tape);
+    value = tape_read(tape);
+    if(value != ((size - i - 1) & mask)) {
+      printf("Error: expect %llu, read %llu instead at pos %d\n",
+          value,(size-i-1)&mask,size-i-1);
+      assert(0);
+    }
+  }
+}
+
 static void test_tape() {
+  int i;
+
+  uint64_t masks[64];
+  uint64_t mask = 1;
+  for(i=0;i<64;i++) {
+    masks[i] = mask;
+    mask <<= 1;
+    mask |= 1;
+  }
+
+  for(i=0; i<64; i++) 
+    test_tape_n_bit(i+1,masks[i]);
+}
+
+static void __test_tape() {
   tape_t * tape;
   uint64_t value;
  
@@ -163,8 +205,6 @@ static int parse_arguments(int ac, char ** av) {
 }
 
 int main(int ac, char ** av) {
-  test_bitset();
-
   turing_machine_t machine;
 
   parse_arguments(ac,av);

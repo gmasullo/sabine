@@ -10,10 +10,10 @@ struct tape_s {
   int       max_tape_size;
 
   int       head_position;
-  int       cell_bit_size;
+  int       cell_bit_size; 
   
-  int       left_alloced;
-  int       rite_alloced;
+  int       left_alloced; // this is in bytes
+  int       rite_alloced; // this is in bytes
   uint8_t * left_data;
   uint8_t * rite_data;
 
@@ -22,7 +22,14 @@ struct tape_s {
 
   int       max_written;
   int       min_written;
+
+  /* */
+  int       write_cursor;
 };
+
+/* tape writing */
+void     tape_set_writing_address(tape_t *, uint64_t address);
+void     tape_write(tape_t *, uint64_t value);
 
 tape_t * tape_new(int max_tape_size_bytes, int cell_size_bit);
 void     tape_destroy(tape_t *);
@@ -33,7 +40,6 @@ uint64_t tape_head_rite(tape_t *);
 uint64_t tape_head_left(tape_t *);
 uint64_t tape_get_position(tape_t *);
 void     tape_dump_all(tape_t *);
-
 
 #endif
 
