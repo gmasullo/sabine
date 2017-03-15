@@ -221,13 +221,8 @@ int main(int ac, char ** av) {
 
   unsigned int n_steps=0;
   machine.trace_level = trace_level;
-  if(execute) {
-    while(tm_execute_step(&machine) && n_steps < max_steps) 
-      n_steps++;
-    printf("\n\n\n");
-    printf("Executed #steps:  %d\n",machine.n_steps);
-    printf("------\n");
-  }
+  if(execute) 
+    tm_run(&machine,max_steps);
   //tape_dump_all(machine.tape);
 }
 

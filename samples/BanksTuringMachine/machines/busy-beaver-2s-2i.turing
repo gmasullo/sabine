@@ -21,8 +21,7 @@
 
    The Busy Beaver  Game has implications in computability  theory, the halting 
    problem,  and complexity theory.  The concept was first  introduced by Tibor 
-   Radó in his 1962 paper, "On Non-Computable Functions".
-
+   Rado in his 1962 paper, "On Non-Computable Functions".
 */
 
 machine hello {

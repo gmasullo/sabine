@@ -46,21 +46,15 @@ void tape_destroy(tape_t * self) {
   free(self);
 }
 
-void tape_write(tape_t * self,uint64_t value) {
+static void tape_write_at_pos(tape_t * self,int head_position, uint64_t value) {
   uint8_t * data;
   int       alloced;
   int  position;
 
-  //printf("W %d:POS:%d - VAL:  %llu\n",self->cell_bit_size,self->head_position,value);
+  printf("W %d:POS:%d - VAL:  %llu\n",self->cell_bit_size,head_position,value);
 
-  if(self->head_position < self->min_written)
-    self->min_written = self->head_position;
-
-  if(self->head_position > self->max_written)
-    self->max_written = self->head_position;
-
-  if(self->head_position < 0)  {// if negative read on left side
-    position = (1 - self->head_position) * self->cell_bit_size;
+  if(head_position < 0)  {// if negative read on left side
+    position = (1 - head_position) * self->cell_bit_size;
     data = self->left_data;
     alloced = self->left_alloced;
     if(BITSLOT(position+self->cell_bit_size) >= alloced) {
@@ -69,7 +63,7 @@ void tape_write(tape_t * self,uint64_t value) {
       data = self->left_data;
     }
   } else {
-    position = self->head_position * self->cell_bit_size;
+    position = head_position * self->cell_bit_size;
     data = self->rite_data;
     alloced = self->rite_alloced;
     if(BITSLOT(position+self->cell_bit_size) >= alloced) {
@@ -98,6 +92,25 @@ void tape_write(tape_t * self,uint64_t value) {
   }
 }
 
+void tape_write(tape_t * self, uint64_t value) {
+  if(self->head_position < self->min_written)
+    self->min_written = self->head_position;
+
+  if(self->head_position > self->max_written)
+    self->max_written = self->head_position;
+
+  tape_write_at_pos(self,self->head_position,value);
+}
+
+void tape_write_at(tape_t *self,int addr,uint64_t value) {
+  if(addr< self->min_written)
+    self->min_written = self->head_position;
+
+  if(addr> self->max_written)
+    self->max_written = self->head_position;
+
+  tape_write_at_pos(self,addr,value);
+}
 
 
 uint64_t tape_read_at_pos(tape_t * self, int pos) {
@@ -170,13 +183,18 @@ void  tape_dump_all(tape_t *self) {
   printf("\n");
 }
 
-void tape_set_writing_address(tape_t * self, uint64_t address) {
+void tape_inc_writing_address(tape_t * self, uint64_t address) {
+  self->write_cursor ++;
+  printf("WA=====%d\n",self->write_cursor);
+}
+
+void tape_init_set_append_address(tape_t * self, uint64_t address) {
   self->write_cursor = address;
 }
 
-#if 0
-void tape_write(tape_t * self, uint64_t value) {
-  self->rite_data[self->write_cursor] = value & 0xff;
+void tape_init_append_byte(tape_t * self, uint64_t value) {
+  tape_write_at_pos(self,self->write_cursor,value);
+  self->write_cursor++;
 }
-#endif
+
 

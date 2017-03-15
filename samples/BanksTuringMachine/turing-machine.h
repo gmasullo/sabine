@@ -41,6 +41,7 @@ enum {
   MAX_OPERATIONS = 1024,
   MAX_CONDITIONS = 1024,
   MAX_CALLBACKS  = 1024,
+  ENT_MAX_DEPTH  = 10
 };
 
 enum {
@@ -61,6 +62,8 @@ enum {
   tm_op_move_rite,
   tm_op_arith_sl,
   tm_op_arith_sr,
+  tm_op_write_at,
+  tm_op_read_at
 };
 
 struct turing_machine_s {
@@ -113,12 +116,17 @@ struct turing_machine_s {
 
   /* transition table */
   struct {
-    int oper_first_indx;
-    int oper_number;
+    int level;
+    int is_macro;
+
     int cond_first_indx;
     int cond_number;
+    int oper_first_indx;
+    int oper_number;
   } entries[MAX_ENTRIES];
   int used_entries;
+  int entry_stck_ptr;
+  int entry_stck[ENT_MAX_DEPTH];
 
   struct {
     target_t left;
@@ -169,6 +177,7 @@ int         tm_find_callback(turing_machine_t * self, const char * name);
 
 void        tm_dump_machine(turing_machine_t *);
 int         tm_execute_step(turing_machine_t * self);
+int         tm_run(turing_machine_t * self,uint64_t max_steps);
 
 /* debug output functions */
 void        tm_print_entry(turing_machine_t *, int entry);
@@ -183,14 +192,20 @@ int         tm_alloc_register(turing_machine_t *);
 void        tm_free_register(turing_machine_t *, int n);
 
 void        tm_table_close_entry(turing_machine_t *);
+void        tm_push_entry(turing_machine_t *);
+void        tm_pop_entry(turing_machine_t *);
 void        tm_add_condition(turing_machine_t *, target_t left, target_t rite, void *);
 
 target_t    tm_add_operation_tree_node(turing_machine_t *, uint8_t op, target_t left, target_t rite);
-void        tm_compile_operation_tree(turing_machine_t * self, target_t assignee, target_t rite);
 void        tm_add_head_move(turing_machine_t * self, int op);
 void        tm_add_callback_execute(turing_machine_t * self, int id);
+void        tm_add_store_at_address(turing_machine_t *, target_t address, target_t value);
+
+void        tm_compile_operation_tree(turing_machine_t * self, target_t assignee, target_t rite);
 
 void        tm_push_register(turing_machine_t *, int reg);
 int         tm_pop_register(turing_machine_t *);
+
+
 #endif
 

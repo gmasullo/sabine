@@ -83,10 +83,27 @@
               010  accumulator
               011  absolute
               101  zero page,X
-              111  absolute,X
 
+   Group with cc = 00
+   ------------------
 
+              aaa opcode
+              ----------
+              001 BIT
+              010 JMP
+              011 JMP (abs)
+              100 STY
+              101 LDY
+              110 CPY
+              111 CPX
 
+              Addressing mode
+              ---------------
+              000 #immediate
+              001 zero page
+              011 absolute
+              101 zero page,X
+              111 absolute,X
 */
 
 machine _6502 {
@@ -96,21 +113,20 @@ machine _6502 {
     /* the status subparts */
     INT_STATE   = s[0:7]    /* this is the current 'internal state' of the simulated CPU */
     INSTR_REG   = s[24:31]  /* this is the last fetched instruction fisrt byte */
-      aaa       = s[24:26]  
-      bbb       = s[27:29]  
-      cc        = s[30:31]  
-      i_aaa     = s[5:7]  
-      i_bbb     = s[2:4]  
-      i_cc      = s[0:1]  
+      cc        = s[24:25]  
+      bbb       = s[26:28]  
+      aaa       = s[29:31]  
+      i_aaa     = i[5:7]  
+      i_bbb     = i[2:4]  
+      i_cc      = i[0:1]  
     POS         = s[8:23]   /* this is the current position on the tape (max 16 bits, 64K) */
 
-    A           = s[24:31]  /* this is the accumilator */
-    X           = s[32:39]  /* this is X register      */
-    Y           = s[40:47]  /* this is Y register      */
+    A           = s[32:39]  /* this is the accumilator */
+    X           = s[40:47]  /* this is X register      */
+    Y           = s[48:55]  /* this is Y register      */
 
-    OP1         = s[48:55]    /* second instrct byte     */
-    OP2         = s[56:63]    /* second instrct byte     */
-
+    OP1         = s[56:63]    /* second instrct byte     */
+    OP2         = s[64:71]    /* second instrct byte     */
 
     /* internal state rapresentation */
     IS_FETCH_DECODE_INSTR    = 0  /* fetch instruction  */
@@ -120,29 +136,178 @@ machine _6502 {
     IS_EXECUTE               =  5 /* execute            */
   }
   callback print_registers  %{
-    v = TM.get_alias("INT_STATE")
-    s = "<invalid>";
-    if v == 0  then s = "<fetch_instr>" end
-    if v == 1  then s = "<decode_instr>" end
-    if v == 2  then s = "<fetch_op1>" end
-    if v == 3  then s = "<fetch_op2>" end
-
-    print(string.format("INTERNAL STATE = %s,A = 0x%02x, X= 0x%02x, Y = 0x%02x, TAPE=0x%02x, POS=0x%04x ", 
-          s,
-          TM.get_alias("INT_STATE"),
+    print(string.format("A = 0x%02x, X= 0x%02x, Y = 0x%02x, TAPE=0x%02x, POS=0x%04x, INSTR_REG=0x%02x, i_cc=%02x, tape=%02x ", 
           TM.get_alias("A"),
           TM.get_alias("X"),
           TM.get_alias("Y"),
           TM.get_tape(0,7),
-          TM.get_alias("POS")))
+          TM.get_alias("POS"),
+          TM.get_alias("INSTR_REG"),
+          TM.get_alias("i_cc"),
+          TM.get_tape(0,7)))
+  %}
+  callback not_implemented %{
+    print("Not defined\n");
+  %}
+  on_step_begin %{
+    print("----------------------------------------------------");
+    print(string.format("STEP [%d], HEAD POSITION: %d, VALUE@HEAD: %02x, i_cc = %d, i_bbb = %d, i_aaa = %d (%02x), INSTR_REG = %02x ",
+          TM.get_number_of_steps(),
+          TM.get_head_position(),
+          TM.get_tape(),
+          TM.get_alias("i_cc"),
+          TM.get_alias("i_bbb"),
+          TM.get_alias("i_aaa"),
+          TM.get_alias("aaa"),
+          TM.get_alias("INSTR_REG")))
+    print(string.format("A = 0x%02x, X= 0x%02x, Y = 0x%02x, TAPE=0x%02x, POS=0x%04x, INSTR_REG=0x%02x, i_cc=%02x, tape=%02x ", 
+          TM.get_alias("A"),
+          TM.get_alias("X"),
+          TM.get_alias("Y"),
+          TM.get_tape(0,7),
+          TM.get_alias("POS"),
+          TM.get_alias("INSTR_REG"),
+          TM.get_alias("i_cc"),
+          TM.get_tape(0,7)))
   %}
   table {
-    INT_STATE = IS_FETCH_DECODE_INSTR -> 
-      INSTR_REG = i, 
-      POS = POS + 1, 
-      A = 0x12, X = 0x34, Y = 0x56,
-      exec print_registers 
-    -- r 
+    INT_STATE = IS_FETCH_1             -> OP1 = i, INT_STATE = IS_EXECUTE, POS = POS + 1,  
+              %{ print(string.format("FETCHING 1 OPERAND, value: %02x, i:%02x",TM.get_alias("OP1"),TM.get_tape())) %} -- r
+    INT_STATE = IS_FETCH_1_of_2        -> %{ print("FETCHING 1 of 2 OPERAND") %}, OP1 = i, INT_STATE = IS_FETCH_1_of_2, POS = POS + 1 -- r
+    INT_STATE = IS_FETCH_2_of_2        -> %{ print("FETCHING 2 of 2 OPERAND") %}, OP2 = i, INT_STATE = IS_EXECUTE, POS = POS + 1 -- r
+    
+    INT_STATE = IS_FETCH_DECODE_INSTR {
+      i_cc = 0b01 -> %{ print("NOT IMPLEMENT 01") %} -- n
+      i_cc = 0b10 {
+              i_bbb = 0b000 -> /* immediate */
+                INSTR_REG = i,
+                INT_STATE = IS_FETCH_1,
+                POS = POS + 1,
+                @1 = 0x12
+                -- r 
+              i_bbb = 0b001  -> /* zero page */
+                INSTR_REG = i,
+                INT_STATE = IS_FETCH_1,
+                POS = POS + 1
+                -- r
+              i_bbb = 0b010  -> /* accumulator  */
+                INSTR_REG = i,
+                INT_STATE = IS_EXECUTE,
+                POS = POS + 1, 
+                exec print_registers 
+                -- r
+              i_bbb = 0b011  -> 
+                INSTR_REG = i,
+                INT_STATE = IS_FETCH_1_of_2,
+                POS = POS + 1, 
+                exec print_registers 
+                -- r
+              i_bbb = 0b101  -> /* zero page,X  */
+                INSTR_REG = i,
+                INT_STATE = IS_FETCH_1,
+                POS = POS + 1, 
+                exec print_registers 
+                -- r
+      }
+      i_cc = 0b11 -> %{ print("NOT IMPLEMENT 11") %} -- n
+      i_cc = 0b00 { 
+          i_bbb = 0x0 ->  /* immediate */
+            INSTR_REG = i,
+            INT_STATE = IS_FETCH_1,
+            POS = POS + 1
+            -- r 
+        i_bbb = 0x1 ->  /* zero paget */
+            INSTR_REG = i,
+            INT_STATE = IS_FETCH_1,
+            POS = POS + 1, 
+            exec print_registers 
+            -- r 
+        i_bbb = 0x3 ->  /* absolute*/
+            INSTR_REG = i,
+            INT_STATE = IS_FETCH_1_of_2,
+            POS = POS + 1, 
+            exec print_registers 
+            -- r 
+        i_bbb = 0x5 ->  /* zero page, X */
+            INSTR_REG = i,
+            INT_STATE = IS_FETCH_1,
+            POS = POS + 1, 
+            exec print_registers 
+            -- r 
+        i_bbb = 0x7 ->  /* absolute, X */
+            INSTR_REG = i,
+            INT_STATE = IS_FETCH_1_of_2,
+            POS = POS + 1, 
+            exec print_registers 
+            -- r 
+      }
+    }
+
+    INT_STATE = IS_EXECUTE {
+      cc = 0b00 {
+        aaa = 0b001   /* BIT */
+          -> %{ print("BIT") %}
+          -- n
+        aaa = 0b010  /* JMP */ 
+          -> %{ print("JMP") %}
+          -- n
+        aaa = 0b011  /* JMP (abs) */
+          -> %{ print("JMP (abs)") %}
+          -- n
+        aaa = 0b100  /* STY */
+          -> %{ print("STY") %}
+          -- n
+        aaa = 0b101 { /* LDY */
+          i_bbb = 0x0 ->  /* immediate */
+            A = OP1,
+            INT_STATE = IS_FETCH_DECODE_INSTR,
+            %{ print(string.format("EXECUTED: LDY #$%02x",TM.get_alias("OP1"))) %}
+            -- n 
+          i_bbb = 0x1 ->  exec not_implemented -- r 
+          i_bbb = 0x3 ->  exec not_implemented -- r 
+          i_bbb = 0x5 ->  exec not_implemented -- r 
+          i_bbb = 0x7 ->  exec not_implemented -- r 
+        }
+        aaa = 0b110  /* CPY */
+          -> %{ print("CPY") %}
+          -- n
+        aaa = 0b111  /* CPX */
+          -> %{ print("CPX") %}
+          -- n
+      }
+      cc = 0b10 {
+        aaa = 0b000 -> exec not_implemented -- n/* ASL */
+        aaa = 0b001 -> exec not_implemented -- n/* ROL */
+        aaa = 0b010 -> exec not_implemented -- n/* LSR */
+        aaa = 0b011 -> exec not_implemented -- n/* ROR */
+        aaa = 0b100 -> exec not_implemented -- n/* STX */
+        aaa = 0b101 { /* LDX */
+          bbb = 0b000  -> /* #immediate */
+            X = OP1,
+            INT_STATE = IS_FETCH_DECODE_INSTR,
+            %{ print(string.format("EXECUTED: LDX #$%02x",TM.get_alias("OP1"))) %}
+            -- n 
+          /*bbb = 0b001  zero page 
+          bbb = 0b010  accumulator
+          bbb = 0b011  absolute
+          bbb = 0b101  zero page,X*/
+        } 
+        aaa = 0b110 -> exec not_implemented -- n/* DEC */
+        aaa = 0b111 -> exec not_implemented -- n/* INC */
+      }
+    }
+  }
+  tape {
+    0 :  /* A96B */
+      0xA2,0x00, /*   LDX #$00        clear X */
+      0x86,0x14, /*   STX $14         clear temporary integer low byte*/
+      0x86,0x15, /*   STX $15         clear temporary integer high byte*/
+      0xB0,0xF7, /*   BCS $A96A       return if carry set, end of scan, character was not 0-9*/
+      0xE9,0x2F, /*   SBC #$2F        subtract $30, $2F+carry, from byte*/
+      0x85,0x07, /*   STA $07         store #*/
+      0xA5,0x15, /*   LDA $15         get temporary integer high byte*/
+      0x85,0x22, /*   STA $22         save it for now*/
+      0xC9,0x19  /*   CMP #$19        compare with $19*/
   }
 }
 

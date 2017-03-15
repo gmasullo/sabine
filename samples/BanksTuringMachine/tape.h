@@ -27,15 +27,17 @@ struct tape_s {
   int       write_cursor;
 };
 
-/* tape writing */
-void     tape_set_writing_address(tape_t *, uint64_t address);
-void     tape_write(tape_t *, uint64_t value);
+/* tape initialize */
+void     tape_init_set_append_address(tape_t *, uint64_t address);
+void     tape_init_append_byte(tape_t *, uint64_t address);
 
 tape_t * tape_new(int max_tape_size_bytes, int cell_size_bit);
 void     tape_destroy(tape_t *);
 
 uint64_t tape_read(tape_t *);
 void     tape_write(tape_t *,uint64_t value);
+void     tape_write_at(tape_t *,int addr,uint64_t value);
+
 uint64_t tape_head_rite(tape_t *);
 uint64_t tape_head_left(tape_t *);
 uint64_t tape_get_position(tape_t *);

@@ -31,6 +31,7 @@
 %type target         %target-type "unsigned"              %field target 
 
 
+%right "@"
 %left "&"
 %left "|"
 %left "+","-"
@@ -82,8 +83,7 @@ static char * sem_long_string(const char * in) {
 %}
 
 input 
-  //: MACHINE name "{" machine_header_parts table_definition triggers tape_elements ? "}"  %{
-  : MACHINE name "{" machine_header_parts table_definition ? "}"  %{
+  : MACHINE name "{" machine_header_parts table_definition ? tape_definition ? "}"  %{
     $cxt->name = $2;
   %}
   ;
@@ -101,6 +101,47 @@ machine_header_parts
   %}
   ;
 
+tape_definition
+  : TAPE '{' tape_entries '}'
+  ;
+
+tape_entries
+  : tape_entries tape_entry
+  | tape_entry
+  ;
+
+tape_entry
+  : address ':' bytes
+  | bytes
+  ;
+
+address <int_const>
+  : DEC_NUM %{
+    $0 = atoi($1);
+    tape_init_set_append_address($cxt->tape, $0);
+  %}
+  ;
+
+bytes <int_const>
+  : bytes "," byte %{
+    tape_init_append_byte($cxt->tape, $3);
+  %}
+  | byte %{
+    tape_init_append_byte($cxt->tape, $1);
+  %}
+  ;
+
+byte <int_const>
+  : DEC_NUM %{
+    $0 = atoi($1);
+  %}
+  | HEX_NUM %{
+    uint64_t value = strtoll($1,0,16);
+    $0 = value;
+  %}
+  ;
+  
+
 callbacks_definition
   : callbacks_definition callback_def
   | callback_def
@@ -109,6 +150,12 @@ callbacks_definition
 callback_def
   : CALLBACK IDENTIFIER long_string_stop %{
     tm_add_callback($cxt,$2,$3);
+  %}
+  | ON_STEP_BEGIN long_string_stop %{
+    tm_add_callback($cxt,"$on_step_begin", $2);
+  %}
+  | ON_STEP_END long_string_stop %{
+    tm_add_callback($cxt,"$on_step_end", $2);
   %}
   ;
 
@@ -226,11 +273,13 @@ table_element
     
     tm_table_close_entry($cxt);
   %}
+  | cond_definition "{" %{ tm_push_entry($cxt); %} table_elements "}" %{
+    tm_pop_entry($cxt);
+  %}
   ;
 
 cond_definition
   : cond_definition  "," cond
-  | cond_definition sub_condition
   | cond
   ;
 
@@ -252,12 +301,24 @@ stmts_definition
 
 stmt
   : stmt_assign
+  //* special statemnets, not strictly "turing machine" 
   | stmt_call_lua
+  | stmt_write_at_address
+  ;
+
+stmt_write_at_address
+  : "@" expr '=' expr %{
+     tm_add_store_at_address($cxt,$2, $4);
+  %}
   ;
 
 stmt_call_lua
   : EXEC IDENTIFIER %{
     int id = tm_find_callback($cxt,$2);
+    if(id < 0) {
+      printf("Callback '%s' not defined\n",$2);
+      exit(1);
+    }
     tm_add_callback_execute($cxt,id);
   %}
   | long_string_stop %{
@@ -286,14 +347,15 @@ expr <target>
   | expr "-"  expr  %{ $0=tm_add_operation_tree_node($cxt, tm_op_minus, $1, $3); %}
   | expr "<<" expr  %{ $0=tm_add_operation_tree_node($cxt, tm_op_arith_sl, $1, $3); %}
   | expr ">>" expr  %{ $0=tm_add_operation_tree_node($cxt, tm_op_arith_sr, $1, $3); %}
-  | "(" expr ")"   %{ $0 = $2; %}
+  | "(" expr ")"    %{ $0 = $2; %}
   | op_lvalue_status 
   | op_lvalue_input
+  | "@" expr        %{ $0=tm_add_operation_tree_node($cxt, tm_op_read_at, $2, TGT_INVALID); %}
   | DEC_NUM %{
     uint16_t value = atoi($1);
     bitset_t * bs = bs_new_from_uint(value);
     int const_id =  tm_add_constant($cxt, bs);
-    TGT_INIT($0, TGT_VALUE_KIND_CON,const_id,0,bs->size);
+    TGT_INIT($0, TGT_VALUE_KIND_CON,const_id,0,bs->size-1);
   %}
   | HEX_NUM %{
     uint64_t value = strtoll($1,0,16);
@@ -353,6 +415,12 @@ op_lvalue_input <target>
   : "i"  %{
     TGT_INIT($0,TGT_VALUE_KIND_INP,0,0,$cxt->inp_bit_size-1);
   %}
+  | "i" "[" DEC_NUM ":" DEC_NUM "]" %{
+    // TODO: check size of from,to
+    int from = atoi($3);
+    int to = atoi($5);
+    TGT_INIT($0,TGT_VALUE_KIND_INP,0,from,to);
+  %}
   ;
 
 //value
@@ -390,16 +458,6 @@ name <string>
   : IDENTIFIER
   ;
 
-triggers
-  : trigger +
-  ;
-
-trigger
-  : "enter-state" %{
-    printf("GETTING ENTER STATE\n");
-  %}
-  ;
-
 // main tokenizer tokens
 MACHINE         := "machine"
 TAPE            := "tape"
@@ -411,12 +469,15 @@ TABLE           := "table"
 MAP             := "map"
 REG_SIZE        := "reg_size"
 MAX_SIZE        := "max_size"
+ON_STEP_BEGIN   := "on_step_begin"
+ON_STEP_END     := "on_step_end"
 CELL_SIZE       := "cell_size"
 SIZE            := "size"
 DIR_LEFT        := 'l' | "L" 
 DIR_RIGHT       := "r" | "R"
 DIR_NOTHING     := "n" | "N"
 EXEC            := "exec"
+TAPE            := "tape"
 
 
 //IDENTIFIER      := '[' ~[']']* ']' | ['a'..'z' 'A'..'Z' '_'] ['a'..'z''A'..'Z''_''0'..'9']*  <string>
