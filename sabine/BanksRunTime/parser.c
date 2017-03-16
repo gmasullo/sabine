@@ -105,7 +105,7 @@ shift:
     sem_stack[stack_pointer].idx = lookahead.idx;
     sem_stack[stack_pointer].sem_value = lookahead.sem_value;
     sta_stack[stack_pointer] = sab_n;
-    sab_midrule(context,sab_n,sem_stack);
+    sab_midrule(context,sab_n,sem_stack+stack_pointer);
     lookahead.idx = -2;
     continue;
 
@@ -179,7 +179,7 @@ reduce: // sab_n contains the rule to reduced
         sab_symbols[symb].label,symb,
         sab_n);
 #endif
-    sab_midrule(context,sab_n,sem_stack);
+    sab_midrule(context,sab_n,sem_stack+stack_pointer);
     continue;
 accept:
     printf("Input accepted\n");

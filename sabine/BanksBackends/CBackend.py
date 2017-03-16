@@ -133,7 +133,12 @@ static int sab_midrule(
 """%context)
     for state in states:
      if len(state.data_lst):
-       output_stream.write("case %d:\n"%state.idx)
+       # check that there is only a rule in the core 
+       # of this state. otherwise there will be 
+       # ambiguity.
+       if len(state.core) > 1:
+          raise ValueError("State %d is having subrule but is also matching more rule. This ambiguous and not permitted")
+       output_stream.write("case %d: sem_values -= %d; // adjust the stack pointer to get at the begin of prods for this rule\n"%(state.idx,state.core[0].pos))
        assert(len(state.data_lst[0]) == 3)
        rule_size = state.data_lst[0][0]
        action = state.data_lst[0][1]
@@ -354,13 +359,8 @@ static int sab_reduce(sab_stack_element_t * res,
       self.generate_symbol_tables(output_stream,banks_data.nonterminals_idx,banks_data.terminals_idx,banks_data.symb_descr)
       self.__generate_rules(output_stream,banks_data.parser.rules,banks_data.nonterminals_idx)
 
-#for pcode in banks_data.precode:
-#        output_stream.write("\n%s\n"%pcode)
-
       self.generate_reduce_function( output_stream,banks_data.semcontext,banks_data.parser.states,banks_data.parser.rules,banks_data.symbols_types,banks_data.types_definition)
       self.generate_midrule_function(output_stream,banks_data.semcontext,banks_data.parser.states,banks_data.parser.rules,banks_data.symbols_types,banks_data.types_definition)
-
-
 
       self.__generate_token_actions(output_stream,banks_data.tokenizers,banks_data.terminals_idx,banks_data.tknzr_idx)
       filename = os.path.join(banks_data.runtime_path,"tokenizer.c")
