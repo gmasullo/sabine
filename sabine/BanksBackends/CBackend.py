@@ -57,7 +57,7 @@ class CBackend:
       elif code == self.NUMBER:
         num =  int(s[1:])
         if num > rule_size:
-          raise ValueError("Accessing semathic value outside rule boundaries (used:%d, max allowed:%d)"%(num,rule_size))
+          raise ValueError("Accessing semathic value outside rule boundaries (used:%d, max allowed:%d) on rule:\n\t%s"%(num,rule_size,rule))
         if num == 0:
           el = "res->sem_value"
           symb = rule.LH
