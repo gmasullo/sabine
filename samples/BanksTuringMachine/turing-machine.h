@@ -37,12 +37,20 @@ struct callback_s {
 enum {
   MAX_CONSTANTS = 200,
   NUM_REGISTERS = 20,
+  // special registers (are disabled if 'pure' turing machine is enabled)
+    REG_HEAD_POSITION = NUM_REGISTERS,
+
   MAX_ENTRIES = 1024,
   MAX_OPERATIONS = 1024,
   MAX_CONDITIONS = 1024,
   MAX_CALLBACKS  = 1024,
   ENT_MAX_DEPTH  = 10
 };
+
+// TODO: find a way to define the correct
+// number of bits for this register
+#define TGT_REG_HEAD_POSITION(_tm,_tgt) \
+    TGT_INIT(_tgt,TGT_VALUE_KIND_REG, REG_HEAD_POSITION,0,15)
 
 enum {
   trace_none = 0,
@@ -63,7 +71,10 @@ enum {
   tm_op_arith_sl,
   tm_op_arith_sr,
   tm_op_write_at,
-  tm_op_read_at
+  tm_op_read_at,
+  tm_op_extend_signed,
+  tm_op_extend,
+  tm_op_compose,
 };
 
 struct turing_machine_s {
@@ -99,7 +110,10 @@ struct turing_machine_s {
   bitset_t * state;
 
   /* registers */
-  bitset_t *  registers[NUM_REGISTERS];
+  struct {
+    int size;
+    uint64_t value;
+  } registers[NUM_REGISTERS];
 
 
   /* 
@@ -112,6 +126,16 @@ struct turing_machine_s {
   */
   uint64_t    alloc_reg_stack[NUM_REGISTERS];
   uint64_t    alloc_reg_ptr;
+
+  /* 
+  target compose stack
+
+  this is only used during loading of the machine
+  i found no better place, even if i don't like
+  it to be here
+  */
+  uint64_t    target_stack[NUM_REGISTERS];
+  uint64_t    target_stack_ptr;
   
 
   /* transition table */
@@ -176,7 +200,7 @@ int         tm_find_callback(turing_machine_t * self, const char * name);
 
 
 void        tm_dump_machine(turing_machine_t *);
-int         tm_execute_step(turing_machine_t * self);
+//int         tm_execute_step(turing_machine_t * self);
 int         tm_run(turing_machine_t * self,uint64_t max_steps);
 
 /* debug output functions */
@@ -199,9 +223,10 @@ void        tm_add_condition(turing_machine_t *, target_t left, target_t rite, v
 target_t    tm_add_operation_tree_node(turing_machine_t *, uint8_t op, target_t left, target_t rite);
 void        tm_add_head_move(turing_machine_t * self, int op);
 void        tm_add_callback_execute(turing_machine_t * self, int id);
-void        tm_add_store_at_address(turing_machine_t *, target_t address, target_t value);
 
-void        tm_compile_operation_tree(turing_machine_t * self, target_t assignee, target_t rite);
+void        tm_compile_operation_tree(turing_machine_t * self, int assign_operator,target_t assignee, target_t rite);
+void        tm_compile_operation_tree_result_from_stack(turing_machine_t * self, int start, target_t value);
+target_t    tm_compile_operation_tree_and_get_result(turing_machine_t * self, target_t expr);
 
 void        tm_push_register(turing_machine_t *, int reg);
 int         tm_pop_register(turing_machine_t *);

@@ -4,7 +4,7 @@
 
 typedef struct tape_s tape_t;
 
-#define CHUNK_SIZE 1024
+#define CHUNK_SIZE (64*1024)
 
 struct tape_s {
   int       max_tape_size;
@@ -37,10 +37,12 @@ void     tape_destroy(tape_t *);
 uint64_t tape_read(tape_t *);
 void     tape_write(tape_t *,uint64_t value);
 void     tape_write_at(tape_t *,int addr,uint64_t value);
+uint64_t tape_read_at(tape_t *,int addr);
 
 uint64_t tape_head_rite(tape_t *);
 uint64_t tape_head_left(tape_t *);
 uint64_t tape_get_position(tape_t *);
+int      tape_set_position(tape_t *,uint64_t);
 void     tape_dump_all(tape_t *);
 
 #endif

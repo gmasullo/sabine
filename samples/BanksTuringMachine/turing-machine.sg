@@ -31,6 +31,8 @@
 %type target         %target-type "unsigned"              %field target 
 
 
+%left ":"
+%left "^","^!"
 %right "@"
 %left "&"
 %left "|"
@@ -80,6 +82,9 @@ static char * sem_long_string(const char * in) {
   return out;
 }
 
+#define _PUSH_TGT(_slf,_tgt) \
+  (_slf->target_stack[_slf->target_stack_ptr++] = _tgt)
+
 %}
 
 input 
@@ -93,11 +98,13 @@ machine_header_parts
     int i;
     int tot_size;
     tot_size = $cxt->sta_bit_size + $cxt->inp_bit_size;
+#if 0
     for(i=0; i<NUM_REGISTERS;i++) {
       $cxt->registers[i] = bs_new(tot_size);
     }
+#endif
     $cxt->state = bs_new($cxt->sta_bit_size);
-    $cxt->tape = tape_new(1024,$cxt->inp_bit_size);
+    $cxt->tape = tape_new(64*1024,$cxt->inp_bit_size);
   %}
   ;
 
@@ -118,6 +125,10 @@ tape_entry
 address <int_const>
   : DEC_NUM %{
     $0 = atoi($1);
+    tape_init_set_append_address($cxt->tape, $0);
+  %}
+  | HEX_NUM %{
+    $0 = strtoll($1,0,16);
     tape_init_set_append_address($cxt->tape, $0);
   %}
   ;
@@ -157,6 +168,9 @@ callback_def
   | ON_STEP_END long_string_stop %{
     tm_add_callback($cxt,"$on_step_end", $2);
   %}
+  | ON_COND_MATCH long_string_stop %{
+    tm_add_callback($cxt,"$on_cond_match", $2);
+  %}
   ;
 
 aliases_definition
@@ -185,13 +199,21 @@ const_expr  <target>
     uint16_t value = atoi($1);
     bitset_t * bs = bs_new_from_uint(value);
     int const_id =  tm_add_constant($cxt, bs);
-    TGT_INIT($0, TGT_VALUE_KIND_CON,const_id,0,bs->size);
+    TGT_INIT($0, TGT_VALUE_KIND_CON,const_id,0,bs->size-1);
   %}
   | HEX_NUM %{
+#if 0
     uint64_t value = strtoll($1,0,16);
     bitset_t * bs = bs_new_from_uint(value);
     int const_id =  tm_add_constant($cxt, bs);
-    TGT_INIT($0, TGT_VALUE_KIND_CON,const_id,0,bs->size);
+    TGT_INIT($0, TGT_VALUE_KIND_CON,const_id,0,bs->size-1);
+#endif
+    uint64_t value = strtoll($1,0,16);
+    int n_bits = (strlen($1)-2) * 4;
+    bitset_t * bs = bs_new(n_bits);
+    bs_set_from_value(bs, value, 0, n_bits-1);
+    int const_id =  tm_add_constant($cxt, bs);
+    TGT_INIT($0, TGT_VALUE_KIND_CON,const_id,0,bs->size-1);
   %}
   ;
 
@@ -307,8 +329,8 @@ stmt
   ;
 
 stmt_write_at_address
-  : "@" expr '=' expr %{
-     tm_add_store_at_address($cxt,$2, $4);
+  : "@" expr '=' %{ $2 = tm_compile_operation_tree_and_get_result($cxt,  $2); %}
+    expr %{ tm_compile_operation_tree($cxt, tm_op_write_at, $2, $4);
   %}
   ;
 
@@ -328,7 +350,8 @@ stmt_call_lua
   ;
 
 stmt_assign 
-  : op_lvalue (":="|":"|"=") expr %{
+  //: op_lvalue (":="|"=") expr %{
+  : op_lvalue_list (":="|"=") expr %{
     /* 
        expression on the right side of assignment
        has been built as a parse tree.
@@ -336,12 +359,28 @@ stmt_assign
        according to 'Sethi-Ullman' algorithm.
        https://en.wikipedia.org/wiki/Sethi%E2%80%93Ullman_algorithm
     */
-    tm_compile_operation_tree($cxt, $1, $3);
+    tm_compile_operation_tree_result_from_stack($cxt, $1, $3);
+  %}
+  ;
+
+op_lvalue_list <int_const>
+  :  op_lvalue_list ":" op_lvalue %{
+    printf("PUSH\n\n");
+    _PUSH_TGT($cxt,$3);
+    $0 = $1;
+  %}
+  | op_lvalue %{
+    printf("PUSH\n\n");
+    $0 = $cxt->target_stack_ptr;
+    _PUSH_TGT($cxt,$1);
   %}
   ;
 
 expr <target>
-  : expr "&"  expr  %{ $0=tm_add_operation_tree_node($cxt, tm_op_and,   $1, $3); %}
+  : expr "^!" expr  %{ $0=tm_add_operation_tree_node($cxt, tm_op_extend_signed, $1, $3); %}
+  | expr "^"  expr  %{ $0=tm_add_operation_tree_node($cxt, tm_op_extend, $1, $3); %}
+  | expr ":"  expr  %{ $0=tm_add_operation_tree_node($cxt, tm_op_compose, $1, $3); %}
+  | expr "&"  expr  %{ $0=tm_add_operation_tree_node($cxt, tm_op_and,   $1, $3); %}
   | expr "|"  expr  %{ $0=tm_add_operation_tree_node($cxt, tm_op_or,    $1, $3); %}
   | expr "+"  expr  %{ $0=tm_add_operation_tree_node($cxt, tm_op_plus,  $1, $3); %}
   | expr "-"  expr  %{ $0=tm_add_operation_tree_node($cxt, tm_op_minus, $1, $3); %}
@@ -359,14 +398,16 @@ expr <target>
   %}
   | HEX_NUM %{
     uint64_t value = strtoll($1,0,16);
-    bitset_t * bs = bs_new_from_uint(value);
+    int n_bits = (strlen($1)-2) * 4;
+    bitset_t * bs = bs_new(n_bits);
+    bs_set_from_value(bs, value, 0, n_bits-1);
     int const_id =  tm_add_constant($cxt, bs);
-    TGT_INIT($0, TGT_VALUE_KIND_CON,const_id,0,bs->size);
+    TGT_INIT($0, TGT_VALUE_KIND_CON,const_id,0,bs->size-1);
   %}
   | BIN_NUM %{
     bitset_t * bs = bs_new_from_bin_string($1);
     int const_id =  tm_add_constant($cxt, bs);
-    TGT_INIT($0, TGT_VALUE_KIND_CON,const_id,0,bs->size);
+    TGT_INIT($0, TGT_VALUE_KIND_CON,const_id,0,bs->size-1);
   %}
   | IDENTIFIER %{
     target_t tgt;
@@ -384,6 +425,9 @@ expr <target>
       TGT_INIT($0, TGT_VALUE_KIND_CON,const_id,0,bs->size-1);
     }
   %}
+  | HEAD_POSITION %{
+    TGT_REG_HEAD_POSITION($cxt,$0);
+  %}
   ;
 
 op_lvalue <target>
@@ -397,6 +441,9 @@ op_lvalue <target>
       exit(1);
     }
   %}
+  | HEAD_POSITION %{
+    TGT_REG_HEAD_POSITION($cxt,$0);
+  %}
   ;
 
 op_lvalue_status <target>
@@ -409,6 +456,12 @@ op_lvalue_status <target>
     int to = atoi($5);
     TGT_INIT($0,TGT_VALUE_KIND_STA,0,from,to);
   %}
+  | "s" "[" DEC_NUM "]" %{
+    // TODO: check size of from,to
+    int from = atoi($3);
+    int to = atoi($3);
+    TGT_INIT($0,TGT_VALUE_KIND_STA,0,from,to);
+  %}
   ;
 
 op_lvalue_input <target>
@@ -419,6 +472,12 @@ op_lvalue_input <target>
     // TODO: check size of from,to
     int from = atoi($3);
     int to = atoi($5);
+    TGT_INIT($0,TGT_VALUE_KIND_INP,0,from,to);
+  %}
+  | "i" "[" DEC_NUM "]" %{
+    // TODO: check size of from,to
+    int from = atoi($3);
+    int to = atoi($3);
     TGT_INIT($0,TGT_VALUE_KIND_INP,0,from,to);
   %}
   ;
@@ -471,6 +530,7 @@ REG_SIZE        := "reg_size"
 MAX_SIZE        := "max_size"
 ON_STEP_BEGIN   := "on_step_begin"
 ON_STEP_END     := "on_step_end"
+ON_COND_MATCH   := "on_cond_match"
 CELL_SIZE       := "cell_size"
 SIZE            := "size"
 DIR_LEFT        := 'l' | "L" 
@@ -478,6 +538,7 @@ DIR_RIGHT       := "r" | "R"
 DIR_NOTHING     := "n" | "N"
 EXEC            := "exec"
 TAPE            := "tape"
+HEAD_POSITION   := "hp"
 
 
 //IDENTIFIER      := '[' ~[']']* ']' | ['a'..'z' 'A'..'Z' '_'] ['a'..'z''A'..'Z''_''0'..'9']*  <string>

@@ -51,7 +51,7 @@ static void tape_write_at_pos(tape_t * self,int head_position, uint64_t value) {
   int       alloced;
   int  position;
 
-  printf("W %d:POS:%d - VAL:  %llu\n",self->cell_bit_size,head_position,value);
+  //printf("W %d:POS:%d - VAL:  %llu\n",self->cell_bit_size,head_position,value);
 
   if(head_position < 0)  {// if negative read on left side
     position = (1 - head_position) * self->cell_bit_size;
@@ -104,12 +104,24 @@ void tape_write(tape_t * self, uint64_t value) {
 
 void tape_write_at(tape_t *self,int addr,uint64_t value) {
   if(addr< self->min_written)
-    self->min_written = self->head_position;
+    self->min_written = addr;
 
   if(addr> self->max_written)
-    self->max_written = self->head_position;
+    self->max_written = addr;
 
   tape_write_at_pos(self,addr,value);
+}
+
+uint64_t tape_read_at_pos(tape_t * self, int pos);
+
+uint64_t tape_read_at(tape_t *self,int addr) {
+  if(addr< self->min_read)
+    self->min_written = addr;
+
+  if(addr> self->max_read)
+    self->max_written = addr;
+
+  return tape_read_at_pos(self,addr);
 }
 
 
@@ -171,6 +183,14 @@ uint64_t tape_head_left(tape_t * self) {
 
 uint64_t tape_get_position(tape_t * self) {
   return self->head_position;
+}
+
+int tape_set_position(tape_t * self, uint64_t pos) {
+  if(pos < self->max_tape_size) {
+   self->head_position = pos;
+   return 0;
+ } else 
+   return -1;
 }
 
 void  tape_dump_all(tape_t *self) {

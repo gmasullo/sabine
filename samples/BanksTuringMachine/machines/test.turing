@@ -1,0 +1,92 @@
+/*
+*/
+
+machine _6502 {
+  states : 48 { }
+  inputs : 8 { }
+  aliases {
+    /* the status subparts */
+
+    A           = s[0:7]  /* this is the accumilator */
+    X           = s[8:15]  /* this is X register      */
+    Y           = s[16:23]  /* this is Y register      */
+    Z           = s[24:31]  /* this is Y register      */
+    YZ          = s[16:31]
+    FLGS        = s[32:39] 
+      FLG_0     = s[32]
+      FLG_1     = s[33]
+      FLG_2     = s[34]
+      FLG_3     = s[35]
+      FLG_4     = s[36]
+      FLG_5     = s[37]
+      FLG_6     = s[38]
+      FLG_7     = s[39]
+    STA         = s[40:47] 
+
+    TEST_START      = 0
+    TEST_ADD        = 1
+    TEST_SUB        = 2
+    TEST_COMPOSE    = 3
+    TEST_END        = 4
+
+  }
+  table {
+
+    STA=TEST_START -> STA = TEST_COMPOSE -- n
+
+
+      /*
+    STA=TEST_ADD -> 
+      %{ print("TESTING ADDITION") %},
+      A = 0x32, X = 0x30, Y = A + X,
+      %{ assert( (TM.get_alias("A") + TM.get_alias("X")) & 0xff == TM.get_alias("Y") ) %},
+
+      A = 0x82, X = 0x83, Y = A + X,
+      %{ assert( (TM.get_alias("A") + TM.get_alias("X")) & 0xff == TM.get_alias("Y") ) %},
+
+      STA = STA + 1
+    -- n
+
+    STA=TEST_SUB -> 
+      %{ print("TESTING SUBTRACTION") %},
+      A = 0x32, X = 0x30, Y = A - X,
+      %{ assert( (TM.get_alias("A") - TM.get_alias("X")) & 0xff == TM.get_alias("Y") ) %},
+
+      A = 0x82, X = 0x83, Y = A - X,
+      %{ assert( (TM.get_alias("A") - TM.get_alias("X")) & 0xff == TM.get_alias("Y") ) %},
+
+      STA = STA + 1
+    -- n
+    */
+
+    STA=TEST_COMPOSE -> 
+      %{ print("TESTING COMPOSE") %},
+      FLGS = 0,
+      FLG_7: FLG_6: FLG_5: FLG_4: FLG_3: FLG_2: FLG_1: FLG_0 = 0b10101010,
+      %{ print(TM.get_alias("FLGS"));
+         assert(TM.get_alias("FLGS") == 0xAA ); 
+      %},
+      A:X = 0x1234,
+      %{ 
+        assert( TM.get_alias("A") == 0x12 and TM.get_alias("X") == 0x34) ;
+          print("-----------");
+          %},
+      YZ = A:X,
+      %{ print(string.format("<<<%x>>> A=%x, X=%x",TM.get_alias("YZ"),TM.get_alias("A"), TM.get_alias("X"))); assert( TM.get_alias("YZ") == 0x1234 ) %},
+      YZ = X:A,
+      %{ assert( TM.get_alias("YZ") == 0x3412 ) %},
+      YZ = 0x9876,
+      X:A = YZ,
+      %{ assert( TM.get_alias("A") == 0x98 and TM.get_alais("X") == 0x76) %},
+
+      STA = STA + 1
+    -- n
+
+    STA=TEST_END ->
+      %{ print("END OF TESTS") %},
+      STA = STA + 1
+    -- n
+  }
+}
+
+
