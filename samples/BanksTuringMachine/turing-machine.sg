@@ -365,12 +365,10 @@ stmt_assign
 
 op_lvalue_list <int_const>
   :  op_lvalue_list ":" op_lvalue %{
-    printf("PUSH\n\n");
     _PUSH_TGT($cxt,$3);
     $0 = $1;
   %}
   | op_lvalue %{
-    printf("PUSH\n\n");
     $0 = $cxt->target_stack_ptr;
     _PUSH_TGT($cxt,$1);
   %}

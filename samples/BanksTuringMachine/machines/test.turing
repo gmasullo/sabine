@@ -32,10 +32,8 @@ machine _6502 {
   }
   table {
 
-    STA=TEST_START -> STA = TEST_COMPOSE -- n
+    STA=TEST_START -> STA = TEST_ADD -- n
 
-
-      /*
     STA=TEST_ADD -> 
       %{ print("TESTING ADDITION") %},
       A = 0x32, X = 0x30, Y = A + X,
@@ -57,27 +55,21 @@ machine _6502 {
 
       STA = STA + 1
     -- n
-    */
 
     STA=TEST_COMPOSE -> 
       %{ print("TESTING COMPOSE") %},
       FLGS = 0,
       FLG_7: FLG_6: FLG_5: FLG_4: FLG_3: FLG_2: FLG_1: FLG_0 = 0b10101010,
-      %{ print(TM.get_alias("FLGS"));
-         assert(TM.get_alias("FLGS") == 0xAA ); 
-      %},
+      %{ assert(TM.get_alias("FLGS") == 0xAA ); %},
       A:X = 0x1234,
-      %{ 
-        assert( TM.get_alias("A") == 0x12 and TM.get_alias("X") == 0x34) ;
-          print("-----------");
-          %},
+      %{ assert( TM.get_alias("A") == 0x12 and TM.get_alias("X") == 0x34) ; %},
       YZ = A:X,
-      %{ print(string.format("<<<%x>>> A=%x, X=%x",TM.get_alias("YZ"),TM.get_alias("A"), TM.get_alias("X"))); assert( TM.get_alias("YZ") == 0x1234 ) %},
+      %{ assert( TM.get_alias("YZ") == 0x1234 ) %},
       YZ = X:A,
       %{ assert( TM.get_alias("YZ") == 0x3412 ) %},
       YZ = 0x9876,
       X:A = YZ,
-      %{ assert( TM.get_alias("A") == 0x98 and TM.get_alais("X") == 0x76) %},
+      %{ assert( TM.get_alias("X") == 0x98 and TM.get_alias("A") == 0x76) %},
 
       STA = STA + 1
     -- n

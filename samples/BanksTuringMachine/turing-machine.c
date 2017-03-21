@@ -1011,14 +1011,11 @@ void tm_compile_operation_tree_result_from_stack(turing_machine_t * self, int st
   self->op_stack_ptr = 0;
 
 
-
   // CHECK TOTAL SIZE
   int n_el = end - start;
   int i;
   int res_size = _GET_TGT_SIZE(result);
   int tot_size;
-
-  printf("------------->%d,%d\n",start,end);
 
   for(i=start,tot_size=0;i<end;i++) {
     tot_size += _GET_TGT_SIZE(self->target_stack[i]);
@@ -1040,14 +1037,12 @@ void tm_compile_operation_tree_result_from_stack(turing_machine_t * self, int st
     }
   }
 
-  printf("TOT_SIZE: %d, RES_SIZE: %d, n_opends: %d -> %d\n",tot_size,res_size,start,end);
   assert(tot_size == res_size); // TODO this must not be an assert
-
-  int from = _GET_TGT_SIZE(result);
+  int from = TGT_READ_TO(result) + 1; 
   int to;
 #if 0
   if(n_el > 1)
-    printf("FROM RESULT: "); tgt_print(result); printf("\n");
+    printf("FROM RESULT: "); tgt_print(result); printf(" - FROM: %d\n",from);
 #endif
   for(i=start;i<end;i++) {
     target_t assignee = self->target_stack[i];
@@ -1057,7 +1052,7 @@ void tm_compile_operation_tree_result_from_stack(turing_machine_t * self, int st
     TGT_WRITE_FROM(tgt,from); TGT_WRITE_TO(tgt,to);
 #if 0
     if(n_el > 1) {
-      printf("[%02d] ASSIGNEE ",i); tgt_print(assignee); printf(" - FROM: %d, TO: %d\n  ",from,to);
+      printf("[%02d] ASSIGNEE ",i); tgt_print(assignee); printf(" - FROM: %d, TO: %d SOURCE:  ",from,to);
       tgt_print(tgt); printf("\n");
     }
 #endif
