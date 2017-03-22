@@ -27,7 +27,8 @@ from dfa import DFA
 from Ignore import Ignore
 from Ignore import MoreInput
 
-from BanksBackends.CBackend import CBackend
+#from BanksBackends.CBackend import CBackend
+import BanksBackends
 
 def print_debug_idx(vec):
   print "[",
@@ -273,6 +274,9 @@ class BanksGenerator:
     if self.output_descr !=  None:
       self.generate_pda_descr(pda,self.output_descr)
 
+    self.backend = None
+    if options.has_key("backend"):
+      self.backend = options["backend"]
     self.__create_tokenizers(pda.terminals,tokenizers,token_actions)
     self.terminals_idx["$end"] = len(self.terminals_idx)
     self.terminals_idx["$invalid_char"] = len(self.terminals_idx)
@@ -480,23 +484,21 @@ class BanksGenerator:
     return pda
 
   def generate(self):
-    backend = CBackend()
+    if self.backend is None:
+      backend_class = BanksBackends.get_default()
+    else:
+      print "------>",self.backend,"<-----"
+      backend_class = BanksBackends.get_backend(self.backend)
+    backend = backend_class()
     backend.generate(self)
 
   @classmethod
   def fromDict(cls,dict_data,reducer,type_manager,options=None):
-
     if "tokenizers" in dict_data:
       tokenizers = dict_data["tokenizers"]
     else:
       tokenizers = {}
-
     tokenizers["$default"] = dict_data["tokens"]
-#    for tok in tokenizers:
-#      print "--->",tok
-#      for t in tokenizers[tok]:
-#        print "   ->",t
-
 
 #if dict_data.has_key("types"):
     if dict_data.has_key("nonterminal_types"):
@@ -527,21 +529,22 @@ def do_work():
   get_current_working_directory()
   try:
     reducer = None
-    print "    - checking if semantic converter exists (%s)..."%args.sem_convert,
-    sem_convert = load_module(args.sem_convert)
-    print "ok"
+#print "    - checking if semantic converter exists (%s)..."%args.sem_convert,
+#    sem_convert = load_module(args.sem_convert)
+#    print "ok"
     print "    - loading grammar '%s'..."%args.grammar_file,
     grammar_data = GabrielLoader.get_parser_data(args.grammar_file,opt_trace=False)
     print "ok"
 
     options = {
       "output_file": args.output,
-      "backend": CBackend(),
       "output-descr": args.pda_descr,
-      "generate-skeleton": args.reducer_skeleton
+      "backend": args.backend
+#"generate-skeleton": args.reducer_skeleton
     }
 
-    banks = BanksGenerator.fromDict(grammar_data,reducer,sem_convert(),options)
+#banks = BanksGenerator.fromDict(grammar_data,reducer,sem_convert(),options)
+    banks = BanksGenerator.fromDict(grammar_data,reducer,None,options)
     banks.generate()
 
 
@@ -585,12 +588,15 @@ def parse_cmd_line():
   parser = argparse.ArgumentParser(description='BanksGenerator. A parser generator.')
   parser.add_argument('grammar_file', help='grammar source file name')
   parser.add_argument('-o', '--output',help='output file name')
-  parser.add_argument('-s', '--sem-convert',help="""class to be used as semanthic values convert (for terminal symbols). must be in the form 'module.class' and module must be reachable from PYTHON_PATH either in current directory""")
-  parser.add_argument('-d', '--pda-descr',help="""generate description of pda""")
-  parser.add_argument('-k', '--reducer-skeleton',help="""generate reducer skeleton from reducing functions""")
   parser.add_argument('-x', '--stack-on_exc',
       action="store_true", dest="dump_stack", default=False,
       help="""When a exception is thrown for a error into the grammar, dump the back trace (useful for sabine developer) """)
+  parser.add_argument('-b', '--backend', 
+      help="""specify backend""")
+  parser.add_argument('-d', '--pda-descr',help="""generate description of pda""")
+
+#parser.add_argument('-s', '--sem-convert',help="""class to be used as semanthic values convert (for terminal symbols). must be in the form 'module.class' and module must be reachable from PYTHON_PATH either in current directory""")
+#  parser.add_argument('-k', '--reducer-skeleton',help="""generate reducer skeleton from reducing functions""")
 
   args = parser.parse_args()
 
@@ -605,8 +611,8 @@ def parse_cmd_line():
 #    print "FATAL: please provide a reducer class (try '-h' for help)"
 #    sys.exit(1)
 
-  if args.sem_convert == None:
-    args.sem_convert = "SemanticValuesManager.SemanticValuesManager"
+#  if args.sem_convert == None:
+#    args.sem_convert = "SemanticValuesManager.SemanticValuesManager"
 
   return args
 
