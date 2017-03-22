@@ -38,6 +38,7 @@
 %left "|"
 %left "+","-"
 %left "<<",">>"
+%left ">",">=","<","<="
 
 %postcode %{
   // HELLO
@@ -384,6 +385,12 @@ expr <target>
   | expr "-"  expr  %{ $0=tm_add_operation_tree_node($cxt, tm_op_minus, $1, $3); %}
   | expr "<<" expr  %{ $0=tm_add_operation_tree_node($cxt, tm_op_arith_sl, $1, $3); %}
   | expr ">>" expr  %{ $0=tm_add_operation_tree_node($cxt, tm_op_arith_sr, $1, $3); %}
+
+  | expr "<=" expr  %{ $0=tm_add_operation_tree_node($cxt, tm_op_lte, $1, $3); %}
+  | expr "<" expr  %{ $0=tm_add_operation_tree_node($cxt, tm_op_lt, $1, $3); %}
+  | expr ">=" expr  %{ $0=tm_add_operation_tree_node($cxt, tm_op_gte, $1, $3); %}
+  | expr ">" expr  %{ $0=tm_add_operation_tree_node($cxt, tm_op_gt, $1, $3); %}
+
   | "(" expr ")"    %{ $0 = $2; %}
   | op_lvalue_status 
   | op_lvalue_input

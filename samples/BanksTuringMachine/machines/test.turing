@@ -27,7 +27,9 @@ machine _6502 {
     TEST_ADD        = 1
     TEST_SUB        = 2
     TEST_COMPOSE    = 3
-    TEST_END        = 4
+    TEST_EXTEND     = 4
+    TEST_COMPARE    = 5
+    TEST_END        = 6
 
   }
   table {
@@ -36,7 +38,7 @@ machine _6502 {
 
     STA=TEST_ADD -> 
       %{ print("TESTING ADDITION") %},
-      A = 0x32, X = 0x30, Y = A + X,
+      A = (0x32), X = 0x30, Y = A + X,
       %{ assert( (TM.get_alias("A") + TM.get_alias("X")) & 0xff == TM.get_alias("Y") ) %},
 
       A = 0x82, X = 0x83, Y = A + X,
@@ -70,6 +72,52 @@ machine _6502 {
       YZ = 0x9876,
       X:A = YZ,
       %{ assert( TM.get_alias("X") == 0x98 and TM.get_alias("A") == 0x76) %},
+
+      STA = STA + 1
+    -- n
+
+    STA=TEST_EXTEND -> 
+      %{ print("TESTING EXTEND") %},
+      YZ = 0x80 ^! 16,
+      %{ assert( TM.get_alias("YZ") == 0xff80)  %},
+
+
+      STA = STA + 1
+    -- n
+
+    STA=TEST_COMPARE ->
+      /*
+      A = 0x12,
+      X = 0x13,
+      */
+
+      FLG_0 = 1 + 1,
+
+      /*
+      %{ assert( TM.get_alias("FLG_0") == 0)  %},
+      FLG_0 = A > X
+      %{ assert( TM.get_alias("FLG_0") == 0)  %},
+      FLG_0 = A < X
+      %{ assert( TM.get_alias("FLG_0") == 1)  %},
+
+      A = 0x13,
+      X = 0x12,
+      FLG_0 = (A == X)
+      %{ assert( TM.get_alias("FLG_0") == 1)  %},
+      FLG_0 = A > X
+      %{ assert( TM.get_alias("FLG_0") == 1)  %},
+      FLG_0 = A < X
+      %{ assert( TM.get_alias("FLG_0") == 0)  %},
+
+      A = 0x13,
+      X = 0x12,
+      FLG_0 = A == X
+      %{ assert( TM.get_alias("FLG_0") == 1)  %},
+      FLG_0 = A >= X
+      %{ assert( TM.get_alias("FLG_0") == 1)  %},
+      FLG_0 = A <= X
+      %{ assert( TM.get_alias("FLG_0") == 1)  %},
+      */
 
       STA = STA + 1
     -- n

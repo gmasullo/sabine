@@ -333,7 +333,11 @@ machine _6502 {
       cc = 0b01 {
         bbb = 0 {
           /*ORA AND EOR ADC STA LDA CMP SBC */
-          aaa = 0 -> A = A | @((OP1 + X) ^! 16), INT_STATE = IS_FETCH_DECODE_INSTR -- n
+          aaa = 0 -> 
+            A = A | @((OP1 + X) ^! 16), 
+            INT_STATE = IS_FETCH_DECODE_INSTR, 
+            %{ print(string.format("EXECUTE ADC (%02x,X)",TM.get_alias("OP1")))  %}
+          -- n
           aaa = 1 -> exec not_implemented -- n
           aaa = 2 -> exec not_implemented -- n
           aaa = 3 -> exec not_implemented -- n
@@ -342,7 +346,24 @@ machine _6502 {
           aaa = 6 -> exec not_implemented -- n
           aaa = 7 -> exec not_implemented -- n
         }
-        bbb = 1  -> exec not_implemented -- n
+        bbb = 1  {
+          aaa = 0b000 -> exec not_implemented -- n
+          aaa = 0b001 -> exec not_implemented -- n
+          aaa = 0b010 -> exec not_implemented -- n
+          aaa = 0b011 -> exec not_implemented -- n
+          aaa = 0b100 ->  /* STA zero page */
+            @OP1 = A,
+            INT_STATE = IS_FETCH_DECODE_INSTR, 
+            %{ print(string.format("EXECUTE STA $%02x",TM.get_alias("OP1")))  %}
+          -- n
+          aaa = 0b101 -> 
+            A = @OP1,
+            INT_STATE = IS_FETCH_DECODE_INSTR, 
+            %{ print(string.format("EXECUTE LDA $%02x",TM.get_alias("OP1")))  %}
+          -- n
+          aaa = 0b110 -> exec not_implemented -- n
+          aaa = 0b111 -> exec not_implemented -- n
+        }
         bbb = 2 {
           /*ORA AND EOR ADC STA LDA CMP SBC */
           aaa = 0 -> exec not_implemented -- n
@@ -352,7 +373,11 @@ machine _6502 {
           aaa = 4 -> exec not_implemented -- n
           aaa = 5 -> exec not_implemented -- n
           aaa = 6 -> exec not_implemented -- n
-          aaa = 7 -> A = A -! FLG_C : OP1, INT_STATE = IS_FETCH_DECODE_INSTR -- n
+          aaa = 7 ->  /* SBC # immediate*/
+           A = A - OP1 - (FLG_C ^ 8),
+           %{ print(string.format("EXECUTE SBC #%02x",TM.get_alias("OP1")))  %},
+           INT_STATE = IS_FETCH_DECODE_INSTR 
+          -- n
         }
 
 

@@ -75,6 +75,11 @@ enum {
   tm_op_extend_signed,
   tm_op_extend,
   tm_op_compose,
+  tm_op_lt,
+  tm_op_lte,
+  tm_op_gt,
+  tm_op_gte,
+  tm_op_eq,
 };
 
 struct turing_machine_s {

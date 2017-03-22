@@ -23,7 +23,7 @@
   (TGT_READ_TO(_tgt) - TGT_READ_FROM(_tgt) + 1)
 
 #define _NBIT_MASK(_nbits) \
-        ((1 << _nbits) - 1)
+        ((1 << (_nbits)) - 1)
 
 static int tm_add_operation(turing_machine_t * self, uint8_t op, target_t res, target_t left, target_t rite);
 
@@ -40,6 +40,17 @@ static void indent(int level) {
   if(level) {
     level*=30;
     printf("%*c",level,' ');
+  }
+}
+
+static void _exec_callback(turing_machine_t * self, callback_t * callback) {
+  if(callback) {
+    int err=luaL_dostring(self->lua,callback->code);
+    if (err) {
+      fprintf(stderr, "Callback error:%s\n", lua_tostring(self->lua, -1));
+      lua_pop(self->lua, 1);  /* pop error message from the stack */
+      exit(1);
+    }
   }
 }
 
@@ -233,12 +244,15 @@ static void _execute_operation(turing_machine_t * self, int i_oper) {
           int id = TGT_READ_INDX(self->operations[i_oper].result);
           assert(id >= 0 && id < self->n_callbacks);
           callback_t * callback = self->callbacks_vec[id];
+          _exec_callback(self,callback);
+#if 0
           int err=luaL_dostring(self->lua,callback->code);
           if (err) {
              fprintf(stderr, "Callback error:%s\n", lua_tostring(self->lua, -1));
              lua_pop(self->lua, 1);  /* pop error message from the stack */
              exit(1);
           }
+#endif
         }
         break;
 
@@ -250,7 +264,18 @@ static void _execute_operation(turing_machine_t * self, int i_oper) {
         }
         break;
       case tm_op_read_at:
+        {
+          assert(_GET_TGT_SIZE(self->operations[i_oper].result) == self->inp_bit_size);
+          uint64_t addr = _extract_value_from_target(self,self->operations[i_oper].result);
+          uint64_t value = tape_read_at(self->tape,addr);
+          _assign_value_to_target(self, self->operations[i_oper].result, value);
+#if 0
+        printf("RESULT: "); tgt_print(self->operations[i_oper].result); printf("\n");
+        printf("LEFT  : "); tgt_print(self->operations[i_oper].left); printf("\n");
+        printf("RITE  : "); tgt_print(self->operations[i_oper].rite); printf("\n");
         assert(0 && "Not implemented R");
+#endif
+        }
         break;
       case tm_op_compose:
         {
@@ -268,6 +293,35 @@ static void _execute_operation(turing_machine_t * self, int i_oper) {
           _assign_value_to_target(self, self->operations[i_oper].result, res);
         }
         break;
+       case tm_op_extend:
+        {
+            assert(TGT_IS_CON(self->operations[i_oper].rite));
+            int left_size = _GET_TGT_SIZE(self->operations[i_oper].left);
+            uint64_t left_value = _extract_value_from_target(self, self->operations[i_oper].left);
+            uint64_t nbits = _extract_value_from_target(self, self->operations[i_oper].rite);
+            printf("%lld %d\n",nbits,left_size);
+            assert(nbits > left_size); // this must be guaranteed by the parser
+            _assign_value_to_target(self, self->operations[i_oper].result, left_value);
+            break;
+        }
+       case tm_op_extend_signed:
+          {
+            assert(TGT_IS_CON(self->operations[i_oper].rite));
+            int left_size = _GET_TGT_SIZE(self->operations[i_oper].left);
+            uint64_t left_value = _extract_value_from_target(self, self->operations[i_oper].left);
+            uint64_t nbits = _extract_value_from_target(self, self->operations[i_oper].rite);
+            int neg_bit = left_value & (1<<(left_size-1));
+
+            assert(nbits > left_size); // this must be guaranteed by the parser
+
+            if(neg_bit) {
+              uint64_t mask = _NBIT_MASK(nbits - left_size) << left_size;
+              _assign_value_to_target(self, self->operations[i_oper].result, mask | left_value);
+            } else {
+              _assign_value_to_target(self, self->operations[i_oper].result, left_value);
+            }
+            break;
+          }
       default:
         printf("------>%d",self->operations[i_oper].op);
         assert(0 && "Not implemented");
@@ -889,12 +943,48 @@ static target_t _check_and_adjust_sizes(turing_machine_t * self,int op, target_t
 
   {
     switch(op) {
+      case tm_op_gt:
+      case tm_op_lt:
+      case tm_op_gte:
+      case tm_op_lte:
+      case tm_op_eq:
+        {
+          int left_size = _GET_TGT_SIZE(left);
+          int rite_size = _GET_TGT_SIZE(rite);
+          if(TGT_IS_REG(res)) {
+            TGT_WRITE_FROM(res,0);
+            TGT_WRITE_FROM(res,0);
+            return res;
+          } else {
+            if(_GET_TGT_SIZE(res) != 1) {
+              printf("ERROR: invalid operand size\n");
+              exit(1);
+            }
+          }
+          return res;
+        }
       case tm_op_write_at:
         {
           int value_size = TGT_READ_TO(left) - TGT_READ_FROM(left) + 1;
           if(value_size > self->inp_bit_size) 
             return TGT_INVALID;
           return res;
+        }
+      case tm_op_read_at:
+        {
+          int value_size = self->inp_bit_size;
+          printf("READ VALUE WITH SIZE: %d \n",value_size);
+          if(TGT_IS_REG(res)) {
+            TGT_WRITE_FROM(res,0);
+            TGT_WRITE_TO(res,value_size-1);
+            return res;
+          } else {
+            if(_GET_TGT_SIZE(res) != value_size) {
+              printf("Illegal size of operands\n");
+              exit(1);
+            }
+            return res;
+          }
         }
       case tm_op_compose:
         {
@@ -910,6 +1000,27 @@ static target_t _check_and_adjust_sizes(turing_machine_t * self,int op, target_t
 
         }
         assert(0);
+      case tm_op_extend_signed:
+      case tm_op_extend:
+        assert(TGT_IS_CON(rite)); // this must be guaranteed bz the parser
+        if(TGT_IS_REG(res)) {
+          uint64_t value = _extract_value_from_target(self,rite);
+          assert(value <= 32);
+          TGT_WRITE_FROM(res,0);
+          TGT_WRITE_TO(res,value-1);
+          return res;
+        } else {
+          uint64_t value = _extract_value_from_target(self,rite);
+          uint64_t osize = _GET_TGT_SIZE(res);
+          if(value != osize) {
+            printf("Illegal size of operands\n");
+            exit(1);
+          }
+          return res;
+        }
+        break;
+
+
       default:
         goto old_impl;
     }
@@ -1037,6 +1148,11 @@ void tm_compile_operation_tree_result_from_stack(turing_machine_t * self, int st
     }
   }
 
+  if(tot_size != res_size) {
+    printf("Invalid size in assignment:\n");
+    printf("Result size: %d\n",res_size);
+    printf("Total assigneed  size: %d\n",tot_size);
+  }
   assert(tot_size == res_size); // TODO this must not be an assert
   int from = TGT_READ_TO(result) + 1; 
   int to;
@@ -1143,7 +1259,7 @@ void tm_print_condition(turing_machine_t * self, int i) {
 
 void tm_print_operation(turing_machine_t * self, int i) {
   assert(i>=0 && i<self->used_operations);
-  printf("[%03x] opcode: %02x ",
+  printf("[%04d] opcode: %02x ",
       i,self->operations[i].op); 
 
   switch(self->operations[i].op) {
@@ -1159,6 +1275,8 @@ void tm_print_operation(turing_machine_t * self, int i) {
     case tm_op_callback_execute: printf("'exec' "); break;
     case tm_op_write_at: printf("'write_at' "); break;
     case tm_op_compose: printf("'compose' "); break;
+    case tm_op_extend_signed: printf("'extend_signed' "); break;
+    case tm_op_read_at: printf("'read_at' "); break;
     default: printf("---> %d <----\n",self->operations[i].op);  assert(0); break;
   }
 
@@ -1240,6 +1358,7 @@ static callback_t * _load_callback(turing_machine_t * self,const char * name) {
   return callback;
 }
 
+
 int tm_run(turing_machine_t * self,uint64_t max_steps) {
   uint64_t n_steps=0;
 
@@ -1249,25 +1368,12 @@ int tm_run(turing_machine_t * self,uint64_t max_steps) {
   callbacks.post_step = _load_callback(self, "$on_step_end");
   callbacks.on_cond_match = _load_callback(self, "$on_cond_match");
 
+
   while(n_steps < max_steps)  {
-    if(callbacks.pre_step) {
-      int err=luaL_dostring(self->lua,callbacks.pre_step->code);
-      if (err) {
-        fprintf(stderr, "Callback error:%s\n", lua_tostring(self->lua, -1));
-        lua_pop(self->lua, 1);  /* pop error message from the stack */
-        exit(1);
-      }
-    }
+    _exec_callback(self,callbacks.pre_step);
     if(!tm_execute_step(self,&callbacks)) 
       break;
-    if(callbacks.post_step) {
-      int err=luaL_dostring(self->lua,callbacks.post_step->code);
-      if (err) {
-        fprintf(stderr, "Callback error:%s\n", lua_tostring(self->lua, -1));
-        lua_pop(self->lua, 1);  /* pop error message from the stack */
-        exit(1);
-      }
-    }
+    _exec_callback(self,callbacks.post_step);
     n_steps++;
   }
   printf("\n\n\n");
