@@ -159,9 +159,6 @@ uint64_t tape_read_at_pos(tape_t * self, int pos) {
   assert(BITSLOT(position+self->cell_bit_size)<alloced);
   for(i=0,offset=position;i<self->cell_bit_size;i++,offset++) 
     result = (result<<1) | (BITTEST(data, offset)?1:0);
-  if(pos >= 0xfffe) {
-    printf("READING AT ADDRESS %04x value: %02llx\n",pos,result);
-  }
   return result;
 }
 
@@ -220,12 +217,9 @@ void tape_init_set_append_address(tape_t * self, uint64_t address) {
 }
 
 void tape_init_append_byte(tape_t * self, uint64_t value) {
-  if(self->write_cursor >= 0xfffe) {
-    printf("WRITING %02llx at %04x\n",value,self->write_cursor);
-  }
-
   tape_write_at_pos(self,self->write_cursor,value);
   self->write_cursor++;
+
 }
 
 

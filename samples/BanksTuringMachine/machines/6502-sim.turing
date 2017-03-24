@@ -144,7 +144,7 @@ machine _6502 {
          FLG_Z  = s[73]
          FLG_C  = s[72]
 
-    START_ADDRESS = 0xA96B
+    SP          = s[80:87]   /* stack pointer */
 
     /* internal state rapresentation */
     IS_FROM_RESET            = 0  /* ------------------ */
@@ -215,13 +215,7 @@ machine _6502 {
     INT_STATE = IS_FROM_RESET -> 
       OP1 = @ 0xfffe,
       OP2 = @ 0xffff,
-      %{ 
-          print("_-------------------_");
-          print(TM.get_alias("OP16"));
-          print(TM.get_alias("OP1"));
-          print(TM.get_alias("OP2"));
-          print("_-------------------_");
-      %},
+      SP  = 0xff,
       hp = OP16, 
       INT_STATE = IS_FETCH_DECODE_INSTR 
     -- n
@@ -296,9 +290,13 @@ machine _6502 {
             INSTR_REG = i,
             INT_STATE = IS_FETCH_1
             -- r 
-        i_bbb = 0x1 ->  /* zero paget */
+        i_bbb = 0x1 ->  /* zero page */
             INSTR_REG = i,
             INT_STATE = IS_FETCH_1
+            -- r 
+        i_bbb = 0x2 ->  /* implicit */
+            INSTR_REG = i,
+            INT_STATE = IS_EXECUTE
             -- r 
         i_bbb = 0x3 ->  /* absolute*/
             INSTR_REG = i,
@@ -331,6 +329,15 @@ machine _6502 {
         bbb = 0x1 ->  /* zero page */
           exec not_implemented
           -- r 
+        bbb = 0x2 {  /* implicit */
+          aaa = 0b010 ->
+            OP16 = 0x0100 + (SP ^ 16),
+            @OP16 = A,
+            SP = SP - 1,
+            %{ print("EXECUTED: PHA") %},
+            INT_STATE = IS_FETCH_DECODE_INSTR
+          -- n 
+        }
         bbb = 0x3 ->  /* absolute*/
           exec not_implemented
           -- r 

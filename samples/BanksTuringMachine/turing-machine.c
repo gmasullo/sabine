@@ -279,7 +279,6 @@ static void _execute_operation(turing_machine_t * self, int i_oper) {
           assert(_GET_TGT_SIZE(self->operations[i_oper].result) == self->inp_bit_size);
           uint64_t addr = _extract_value_from_target(self,self->operations[i_oper].left);
           uint64_t value = tape_read_at(self->tape,addr);
-          printf("READING FROM %04llx, value %04llx\n",addr,value);
           _assign_value_to_target(self, self->operations[i_oper].result, value);
 #if 0
         printf("RESULT: "); tgt_print(self->operations[i_oper].result); printf("\n");
