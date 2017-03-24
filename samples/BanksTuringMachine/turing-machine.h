@@ -38,7 +38,9 @@ enum {
   MAX_CONSTANTS = 200,
   NUM_REGISTERS = 20,
   // special registers (are disabled if 'pure' turing machine is enabled)
+    REG_FIRST_SPECIAL_REG = NUM_REGISTERS,
     REG_HEAD_POSITION = NUM_REGISTERS,
+    REG_LAST_SPECIAL_REG = NUM_REGISTERS,
 
   MAX_ENTRIES = 1024,
   MAX_OPERATIONS = 1024,
@@ -64,6 +66,9 @@ enum {
   tm_op_not,
   tm_op_and,
   tm_op_or,
+  tm_op_logical_or,
+  tm_op_logical_and,
+  tm_op_xor,
   tm_op_plus,
   tm_op_minus,
   tm_op_move_left,

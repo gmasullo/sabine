@@ -29,7 +29,8 @@ machine _6502 {
     TEST_COMPOSE    = 3
     TEST_EXTEND     = 4
     TEST_COMPARE    = 5
-    TEST_END        = 6
+    TEST_HEAD_POSITION = 6
+    TEST_END        = 7
 
   }
   table {
@@ -119,6 +120,15 @@ machine _6502 {
       %{ assert( TM.get_alias("FLG_0") == 1)  %},
       */
 
+      STA = STA + 1
+    -- n
+
+    STA=TEST_HEAD_POSITION ->
+      %{ print(string.format("1- HEAD POSITION: %04x",TM.get_head_position())) %},
+      A = 0x12,
+      /*hp = hp + (A ^! 16),*/
+      hp = hp,
+      %{ print(string.format("2- HEAD POSITION: %04x",TM.get_head_position())) %},
       STA = STA + 1
     -- n
 

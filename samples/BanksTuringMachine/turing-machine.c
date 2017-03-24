@@ -25,6 +25,8 @@
 #define _NBIT_MASK(_nbits) \
         ((1 << (_nbits)) - 1)
 
+#define TGT_IS_SPECIAL_REG(_tgt)  ((TGT_READ_INDX(_tgt) >= REG_FIRST_SPECIAL_REG) && (TGT_READ_INDX(_tgt) <= REG_LAST_SPECIAL_REG))
+
 static int tm_add_operation(turing_machine_t * self, uint8_t op, target_t res, target_t left, target_t rite);
 
 
@@ -48,6 +50,7 @@ static void _exec_callback(turing_machine_t * self, callback_t * callback) {
     int err=luaL_dostring(self->lua,callback->code);
     if (err) {
       fprintf(stderr, "Callback error:%s\n", lua_tostring(self->lua, -1));
+      fprintf(stderr, "callback code:\n%s\n",callback->code);
       lua_pop(self->lua, 1);  /* pop error message from the stack */
       exit(1);
     }
@@ -59,6 +62,15 @@ static void _assign_value_to_special_registers(turing_machine_t * self, int  idx
     case REG_HEAD_POSITION:
       tape_set_position(self->tape,value);
       break;
+    default:
+      assert(0 && "Invalid register index");
+  }
+}
+
+static uint64_t  _extract_value_from_special_registers(turing_machine_t * self, int  idx) {
+  switch(idx) {
+    case REG_HEAD_POSITION:
+      return tape_get_position(self->tape);
     default:
       assert(0 && "Invalid register index");
   }
@@ -131,13 +143,12 @@ static uint64_t _extract_value_from_target(turing_machine_t * self, target_t tgt
   switch(TGT_READ_KIND(tgt)) {
     case TGT_VALUE_KIND_REG: 
     {
+      if(idx >= NUM_REGISTERS) 
+        return _extract_value_from_special_registers(self, idx);
+
       assert(idx < NUM_REGISTERS);
       assert(from <= to);
-#if 0
-      bitset_t * bs;
-      bs = self->registers[idx];
-      return bs_extract_bits(bs,from,to);
-#endif
+
       int nbits = _GET_TGT_SIZE(tgt);
       uint64_t mask = _NBIT_MASK(nbits);
       //printf("mask: %llx, value: %lld, orig: %llx\n",mask,(value&mask)>>from,value);
@@ -266,8 +277,9 @@ static void _execute_operation(turing_machine_t * self, int i_oper) {
       case tm_op_read_at:
         {
           assert(_GET_TGT_SIZE(self->operations[i_oper].result) == self->inp_bit_size);
-          uint64_t addr = _extract_value_from_target(self,self->operations[i_oper].result);
+          uint64_t addr = _extract_value_from_target(self,self->operations[i_oper].left);
           uint64_t value = tape_read_at(self->tape,addr);
+          printf("READING FROM %04llx, value %04llx\n",addr,value);
           _assign_value_to_target(self, self->operations[i_oper].result, value);
 #if 0
         printf("RESULT: "); tgt_print(self->operations[i_oper].result); printf("\n");
@@ -299,10 +311,58 @@ static void _execute_operation(turing_machine_t * self, int i_oper) {
             int left_size = _GET_TGT_SIZE(self->operations[i_oper].left);
             uint64_t left_value = _extract_value_from_target(self, self->operations[i_oper].left);
             uint64_t nbits = _extract_value_from_target(self, self->operations[i_oper].rite);
-            printf("%lld %d\n",nbits,left_size);
             assert(nbits > left_size); // this must be guaranteed by the parser
             _assign_value_to_target(self, self->operations[i_oper].result, left_value);
             break;
+        }
+       case tm_op_gt:
+        {
+          uint64_t left = _extract_value_from_target(self,self->operations[i_oper].left);
+          uint64_t rite = _extract_value_from_target(self,self->operations[i_oper].rite);
+          _assign_value_to_target(self, self->operations[i_oper].result, left > rite ? 1 : 0);
+          break;
+        }
+       case tm_op_gte:
+        {
+          uint64_t left = _extract_value_from_target(self,self->operations[i_oper].left);
+          uint64_t rite = _extract_value_from_target(self,self->operations[i_oper].rite);
+          _assign_value_to_target(self, self->operations[i_oper].result, left >= rite ? 1 : 0);
+          break;
+        }
+       case tm_op_lte:
+        {
+          uint64_t left = _extract_value_from_target(self,self->operations[i_oper].left);
+          uint64_t rite = _extract_value_from_target(self,self->operations[i_oper].rite);
+          _assign_value_to_target(self, self->operations[i_oper].result, left <= rite ? 1 : 0);
+          break;
+        }
+       case tm_op_lt:
+        {
+          uint64_t left = _extract_value_from_target(self,self->operations[i_oper].left);
+          uint64_t rite = _extract_value_from_target(self,self->operations[i_oper].rite);
+          _assign_value_to_target(self, self->operations[i_oper].result, left < rite ? 1 : 0);
+          break;
+        }
+       case tm_op_eq:
+        {
+          uint64_t left = _extract_value_from_target(self,self->operations[i_oper].left);
+          uint64_t rite = _extract_value_from_target(self,self->operations[i_oper].rite);
+          _assign_value_to_target(self, self->operations[i_oper].result, left == rite ? 1 : 0);
+          break;
+        }
+       case tm_op_and:
+        {
+          uint64_t left = _extract_value_from_target(self,self->operations[i_oper].left);
+          uint64_t rite = _extract_value_from_target(self,self->operations[i_oper].rite);
+          _assign_value_to_target(self, self->operations[i_oper].result, left & rite);
+          break;
+        }
+       case tm_op_or:
+        {
+          uint64_t left = _extract_value_from_target(self,self->operations[i_oper].left);
+          uint64_t rite = _extract_value_from_target(self,self->operations[i_oper].rite);
+          _assign_value_to_target(self, self->operations[i_oper].result, left | rite);
+          break;
         }
        case tm_op_extend_signed:
           {
@@ -921,10 +981,10 @@ generate(T) =
 #define _GET_REG_NUMBER(tgt) (TGT_IS_REG(tgt)?TGT_READ_FROM(tgt):0)
 
 #define FREE_ANY_REGISTER(tm,a,b) do {\
-  if(TGT_READ_KIND(a) == TGT_VALUE_KIND_REG) {\
+  if(TGT_READ_KIND(a) == TGT_VALUE_KIND_REG && !TGT_IS_SPECIAL_REG(a)) {\
     tm_push_register(tm,TGT_READ_INDX(a));\
   }\
-  if(TGT_READ_KIND(b) == TGT_VALUE_KIND_REG) {\
+  if(TGT_READ_KIND(b) == TGT_VALUE_KIND_REG && !TGT_IS_SPECIAL_REG(a)) {\
     tm_push_register(tm,TGT_READ_INDX(b));\
   }\
 } while(0)
@@ -949,11 +1009,12 @@ static target_t _check_and_adjust_sizes(turing_machine_t * self,int op, target_t
       case tm_op_lte:
       case tm_op_eq:
         {
+
           int left_size = _GET_TGT_SIZE(left);
           int rite_size = _GET_TGT_SIZE(rite);
           if(TGT_IS_REG(res)) {
             TGT_WRITE_FROM(res,0);
-            TGT_WRITE_FROM(res,0);
+            TGT_WRITE_TO(res,0);
             return res;
           } else {
             if(_GET_TGT_SIZE(res) != 1) {
@@ -973,7 +1034,6 @@ static target_t _check_and_adjust_sizes(turing_machine_t * self,int op, target_t
       case tm_op_read_at:
         {
           int value_size = self->inp_bit_size;
-          printf("READ VALUE WITH SIZE: %d \n",value_size);
           if(TGT_IS_REG(res)) {
             TGT_WRITE_FROM(res,0);
             TGT_WRITE_TO(res,value_size-1);
@@ -1020,6 +1080,53 @@ static target_t _check_and_adjust_sizes(turing_machine_t * self,int op, target_t
         }
         break;
 
+      /* operators that want same size on left and result,
+         don't care about size of rite
+      */
+      case tm_op_arith_sr:
+      case tm_op_arith_sl:
+        {
+          int left_size = _GET_TGT_SIZE(left);
+          if(TGT_IS_REG(res)) {
+            TGT_WRITE_FROM(res,0);
+            TGT_WRITE_TO(res,left_size-1);
+          } else {
+            if(_GET_TGT_SIZE(res) != left_size) {
+              printf("Illegal size of operands\n");
+              exit(1);
+            }
+          }
+          return res;
+        }
+        break;
+
+      /* operators that wants the same size on all the three */
+      case tm_op_and:
+      case tm_op_or:
+        {
+          int left_size = _GET_TGT_SIZE(left);
+          int rite_size = _GET_TGT_SIZE(rite);
+          if(left_size != rite_size) {
+            printf("Illegal size of operands\n");
+            exit(1);
+          }
+          if(TGT_IS_REG(res)) {
+            TGT_WRITE_FROM(res,0);
+            TGT_WRITE_TO(res,left_size-1);
+          } else {
+            if(_GET_TGT_SIZE(res) != left_size) {
+              printf("Illegal size of operands\n");
+              exit(1);
+            }
+          }
+          return res;
+        }
+
+      case tm_op_logical_and:
+      case tm_op_xor: 
+        printf("--->%d\n",op);
+        assert(0);
+        break;
 
       default:
         goto old_impl;
@@ -1091,6 +1198,12 @@ static target_t _visit_op_node(turing_machine_t * self, target_t node, int level
 		} 
 		return res;
   } else {               
+    if(TGT_IS_STA(node) && !TGT_IS_INVALID(node)) {
+      int idx = TGT_READ_INDX(node);
+      if(idx != 0) {
+        TGT_INIT(node,TGT_VALUE_KIND_REG, idx,0,15);
+      }
+    }
 		return node;
   }
   assert(0);
@@ -1131,6 +1244,7 @@ void tm_compile_operation_tree_result_from_stack(turing_machine_t * self, int st
   for(i=start,tot_size=0;i<end;i++) {
     tot_size += _GET_TGT_SIZE(self->target_stack[i]);
   }
+  
 
   if(res_size < tot_size) {
     switch(TGT_READ_KIND(result)) {
@@ -1276,7 +1390,13 @@ void tm_print_operation(turing_machine_t * self, int i) {
     case tm_op_write_at: printf("'write_at' "); break;
     case tm_op_compose: printf("'compose' "); break;
     case tm_op_extend_signed: printf("'extend_signed' "); break;
+    case tm_op_extend: printf("'extend' "); break;
     case tm_op_read_at: printf("'read_at' "); break;
+    case tm_op_lt: printf("'lesser_than' "); break;
+    case tm_op_lte: printf("'lesser_equal' "); break;
+    case tm_op_gt: printf("'greater_than' "); break;
+    case tm_op_gte: printf("'greater_equal' "); break;
+    case tm_op_eq: printf("'equal' "); break;
     default: printf("---> %d <----\n",self->operations[i].op);  assert(0); break;
   }
 

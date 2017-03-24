@@ -110,7 +110,10 @@ shift:
     continue;
 
 error:
-    printf("Error: unexpected symbol at line %d (%s)\n",lookahead.end_loc.line,lookahead.string);
+    printf("Error: unexpected symbol at line %d col %d (%s)\n",
+        lookahead.end_loc.line,
+        lookahead.end_loc.col,
+        lookahead.string);
     break;
 
 def_reduce:
