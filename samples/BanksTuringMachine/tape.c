@@ -159,6 +159,7 @@ uint64_t tape_read_at_pos(tape_t * self, int pos) {
   assert(BITSLOT(position+self->cell_bit_size)<alloced);
   for(i=0,offset=position;i<self->cell_bit_size;i++,offset++) 
     result = (result<<1) | (BITTEST(data, offset)?1:0);
+
   return result;
 }
 

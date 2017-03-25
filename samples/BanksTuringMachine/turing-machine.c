@@ -1042,7 +1042,7 @@ static target_t _check_and_adjust_sizes(turing_machine_t * self,int op, target_t
             return res;
           } else {
             if(_GET_TGT_SIZE(res) != value_size) {
-              printf("Illegal size of operands\n");
+              printf("ERROR: Illegal size of operands\n");
               exit(1);
             }
             return res;

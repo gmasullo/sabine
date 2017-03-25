@@ -133,7 +133,6 @@ machine _6502 {
     OP1         = s[56:63]    /* second instrct byte     */
     OP2         = s[64:71]    /* second instrct byte     */
     OP16        = s[56:71]
-    OP_TEMP     = s[72:79]    /* temp inter register     */
 
     STREG       = s[72:79]    /* status regiter */
          FLG_S  = s[79]
@@ -145,6 +144,11 @@ machine _6502 {
          FLG_C  = s[72]
 
     SP          = s[80:87]   /* stack pointer */
+    SP_16       = s[80:95]                
+
+    OP_TEMP     = s[96:103]    /* temp inter register     */
+    OP_TEMP_HI  = s[104:111]   /* temp inter register     */
+    OP_TEMP_16  = s[96:111]    /* temp inter register     */
 
     /* internal state rapresentation */
     IS_FROM_RESET            = 0  /* ------------------ */
@@ -188,6 +192,14 @@ machine _6502 {
     if is == TM.get_alias("IS_FETCH_DECODE_INSTR") then
       op_used = 0
       io.write(string.format("%04X: ",TM.get_head_position()))
+      io.write(string.format("[A:%02X X:%02X Y:%02X Z:%d C:%d SP:%02X] ",
+            TM.get_alias("A"),
+            TM.get_alias("X"),
+            TM.get_alias("Y"),
+            TM.get_alias("FLG_Z"),
+            TM.get_alias("FLG_C"),
+            TM.get_alias("SP")
+            ));
     elseif is == TM.get_alias("IS_EXECUTE") then
       io.write(string.format("%02X ",TM.get_alias("INSTR_REG")))
       if op_used == 0 then
@@ -216,7 +228,7 @@ machine _6502 {
     INT_STATE = IS_FROM_RESET -> 
       OP1 = @ VECT_RESET,
       OP2 = @ (VECT_RESET+1),
-      SP  = 0xff,
+      SP_16 = 0x01ff,
       hp = OP16, 
       INT_STATE = IS_FETCH_DECODE_INSTR 
     -- n
@@ -294,10 +306,16 @@ machine _6502 {
       i_cc = 0b00 { 
         /*JSR is the only absolute-addressing instruction 
         that doesn't fit the aaabbbcc pattern.*/
-        i_bbb = 0x000, i_aaa = 0b001 -> /* JSR */
+        /*i_bbb = 0x000, i_aaa = 0b001 ->  JSR */
+        i = 0x20 ->
             INSTR_REG = i,
             INT_STATE = IS_FETCH_1_of_2
           -- r
+        i = 0x60 ->
+            INSTR_REG = i,
+            INT_STATE = IS_EXECUTE
+          -- r
+
         i_bbb = 0x0 ->  /* immediate */
             INSTR_REG = i,
             INT_STATE = IS_FETCH_1
@@ -335,24 +353,29 @@ machine _6502 {
 
     INT_STATE = IS_EXECUTE {
       cc = 0b00 {
-        /*JSR is the only absolute-addressing instruction 
+        /*JSR,RTS is the only absolute-addressing instruction 
         that doesn't fit the aaabbbcc pattern.*/
-        bbb = 0x000, aaa = 0b001 -> /* JSR */
-
+        INSTR_REG = 0x20 ->
           /* save (and actually jump to OP16 */
-          hp = OP16,
-
           %{ print(string.format("JSR $%04x",TM.get_alias("OP16"))) %},
-          
           /* push op1 and op2 in one go*/
-          OP16 = 0x0100 + (SP ^ 16),
-          @OP16 = OP1,
-          OP16 = OP16 - 1,
-          @OP16 = OP2,
-          SP = SP - 2,
+          OP_TEMP_16 = hp,
+          hp = OP16,
+          @SP_16 = OP_TEMP_HI,
+          SP = SP - 1,
+          @SP_16 = OP_TEMP,
+          SP = SP - 1,
           INT_STATE = IS_FETCH_DECODE_INSTR
           -- n
-
+        INSTR_REG = 0x60 ->
+          %{ print("RTS") %},
+          SP  = SP + 1,
+          OP1 = @SP_16,
+          SP  =  SP + 1,
+          OP2 = @SP_16,
+          hp = OP16,
+          INT_STATE = IS_FETCH_DECODE_INSTR
+          -- n
         bbb = 0x0 { /* immediate */
           aaa = 0b101 -> /* LDY */
             Y = OP1,
@@ -406,7 +429,7 @@ machine _6502 {
                 -- n
             }
             s_y = 0  {
-              FLG_Z = 1 -> %{ print("BCS - branch not taken") %}, INT_STATE = IS_FETCH_DECODE_INSTR -- n
+              FLG_Z = 1 -> %{ print("BNE - branch not taken") %}, INT_STATE = IS_FETCH_DECODE_INSTR -- n
               FLG_Z = 0 -> %{ 
                 print("BNE - branch taken") %}, 
                 hp = hp + (OP1 ^! 16), 
@@ -487,19 +510,28 @@ machine _6502 {
         }
         bbb = 0b111  {
           aaa = 0b101 -> /* LDA ABSSOLUTE,X */
-            OP16 = OP16 + (X ^ 16),
             %{ print(string.format("LDA #$%04x,X",TM.get_alias("OP16"))); %},
+            OP16 = OP16 + (X ^ 16),
             A = @ OP16,
             INT_STATE = IS_FETCH_DECODE_INSTR
           -- n
           aaa = 0b110 -> /* CMP ABSSOLUTE,X */
+            %{ print(string.format("CMP #$%04x,X",TM.get_alias("OP16"))); %},
             OP16 = OP16 + (X ^ 16),
-            OP_TEMP = @ OP16,
+            %{ print(string.format("[OP16:%04X]",TM.get_alias("OP16"))); %},
+            OP_TEMP_16 = (A ^! 16) - ((@OP16) ^! 16),
+            %{ print(string.format("99-[OP_TEMP_16:%04X]",TM.get_alias("OP_TEMP_16"))); %},
+            OP_TEMP_16 = (A ^! 16),
+            %{ print(string.format("1-[OP_TEMP_16:%04X]",TM.get_alias("OP_TEMP_16"))); %},
+            OP_TEMP_16 = OP_TEMP_16 - ((@OP16) ^! 16),
+            %{ print(string.format("COMPARING A:%02X WITH %02X",
+                  TM.get_alias("A"),
+                  TM.read_at(TM.get_alias("OP16")))) %},
+            %{ print(string.format("2-[OP_TEMP_16:%04X]",TM.get_alias("OP_TEMP_16"))); %},
             FLG_Z = OP_TEMP == 0,
-            FLG_S = ((OP1 & 0x80) == 0),
-            FLG_C = OP16 < 0x100,
-            INT_STATE = IS_FETCH_DECODE_INSTR,
-            %{ print(string.format("CMP #$%04x,X",TM.get_alias("OP16"))); %}
+            FLG_S = ((OP_TEMP & 0x80) == 0),
+            FLG_C = OP_TEMP_16 < 0x100,
+            INT_STATE = IS_FETCH_DECODE_INSTR
           -- n
         }
       }
@@ -518,6 +550,12 @@ machine _6502 {
           bbb = 0b110  -> /* TXS */
             %{ print("TXS") %},
             SP = X,
+            INT_STATE = IS_FETCH_DECODE_INSTR
+          -- n
+
+          bbb = 0b011  -> /* STX */
+            %{ print(string.format("STX $%04X",TM.get_alias("OP16"))) %},
+            @OP16 = X,
             INT_STATE = IS_FETCH_DECODE_INSTR
           -- n
         }
