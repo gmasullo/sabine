@@ -36,6 +36,7 @@ static int parse_stream(sab_stream_t * stream, SAB_CONTEXT_TYPE context) {
   int tk;
   sab_tokenizer_t * tokenizer;
   sab_stack_element_t lookahead;
+  int error = 0;
 
   tokenizer = sab_tokenizer_new(stream);
 
@@ -114,6 +115,7 @@ error:
         lookahead.end_loc.line,
         lookahead.end_loc.col,
         lookahead.string);
+    error = 1;
     break;
 
 def_reduce:
@@ -188,7 +190,7 @@ accept:
     printf("Input accepted\n");
     break;
   }
-  return 0;
+  return error;
 }
 
 int parse_file(const char * filename, void * context) {
