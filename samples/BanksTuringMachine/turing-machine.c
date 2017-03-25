@@ -36,6 +36,7 @@ struct callbacks {
   callback_t * pre_step;
   callback_t * post_step;
   callback_t * on_cond_match;
+  callback_t * on_state_not_defined;;
 };
 
 static void indent(int level) {
@@ -46,7 +47,7 @@ static void indent(int level) {
 }
 
 static void _exec_callback(turing_machine_t * self, callback_t * callback) {
-  if(callback) {
+  if(callback && self->callbacks_enabled) {
     int err=luaL_dostring(self->lua,callback->code);
     if (err) {
       fprintf(stderr, "Callback error:%s\n", lua_tostring(self->lua, -1));
@@ -405,7 +406,7 @@ int tm_execute_step(turing_machine_t * self,struct callbacks * callbacks) {
       bs_print(self->state); 
       printf(", ");
     }
-    printf(" head position %lld, input is %lld\n",
+    printf(" head position 0x%llx, input is 0x%llx\n",
         tape_get_position(self->tape),tape_read(self->tape));
   }
 
@@ -754,7 +755,9 @@ void tm_finalize(turing_machine_t * self) {
 
 void tm_init_from_file(turing_machine_t * self, const char * filename) {
   tm_init(self);
-  parse_file(filename,self);
+  if(parse_file(filename,self)) {
+    exit(1);
+  }
   tm_finalize(self);
 }
 
@@ -1486,12 +1489,15 @@ int tm_run(turing_machine_t * self,uint64_t max_steps) {
   callbacks.pre_step = _load_callback(self, "$on_step_begin");
   callbacks.post_step = _load_callback(self, "$on_step_end");
   callbacks.on_cond_match = _load_callback(self, "$on_cond_match");
+  callbacks.on_state_not_defined = _load_callback(self, "$on_state_not_defined");
 
 
   while(n_steps < max_steps)  {
     _exec_callback(self,callbacks.pre_step);
-    if(!tm_execute_step(self,&callbacks)) 
+    if(!tm_execute_step(self,&callbacks)) {
+      _exec_callback(self,callbacks.on_state_not_defined);
       break;
+    }
     _exec_callback(self,callbacks.post_step);
     n_steps++;
   }

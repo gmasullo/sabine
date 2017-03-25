@@ -210,16 +210,12 @@ void tape_inc_writing_address(tape_t * self, uint64_t address) {
 }
 
 void tape_init_set_append_address(tape_t * self, uint64_t address) {
-  if(address == 0xfffe) {
-    printf("ECCOMI\n");
-  }
   self->write_cursor = address;
 }
 
 void tape_init_append_byte(tape_t * self, uint64_t value) {
   tape_write_at_pos(self,self->write_cursor,value);
   self->write_cursor++;
-
 }
 
 

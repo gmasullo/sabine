@@ -191,6 +191,8 @@ struct turing_machine_s {
 
   lua_State * lua;
 
+  uint8_t  callbacks_enabled;
+
 };
 
 void        tm_init_from_file(turing_machine_t * self,const char * filename);
