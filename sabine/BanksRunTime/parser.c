@@ -52,7 +52,7 @@ static int parse_stream(sab_stream_t * stream, SAB_CONTEXT_TYPE context) {
 
   while(1) {
     int state;
-    if(counter++ >= 100000)
+    if(counter++ >= 1000000)
       break;
 
     state = sta_stack[stack_pointer];
