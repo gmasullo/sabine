@@ -249,6 +249,8 @@ static void _execute_operation(turing_machine_t * self, int i_oper) {
           uint64_t left = _extract_value_from_target(self,self->operations[i_oper].left);
           uint64_t rite = _extract_value_from_target(self,self->operations[i_oper].rite);
           _assign_value_to_target(self, self->operations[i_oper].result, left-rite);
+          if(self->trace_level >= trace_normal)
+            printf("      subtract %lld - %lld -> %lld\n",left,rite,left-rite);
         }
         break;
       case tm_op_callback_execute:
@@ -257,14 +259,6 @@ static void _execute_operation(turing_machine_t * self, int i_oper) {
           assert(id >= 0 && id < self->n_callbacks);
           callback_t * callback = self->callbacks_vec[id];
           _exec_callback(self,callback);
-#if 0
-          int err=luaL_dostring(self->lua,callback->code);
-          if (err) {
-             fprintf(stderr, "Callback error:%s\n", lua_tostring(self->lua, -1));
-             lua_pop(self->lua, 1);  /* pop error message from the stack */
-             exit(1);
-          }
-#endif
         }
         break;
 
@@ -343,11 +337,22 @@ static void _execute_operation(turing_machine_t * self, int i_oper) {
           _assign_value_to_target(self, self->operations[i_oper].result, left < rite ? 1 : 0);
           break;
         }
+       case tm_op_not_eq:
+        {
+          uint64_t left = _extract_value_from_target(self,self->operations[i_oper].left);
+          uint64_t rite = _extract_value_from_target(self,self->operations[i_oper].rite);
+          _assign_value_to_target(self, self->operations[i_oper].result, left != rite ? 1 : 0);
+          if(self->trace_level >= trace_normal)
+            printf("      %lld != %lld -> %d\n",left,rite,left!=rite ? 1 : 0);
+          break;
+        }
        case tm_op_eq:
         {
           uint64_t left = _extract_value_from_target(self,self->operations[i_oper].left);
           uint64_t rite = _extract_value_from_target(self,self->operations[i_oper].rite);
           _assign_value_to_target(self, self->operations[i_oper].result, left == rite ? 1 : 0);
+          if(self->trace_level >= trace_normal)
+            printf("      %lld == %lld -> %d\n",left,rite,left==rite ? 1 : 0);
           break;
         }
        case tm_op_and:
@@ -355,6 +360,8 @@ static void _execute_operation(turing_machine_t * self, int i_oper) {
           uint64_t left = _extract_value_from_target(self,self->operations[i_oper].left);
           uint64_t rite = _extract_value_from_target(self,self->operations[i_oper].rite);
           _assign_value_to_target(self, self->operations[i_oper].result, left & rite);
+          if(self->trace_level >= trace_normal)
+            printf("      %llx & %llx -> %llx\n",left,rite,left & rite);
           break;
         }
        case tm_op_or:
@@ -473,6 +480,12 @@ generate(T) =
  	 	swap the top two elements of the stack }
 */
 
+
+static int _lua_cb_halt(lua_State * lua) {
+  turing_machine_t *  self = (turing_machine_t*)lua_touserdata(lua, lua_upvalueindex(1));
+  self->halted = 1;
+  return 0;
+}
 
 static int _lua_cb_read_at(lua_State * lua) {
   turing_machine_t *  self = (turing_machine_t*)lua_touserdata(lua, lua_upvalueindex(1));
@@ -605,6 +618,7 @@ static void _tm_init_lua(turing_machine_t * self) {
     {"get_number_of_steps", _lua_cb_get_number_of_steps},
     {"get_head_position",_lua_cb_get_head_position},
     {"read_at",_lua_cb_read_at},
+    {"halt",_lua_cb_halt},
     {0, 0}};
 
   luaL_newmetatable(self->lua, "luaL_TM");
@@ -853,7 +867,7 @@ void tm_pop_entry(turing_machine_t * self) {
   self->entries[ent_idx].oper_first_indx = self->used_entries;
 }
 
-void tm_table_close_entry(turing_machine_t * self) {
+void tm_table_close_entry(turing_machine_t * self,const char * descr) {
   int ent_idx = ++self->used_entries;
 
   assert(ent_idx < MAX_ENTRIES);
@@ -863,6 +877,7 @@ void tm_table_close_entry(turing_machine_t * self) {
     self->entries[ent_idx-1].cond_number == self->used_conditions);
 
   self->entries[ent_idx-1].level = self->entry_stck_ptr;
+  self->entries[ent_idx-1].descr = descr;
 
   self->entries[ent_idx].oper_first_indx = self->used_operations;
   self->entries[ent_idx].oper_number = 0;
@@ -1010,6 +1025,7 @@ static target_t _check_and_adjust_sizes(turing_machine_t * self,int op, target_t
       case tm_op_gte:
       case tm_op_lte:
       case tm_op_eq:
+      case tm_op_not_eq:
         {
 
           int left_size = _GET_TGT_SIZE(left);
@@ -1491,13 +1507,17 @@ int tm_run(turing_machine_t * self,uint64_t max_steps) {
   callbacks.on_cond_match = _load_callback(self, "$on_cond_match");
   callbacks.on_state_not_defined = _load_callback(self, "$on_state_not_defined");
 
+  self->halted = 0;
 
   while(n_steps < max_steps)  {
     _exec_callback(self,callbacks.pre_step);
     if(!tm_execute_step(self,&callbacks)) {
       _exec_callback(self,callbacks.on_state_not_defined);
+      self->halted = 1;
       break;
     }
+    if(self->halted)
+      break;
     _exec_callback(self,callbacks.post_step);
     n_steps++;
   }

@@ -162,6 +162,9 @@ machine _6502 {
     /* vector addresses */
     VECT_RESET = 0xfffc     /* reset vector */
   }
+  callback halt %{
+    TM.halt()
+  %}
   callback not_implemented %{
     print(string.format("Not implemented: INSTR_REG: %02x, aaa: %02x, bbb: %02x, cc: %02x, xx=%02x, y=%02x\n",
           TM.get_alias("INSTR_REG"),
@@ -192,11 +195,12 @@ machine _6502 {
     if is == TM.get_alias("IS_FETCH_DECODE_INSTR") then
       op_used = 0
       io.write(string.format("%04X: ",TM.get_head_position()))
-      io.write(string.format("[A:%02X X:%02X Y:%02X Z:%d C:%d SP:%02X] ",
+      io.write(string.format("[A:%02X X:%02X Y:%02X Z:%d S:%d C:%d SP:%02X] ",
             TM.get_alias("A"),
             TM.get_alias("X"),
             TM.get_alias("Y"),
             TM.get_alias("FLG_Z"),
+            TM.get_alias("FLG_S"),
             TM.get_alias("FLG_C"),
             TM.get_alias("SP")
             ));
@@ -392,9 +396,16 @@ machine _6502 {
           -- n 
           aaa = 0b101 -> /* TAY */
             Y = A,
-            FLG_S = (Y & 0x80) == 0,
+            FLG_S = (Y & 0x80) != 0,
             FLG_Z = Y == 0,
             %{ print("TAY") %},
+            INT_STATE = IS_FETCH_DECODE_INSTR
+          -- n
+          aaa = 0b110 -> /* INY */
+            Y = Y + 1,
+            FLG_S = (Y & 0x80) != 0,
+            FLG_Z = Y == 0,
+            %{ print("INY") %},
             INT_STATE = IS_FETCH_DECODE_INSTR
           -- n
         }
@@ -498,14 +509,14 @@ machine _6502 {
           /*ORA AND EOR ADC STA LDA CMP SBC */
           aaa = 0b000 -> /* OR #immediate */
             A = A | OP1,
-            FLG_S = (A & 0x80) == 0,
+            FLG_S = (A & 0x80) != 0,
             FLG_Z = A == 0,
             INT_STATE = IS_FETCH_DECODE_INSTR, 
             %{ print(string.format("AND #$%02x",TM.get_alias("OP1")))  %}
           -- n
           aaa = 0b001 -> /* AND #immediate */
             A = A & OP1,
-            FLG_S = (A & 0x80) == 0,
+            FLG_S = (A & 0x80) != 0,
             FLG_Z = A == 0,
             INT_STATE = IS_FETCH_DECODE_INSTR, 
             %{ print(string.format("AND #$%02x",TM.get_alias("OP1")))  %}
@@ -514,7 +525,7 @@ machine _6502 {
              %{ print(string.format("CMP #%02x",TM.get_alias("OP1")))  %},
              OP1 = A - OP1,
              FLG_C = (OP1 ^ 9) < 256,
-             FLG_S = (OP1 & 0x80) == 0,
+             FLG_S = (OP1 & 0x80) != 0,
              FLG_Z = OP1 == 0,
              INT_STATE = IS_FETCH_DECODE_INSTR 
           -- n 
@@ -544,7 +555,7 @@ machine _6502 {
              OP_TEMP_HI = @(OP16+1),
              OP_TEMP_16 = OP_TEMP_16 + (Y ^! 16),
              A = @OP_TEMP_16,
-             FLG_S = (A & 0x80) == 0,
+             FLG_S = (A & 0x80) != 0,
              FLG_Z = A == 0,
              INT_STATE = IS_FETCH_DECODE_INSTR,
              %{ print(string.format("LDA (%04x),Y",TM.get_alias("OP16")))  %}
@@ -552,7 +563,7 @@ machine _6502 {
           aaa = 0b101 -> /* LDA ABSOLUTE */
              A = @OP16,
              INT_STATE = IS_FETCH_DECODE_INSTR,
-             FLG_S = (A & 0x80) == 0,
+             FLG_S = (A & 0x80) != 0,
              FLG_Z = A == 0,
              %{ print(string.format("LDA %04x",TM.get_alias("OP16")))  %}
           -- n
@@ -577,18 +588,11 @@ machine _6502 {
           aaa = 0b110 -> /* CMP ABSSOLUTE,X */
             %{ print(string.format("CMP #$%04x,X",TM.get_alias("OP16"))); %},
             OP16 = OP16 + (X ^ 16),
-            %{ print(string.format("[OP16:%04X]",TM.get_alias("OP16"))); %},
-            OP_TEMP_16 = (A ^! 16) - ((@OP16) ^! 16),
-            %{ print(string.format("99-[OP_TEMP_16:%04X]",TM.get_alias("OP_TEMP_16"))); %},
+            /* OP_TEMP_16 = (A ^! 16) - ((@OP16) ^! 16), TODO: this is not working, check why */
             OP_TEMP_16 = (A ^! 16),
-            %{ print(string.format("1-[OP_TEMP_16:%04X]",TM.get_alias("OP_TEMP_16"))); %},
             OP_TEMP_16 = OP_TEMP_16 - ((@OP16) ^! 16),
-            %{ print(string.format("COMPARING A:%02X WITH %02X",
-                  TM.get_alias("A"),
-                  TM.read_at(TM.get_alias("OP16")))) %},
-            %{ print(string.format("2-[OP_TEMP_16:%04X]",TM.get_alias("OP_TEMP_16"))); %},
             FLG_Z = OP_TEMP == 0,
-            FLG_S = ((OP_TEMP & 0x80) == 0),
+            FLG_S = (OP_TEMP & 0x80) != 0,
             FLG_C = OP_TEMP_16 < 0x100,
             INT_STATE = IS_FETCH_DECODE_INSTR
           -- n

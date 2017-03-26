@@ -85,6 +85,7 @@ enum {
   tm_op_gt,
   tm_op_gte,
   tm_op_eq,
+  tm_op_not_eq,
 };
 
 struct turing_machine_s {
@@ -153,6 +154,8 @@ struct turing_machine_s {
     int level;
     int is_macro;
 
+    const char * descr;
+
     int cond_first_indx;
     int cond_number;
     int oper_first_indx;
@@ -192,6 +195,7 @@ struct turing_machine_s {
   lua_State * lua;
 
   uint8_t  callbacks_enabled;
+  int      halted;
 
 };
 
@@ -227,7 +231,7 @@ void        tm_print_condition(turing_machine_t * self, int i);
 int         tm_alloc_register(turing_machine_t *);
 void        tm_free_register(turing_machine_t *, int n);
 
-void        tm_table_close_entry(turing_machine_t *);
+void        tm_table_close_entry(turing_machine_t *, const char * descr);
 void        tm_push_entry(turing_machine_t *);
 void        tm_pop_entry(turing_machine_t *);
 void        tm_add_condition(turing_machine_t *, target_t left, target_t rite, void *);
