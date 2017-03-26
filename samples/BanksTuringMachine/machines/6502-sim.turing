@@ -315,7 +315,6 @@ machine _6502 {
             INSTR_REG = i,
             INT_STATE = IS_EXECUTE
           -- r
-
         i_bbb = 0x0 ->  /* immediate */
             INSTR_REG = i,
             INT_STATE = IS_FETCH_1
@@ -383,7 +382,7 @@ machine _6502 {
             %{ print(string.format("LDY #$%02x",TM.get_alias("OP1"))) %}
             -- n 
         }
-        bbb = 0x2 {  /* implicit */
+        bbb = 0b010 {  /* implicit */
           aaa = 0b010 ->
             OP16 = 0x0100 + (SP ^ 16),
             @OP16 = A,
@@ -391,10 +390,22 @@ machine _6502 {
             %{ print("PHA") %},
             INT_STATE = IS_FETCH_DECODE_INSTR
           -- n 
+          aaa = 0b101 -> /* TAY */
+            Y = A,
+            FLG_S = (Y & 0x80) == 0,
+            FLG_Z = Y == 0,
+            %{ print("TAY") %},
+            INT_STATE = IS_FETCH_DECODE_INSTR
+          -- n
         }
         bbb = 0b011 {
           aaa = 0b011 ->
             hp = @OP16,
+            INT_STATE = IS_FETCH_DECODE_INSTR,
+            %{ print(string.format("JMP ($%02x)",TM.get_alias("OP16"))) %}
+          -- n
+          aaa = 0b010 -> /* JMP */
+            hp = OP16,
             INT_STATE = IS_FETCH_DECODE_INSTR,
             %{ print(string.format("JMP ($%02x)",TM.get_alias("OP16"))) %}
           -- n
@@ -485,8 +496,17 @@ machine _6502 {
         }
         bbb = 0b010 {
           /*ORA AND EOR ADC STA LDA CMP SBC */
+          aaa = 0b000 -> /* OR #immediate */
+            A = A | OP1,
+            FLG_S = (A & 0x80) == 0,
+            FLG_Z = A == 0,
+            INT_STATE = IS_FETCH_DECODE_INSTR, 
+            %{ print(string.format("AND #$%02x",TM.get_alias("OP1")))  %}
+          -- n
           aaa = 0b001 -> /* AND #immediate */
             A = A & OP1,
+            FLG_S = (A & 0x80) == 0,
+            FLG_Z = A == 0,
             INT_STATE = IS_FETCH_DECODE_INSTR, 
             %{ print(string.format("AND #$%02x",TM.get_alias("OP1")))  %}
           -- n
@@ -507,6 +527,45 @@ machine _6502 {
            %{ print(string.format("SBC #%02x",TM.get_alias("OP1")))  %},
            INT_STATE = IS_FETCH_DECODE_INSTR 
           -- n
+          aaa = 0b101 ->  /* LDA # immediate*/
+           %{ print(string.format("LDA #%02x",TM.get_alias("OP1")))  %},
+           A = OP1,
+           INT_STATE = IS_FETCH_DECODE_INSTR 
+          -- n
+        }
+        bbb = 0b011  { 
+          aaa = 0b100 -> /* STA ABSOLUTE */
+             @OP16 = A,
+             INT_STATE = IS_FETCH_DECODE_INSTR,
+             %{ print(string.format("STA %04x",TM.get_alias("OP16")))  %}
+          -- n
+          aaa = 0b101 -> /* LDA (ABSOLUTE),Y */
+             OP_TEMP = @OP16,
+             OP_TEMP_HI = @(OP16+1),
+             OP_TEMP_16 = OP_TEMP_16 + (Y ^! 16),
+             A = @OP_TEMP_16,
+             FLG_S = (A & 0x80) == 0,
+             FLG_Z = A == 0,
+             INT_STATE = IS_FETCH_DECODE_INSTR,
+             %{ print(string.format("LDA (%04x),Y",TM.get_alias("OP16")))  %}
+          -- n
+          aaa = 0b101 -> /* LDA ABSOLUTE */
+             A = @OP16,
+             INT_STATE = IS_FETCH_DECODE_INSTR,
+             FLG_S = (A & 0x80) == 0,
+             FLG_Z = A == 0,
+             %{ print(string.format("LDA %04x",TM.get_alias("OP16")))  %}
+          -- n
+        }
+        bbb = 0b110  {
+          aaa = 0b100 -> /* STA (ABSOLUTE),Y */
+             OP_TEMP = @OP16,
+             OP_TEMP_HI = @(OP16+1),
+             OP_TEMP_16 = OP_TEMP_16 + (Y ^! 16),
+             @OP_TEMP_16 = A,
+             INT_STATE = IS_FETCH_DECODE_INSTR,
+             %{ print(string.format("STA (%04x),Y",TM.get_alias("OP16")))  %}
+          -- n 
         }
         bbb = 0b111  {
           aaa = 0b101 -> /* LDA ABSSOLUTE,X */
