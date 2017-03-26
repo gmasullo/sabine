@@ -865,6 +865,7 @@ void tm_pop_entry(turing_machine_t * self) {
   assert( self->entry_stck_ptr >= 0);
   int ent_idx = self->entry_stck[self->entry_stck_ptr];
   self->entries[ent_idx].oper_first_indx = self->used_entries;
+  self->entries[ent_idx].level = self->entry_stck_ptr;
 }
 
 void tm_table_close_entry(turing_machine_t * self,const char * descr) {
@@ -1415,6 +1416,7 @@ void tm_print_operation(turing_machine_t * self, int i) {
     case tm_op_gt: printf("'greater_than' "); break;
     case tm_op_gte: printf("'greater_equal' "); break;
     case tm_op_eq: printf("'equal' "); break;
+    case tm_op_not_eq: printf("'not  equal' "); break;
     default: printf("---> %d <----\n",self->operations[i].op);  assert(0); break;
   }
 
