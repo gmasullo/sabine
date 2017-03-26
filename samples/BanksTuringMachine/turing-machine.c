@@ -399,10 +399,11 @@ static void _execute_operations_for_entry(turing_machine_t * self, int entry) {
   int i_oper;
   int first_oper = self->entries[entry].oper_first_indx;
   int last_oper = self->entries[entry].oper_number + first_oper;
+  self->executed_entry = entry;
   for(i_oper=first_oper; i_oper < last_oper; i_oper++) {
     _execute_operation(self,i_oper);
   }
-
+  self->executed_entry = -1;
 }
 
 int tm_execute_step(turing_machine_t * self,struct callbacks * callbacks) {
@@ -500,6 +501,13 @@ static int _lua_cb_get_number_of_steps(lua_State * lua) {
   turing_machine_t *  self = (turing_machine_t*)lua_touserdata(lua, lua_upvalueindex(1));
   assert(lua == self->lua);
   lua_pushinteger(lua, self->n_steps);
+  return 1;
+}
+
+static int _lua_cb_get_executed_entry(lua_State * lua) {
+  turing_machine_t *  self = (turing_machine_t*)lua_touserdata(lua, lua_upvalueindex(1));
+  assert(lua == self->lua);
+  lua_pushinteger(lua, self->executed_entry);
   return 1;
 }
 
@@ -616,6 +624,7 @@ static void _tm_init_lua(turing_machine_t * self) {
     {"get_tape", _lua_cb_get_tape},
     {"get_alias", _lua_cb_get_alias},
     {"get_number_of_steps", _lua_cb_get_number_of_steps},
+    {"get_executed_entry", _lua_cb_get_executed_entry},
     {"get_head_position",_lua_cb_get_head_position},
     {"read_at",_lua_cb_read_at},
     {"halt",_lua_cb_halt},
@@ -1500,7 +1509,6 @@ static callback_t * _load_callback(turing_machine_t * self,const char * name) {
 
 
 int tm_run(turing_machine_t * self,uint64_t max_steps) {
-  uint64_t n_steps=0;
 
   struct callbacks callbacks;
 
@@ -1511,7 +1519,7 @@ int tm_run(turing_machine_t * self,uint64_t max_steps) {
 
   self->halted = 0;
 
-  while(n_steps < max_steps)  {
+  while(self->n_steps < max_steps)  {
     _exec_callback(self,callbacks.pre_step);
     if(!tm_execute_step(self,&callbacks)) {
       _exec_callback(self,callbacks.on_state_not_defined);
@@ -1521,10 +1529,10 @@ int tm_run(turing_machine_t * self,uint64_t max_steps) {
     if(self->halted)
       break;
     _exec_callback(self,callbacks.post_step);
-    n_steps++;
+    self->n_steps++;
   }
   printf("\n\n\n");
-  printf("Executed #steps:  %d\n",self->n_steps);
+  printf("Executed #steps:  %lld\n",self->n_steps);
   printf("------\n");
   return self->n_steps;
 }

@@ -190,13 +190,14 @@ struct turing_machine_s {
 
   tape_t * tape;
 
-  int n_steps;
-
   lua_State * lua;
 
   uint8_t  callbacks_enabled;
-  int      halted;
 
+  // runtime info
+  int      halted;
+  uint64_t n_steps;
+  int      executed_entry;
 };
 
 void        tm_init_from_file(turing_machine_t * self,const char * filename);
