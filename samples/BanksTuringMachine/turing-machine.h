@@ -245,8 +245,8 @@ void        tm_compile_operation_tree(turing_machine_t * self, int assign_operat
 void        tm_compile_operation_tree_result_from_stack(turing_machine_t * self, int start, target_t value);
 target_t    tm_compile_operation_tree_and_get_result(turing_machine_t * self, target_t expr);
 
-void        tm_push_register(turing_machine_t *, int reg);
-int         tm_pop_register(turing_machine_t *);
+//void        tm_push_register(turing_machine_t *, int reg);
+//int         tm_pop_register(turing_machine_t *);
 
 
 #endif

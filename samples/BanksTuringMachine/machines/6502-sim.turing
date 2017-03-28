@@ -386,6 +386,13 @@ machine _6502 {
             %{ print(string.format("LDY #$%02x",TM.get_alias("OP1"))) %}
             -- n 
         }
+        bbb = 0b001 {  /* implicit */
+          aaa = 0b100 -> /* STY page zero */
+            @OP1 = Y,
+            INT_STATE = IS_FETCH_DECODE_INSTR,
+            %{ print(string.format("STY $%02x",TM.get_alias("OP1"))) %}
+          -- n
+        }
         bbb = 0b010 {  /* implicit */
           aaa = 0b010 ->
             OP16 = 0x0100 + (SP ^ 16),
@@ -641,8 +648,21 @@ machine _6502 {
         aaa = 0b110 {
           bbb = 0b010 -> /* DEX */
             X = X - 1,
+            FLG_S = (X & 0x80) != 0,
+            FLG_Z = X == 0,
             INT_STATE = IS_FETCH_DECODE_INSTR,
             %{ print("DEX") %}
+          -- n 
+        }
+        aaa = 0b111 {
+          bbb = 0b001 -> 
+            OP_TEMP = @OP1,
+            OP_TEMP = OP_TEMP + 1,
+            @OP1 = OP_TEMP,
+            FLG_Z = OP_TEMP == 0,
+            FLG_S = (OP_TEMP & 0x80 )!= 0,
+            INT_STATE = IS_FETCH_DECODE_INSTR,
+            %{ print(string.format("INC $%02x",TM.get_alias("OP1"))) %}
           -- n 
         }
       }
