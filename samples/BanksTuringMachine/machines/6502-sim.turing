@@ -575,12 +575,25 @@ machine _6502 {
              %{ print(string.format("LDA %04x",TM.get_alias("OP16")))  %}
           -- n
         }
+        bbb = 0b100  {
+          aaa = 0b101 -> 
+             %{ print(string.format("LDA ($%02x),Y",TM.get_alias("OP1")))  %},
+             INT_STATE = IS_FETCH_DECODE_INSTR,
+             OP_TEMP = @OP1,
+             OP1 = OP1 + 1,
+             OP_TEMP_HI = @OP1,
+             OP_TEMP_16 = OP_TEMP_16 + (Y ^! 16),
+             A = @OP_TEMP_16,
+             FLG_S = (A & 0x80) != 0,
+             FLG_Z = A == 0
+          -- n 
+        }
         bbb = 0b110  {
           aaa = 0b100 -> /* STA (ABSOLUTE),Y */
              OP_TEMP = @OP16,
              OP_TEMP_HI = @(OP16+1),
              OP_TEMP_16 = OP_TEMP_16 + (Y ^! 16),
-             @OP_TEMP_16 = A,
+             @ OP_TEMP_16 = A,
              INT_STATE = IS_FETCH_DECODE_INSTR,
              %{ print(string.format("STA (%04x),Y",TM.get_alias("OP16")))  %}
           -- n 
