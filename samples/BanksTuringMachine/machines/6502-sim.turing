@@ -576,6 +576,24 @@ machine _6502 {
           -- n
         }
         bbb = 0b100  {
+          aaa = 0b100 ->
+             %{ print(string.format("STA $%02x,Y",TM.get_alias("OP1")))  %},
+             OP_TEMP_16 = OP1 ^ 16, 
+             OP_TEMP_16 =  OP_TEMP_16 + Y,
+             @OP_TEMP_16 = A,
+             INT_STATE = IS_FETCH_DECODE_INSTR
+          -- n
+          aaa = 0b110 ->
+             %{ print(string.format("CMP $%02x,Y",TM.get_alias("OP1")))  %},
+             OP2 = 0,
+             OP16 = OP16 + Y,
+             OP_TEMP_16 = A ^! 16,
+             OP_TEMP_16 = OP_TEMP_16 - ((@OP16) ^! 16),
+             FLG_Z = OP_TEMP == 0,
+             FLG_S = (OP_TEMP & 0x80) != 0,
+             FLG_C = OP_TEMP_16 < 0x100,
+             INT_STATE = IS_FETCH_DECODE_INSTR
+          -- n
           aaa = 0b101 -> 
              %{ print(string.format("LDA ($%02x),Y",TM.get_alias("OP1")))  %},
              INT_STATE = IS_FETCH_DECODE_INSTR,
@@ -653,10 +671,13 @@ machine _6502 {
             INT_STATE = IS_FETCH_DECODE_INSTR,
             %{ print("TSA") %}
             -- n 
-          /*bbb = 0b001  zero page 
-          bbb = 0b010  accumulator
-          bbb = 0b011  absolute
-          bbb = 0b101  zero page,X*/
+          bbb = 0b010 ->  /* TAX */
+            X = A,
+            INT_STATE = IS_FETCH_DECODE_INSTR,
+            FLG_S = (X & 0x80) != 0,
+            FLG_Z = X == 0,
+            %{ print("TAX") %}
+            -- n 
         } 
         aaa = 0b110 {
           bbb = 0b010 -> /* DEX */
