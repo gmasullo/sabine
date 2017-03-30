@@ -388,9 +388,9 @@ machine _6502 {
         }
         bbb = 0b001 {  /* implicit */
           aaa = 0b100 -> /* STY page zero */
+            %{ print(string.format("STY $%02x",TM.get_alias("OP1"))) %},
             @OP1 = Y,
-            INT_STATE = IS_FETCH_DECODE_INSTR,
-            %{ print(string.format("STY $%02x",TM.get_alias("OP1"))) %}
+            INT_STATE = IS_FETCH_DECODE_INSTR
           -- n
         }
         bbb = 0b010 {  /* implicit */
@@ -502,24 +502,24 @@ machine _6502 {
         }
         bbb = 0b001  {
           aaa = 0b100 ->  /* STA zero page */
+            %{ print(string.format("STA $%02x",TM.get_alias("OP1")))  %},
             @OP1 = A,
-            INT_STATE = IS_FETCH_DECODE_INSTR, 
-            %{ print(string.format("STA $%02x",TM.get_alias("OP1")))  %}
+            INT_STATE = IS_FETCH_DECODE_INSTR
           -- n
           aaa = 0b101 -> 
+            %{ print(string.format("LDA $%02x",TM.get_alias("OP1")))  %},
             A = @OP1,
-            INT_STATE = IS_FETCH_DECODE_INSTR, 
-            %{ print(string.format("LDA $%02x",TM.get_alias("OP1")))  %}
+            INT_STATE = IS_FETCH_DECODE_INSTR
           -- n
         }
         bbb = 0b010 {
           /*ORA AND EOR ADC STA LDA CMP SBC */
           aaa = 0b000 -> /* OR #immediate */
+            %{ print(string.format("AND #$%02x",TM.get_alias("OP1")))  %},
             A = A | OP1,
             FLG_S = (A & 0x80) != 0,
             FLG_Z = A == 0,
-            INT_STATE = IS_FETCH_DECODE_INSTR, 
-            %{ print(string.format("AND #$%02x",TM.get_alias("OP1")))  %}
+            INT_STATE = IS_FETCH_DECODE_INSTR
           -- n
           aaa = 0b001 -> /* AND #immediate */
             A = A & OP1,
@@ -553,26 +553,26 @@ machine _6502 {
         }
         bbb = 0b011  { 
           aaa = 0b100 -> /* STA ABSOLUTE */
+             %{ print(string.format("STA %04x",TM.get_alias("OP16")))  %},
              @OP16 = A,
-             INT_STATE = IS_FETCH_DECODE_INSTR,
-             %{ print(string.format("STA %04x",TM.get_alias("OP16")))  %}
+             INT_STATE = IS_FETCH_DECODE_INSTR
           -- n
           aaa = 0b101 -> /* LDA (ABSOLUTE),Y */
+             %{ print(string.format("LDA (%04x),Y",TM.get_alias("OP16")))  %},
              OP_TEMP = @OP16,
              OP_TEMP_HI = @(OP16+1),
              OP_TEMP_16 = OP_TEMP_16 + (Y ^! 16),
              A = @OP_TEMP_16,
              FLG_S = (A & 0x80) != 0,
              FLG_Z = A == 0,
-             INT_STATE = IS_FETCH_DECODE_INSTR,
-             %{ print(string.format("LDA (%04x),Y",TM.get_alias("OP16")))  %}
+             INT_STATE = IS_FETCH_DECODE_INSTR
           -- n
           aaa = 0b101 -> /* LDA ABSOLUTE */
+             %{ print(string.format("LDA %04x",TM.get_alias("OP16")))  %},
              A = @OP16,
              INT_STATE = IS_FETCH_DECODE_INSTR,
              FLG_S = (A & 0x80) != 0,
-             FLG_Z = A == 0,
-             %{ print(string.format("LDA %04x",TM.get_alias("OP16")))  %}
+             FLG_Z = A == 0
           -- n
         }
         bbb = 0b100  {
@@ -595,7 +595,7 @@ machine _6502 {
              INT_STATE = IS_FETCH_DECODE_INSTR
           -- n
           aaa = 0b101 -> 
-             %{ print(string.format("LDA ($%02x),Y",TM.get_alias("OP1")))  %},
+             %{ print(string.format("oioio LDA ($%02x),Y",TM.get_alias("OP1")))  %},
              INT_STATE = IS_FETCH_DECODE_INSTR,
              OP_TEMP = @OP1,
              OP1 = OP1 + 1,
@@ -607,13 +607,11 @@ machine _6502 {
           -- n 
         }
         bbb = 0b110  {
-          aaa = 0b100 -> /* STA (ABSOLUTE),Y */
-             OP_TEMP = @OP16,
-             OP_TEMP_HI = @(OP16+1),
-             OP_TEMP_16 = OP_TEMP_16 + (Y ^! 16),
-             @ OP_TEMP_16 = A,
-             INT_STATE = IS_FETCH_DECODE_INSTR,
-             %{ print(string.format("STA (%04x),Y",TM.get_alias("OP16")))  %}
+          aaa = 0b100 -> /* STA ABSOLUTE,Y */
+             %{ print(string.format("STA %04x,Y",TM.get_alias("OP16")))  %},
+             OP16 = OP16 + (Y ^ 16),
+             @ OP16 = A,
+             INT_STATE = IS_FETCH_DECODE_INSTR
           -- n 
         }
         bbb = 0b111  {
@@ -637,6 +635,20 @@ machine _6502 {
         }
       }
       cc = 0b10 {
+        aaa = 0b001 {
+          bbb = 0b010 ->
+            OP1 = A ,
+            OP2 = 0,
+            OP16 = OP16 << 1,
+            OP16 = OP16 | (FLG_C ^ 16),
+            FLG_C = OP16 > 0xff,
+            FLG_S = (OP1 & 0x80) != 0,
+            FLG_Z = OP1 == 0x00,
+            A = OP1,
+            %{ print("ROL") %},
+            INT_STATE = IS_FETCH_DECODE_INSTR
+          -- n
+        }
         aaa = 0b100 { /* STX */
           bbb = 0b001  -> /* zero page */
             %{ print(string.format("STX $%02x",TM.get_alias("OP1"))) %},
@@ -690,13 +702,13 @@ machine _6502 {
         }
         aaa = 0b111 {
           bbb = 0b001 -> 
+            %{ print(string.format("INC $%02x",TM.get_alias("OP1"))) %},
             OP_TEMP = @OP1,
             OP_TEMP = OP_TEMP + 1,
             @OP1 = OP_TEMP,
             FLG_Z = OP_TEMP == 0,
             FLG_S = (OP_TEMP & 0x80 )!= 0,
-            INT_STATE = IS_FETCH_DECODE_INSTR,
-            %{ print(string.format("INC $%02x",TM.get_alias("OP1"))) %}
+            INT_STATE = IS_FETCH_DECODE_INSTR
           -- n 
         }
       }
@@ -9265,6 +9277,9 @@ machine _6502 {
     0xFD81: 0x91,0xC1                                      /*  STA ($C1),Y       */
     0xFD83: 0xC8                                           /*  INY               */
     0xFD84: 0xD0,0xE8                                      /*  BNE $FD6E         */
+
+    0xFD84: 0xff,0xE8                                      /*  BNE $FD6E         */
+
     0xFD86: 0xF0,0xE4                                      /*  BEQ $FD6C         */
     0xFD88: 0x98                                           /*  TYA               */
     0xFD89: 0xAA                                           /*  TAX               */

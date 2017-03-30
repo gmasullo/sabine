@@ -303,6 +303,12 @@ static void _execute_operation(turing_machine_t * self, int i_oper) {
         {
           uint64_t addr = _extract_value_from_target(self,self->operations[i_oper].result);
           uint64_t value = _extract_value_from_target(self,self->operations[i_oper].left);
+
+          if(value <= 0x3ff) {
+            printf("writing 0x%02llX at 0x%04llX\n",value,addr);
+          }
+
+
           tape_write_at(self->tape,addr,value);
         }
         break;
@@ -312,6 +318,9 @@ static void _execute_operation(turing_machine_t * self, int i_oper) {
           uint64_t addr = _extract_value_from_target(self,self->operations[i_oper].left);
           uint64_t value = tape_read_at(self->tape,addr);
           _assign_value_to_target(self, self->operations[i_oper].result, value);
+          if(value <= 0x3ff) {
+            printf("read 0x%02llX at 0x%04llX\n",value,addr);
+          }
 #if 0
         printf("RESULT: "); tgt_print(self->operations[i_oper].result); printf("\n");
         printf("LEFT  : "); tgt_print(self->operations[i_oper].left); printf("\n");
@@ -408,6 +417,14 @@ static void _execute_operation(turing_machine_t * self, int i_oper) {
           _assign_value_to_target(self, self->operations[i_oper].result, left | rite);
           break;
         }
+       case tm_op_arith_sl:
+        {
+          uint64_t left = _extract_value_from_target(self,self->operations[i_oper].left);
+          uint64_t rite = _extract_value_from_target(self,self->operations[i_oper].rite);
+          uint64_t res = left << rite;
+          _assign_value_to_target(self, self->operations[i_oper].result, res);
+          break;
+        }
        case tm_op_extend_signed:
           {
             assert(TGT_IS_CON(self->operations[i_oper].rite));
@@ -427,7 +444,7 @@ static void _execute_operation(turing_machine_t * self, int i_oper) {
             break;
           }
       default:
-        printf("------>%d",self->operations[i_oper].op);
+        printf("OP CODE: %d",self->operations[i_oper].op);
         assert(0 && "Not implemented");
     }
 }
