@@ -3,7 +3,6 @@
 
 #include "expr.h"
 #include "uthash.h"
-#include "tape.h"
 #include "tape-device.h"
 
 #include <lua.h>

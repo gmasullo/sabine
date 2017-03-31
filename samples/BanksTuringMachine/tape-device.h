@@ -26,6 +26,7 @@ struct tape_device_s {
 
   /* destructor */
   void (*destroy)(tape_device_t*);
-
 };
+
+tape_device_t * tape_factory(const char * tape_type, int max_size, int n_bits);
 #endif

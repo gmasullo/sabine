@@ -831,7 +831,8 @@ void tm_finalize(turing_machine_t * self) {
   if(self->tape == 0) {
     int size = 64 * 1024;
     printf("Creating default tape with size %d %d\n",size,self->inp_bit_size);
-    self->tape = tape_new(size,self->inp_bit_size);
+    self->tape = tape_factory(0, size, self->inp_bit_size);
+    assert(self->tape);
   }
 }
 
