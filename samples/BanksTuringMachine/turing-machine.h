@@ -4,6 +4,7 @@
 #include "expr.h"
 #include "uthash.h"
 #include "tape.h"
+#include "tape-device.h"
 
 #include <lua.h>
 #include <lauxlib.h>
@@ -188,11 +189,13 @@ struct turing_machine_s {
   int op_stack_ptr;
 
 
-  tape_t * tape;
+  //tape_t * tape;
+  tape_device_t * tape;
 
   lua_State * lua;
 
   uint8_t  callbacks_enabled;
+
 
   // runtime info
   int      halted;

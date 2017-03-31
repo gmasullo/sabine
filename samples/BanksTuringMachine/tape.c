@@ -12,7 +12,48 @@
 #define BITTEST(a, b) ((a)[BITSLOT(b)] & BITMASK(b))
 #define BITNSLOTS(nb) ((nb + CHAR_BIT - 1) / CHAR_BIT)
 
-tape_t * tape_new(int max_tape_size_bytes, int cell_size_bit) {
+#define CHUNK_SIZE (64*1024)
+
+#define SELF ((tape_t*)_s)
+
+static void     tape_destroy(tape_device_t *);
+static void     tape_init_set_append_address(tape_device_t *, uint64_t address);
+static void     tape_init_append_byte(tape_device_t *, uint64_t address);
+static uint64_t tape_read(tape_device_t *);
+static void     tape_write(tape_device_t *,uint64_t value);
+static void     tape_write_at(tape_device_t *,int addr,uint64_t value);
+static uint64_t tape_read_at(tape_device_t *,int addr);
+static int tape_head_rite(tape_device_t *);
+static int tape_head_left(tape_device_t *);
+static uint64_t tape_get_position(tape_device_t *);
+static int      tape_set_position(tape_device_t *,uint64_t);
+
+void     tape_dump_all(tape_t *);
+
+struct tape_s {
+  tape_device_t device;
+
+  int       max_tape_size;
+
+  int       head_position;
+  int       cell_bit_size; 
+  
+  int       left_alloced; // this is in bytes
+  int       rite_alloced; // this is in bytes
+  uint8_t * left_data;
+  uint8_t * rite_data;
+
+  int       max_read;
+  int       min_read;
+
+  int       max_written;
+  int       min_written;
+
+  /* */
+  int       write_cursor;
+};
+
+tape_device_t * tape_new(int max_tape_size_bytes, int cell_size_bit) {
   tape_t * self;
 
   self = calloc(1,sizeof(tape_t));
@@ -25,7 +66,23 @@ tape_t * tape_new(int max_tape_size_bytes, int cell_size_bit) {
   self->rite_alloced = CHUNK_SIZE;
   self->rite_data = calloc(1,CHUNK_SIZE);
   self->left_data = calloc(1,CHUNK_SIZE);
-  return self;
+
+
+  self->device.move_head_rite = tape_head_rite;
+  self->device.move_head_left = tape_head_left;
+
+  self->device.set_head_pos = tape_set_position;
+  self->device.get_head_pos = tape_get_position;
+  self->device.read = tape_read;
+  self->device.write = tape_write;
+  self->device.set_append_address = tape_init_set_append_address;
+  self->device.append_byte = tape_init_append_byte;
+
+  self->device.read_at = tape_read_at; 
+  self->device.write_at = tape_write_at; 
+
+
+  return (tape_device_t*)self;
 }
 
 static void _resize_left(tape_t * self) {
@@ -40,10 +97,10 @@ static void _resize_rite(tape_t * self) {
   assert(self->rite_data);
 }
 
-void tape_destroy(tape_t * self) {
-  free(self->left_data);
-  free(self->rite_data);
-  free(self);
+static void tape_destroy(tape_device_t * _s) {
+  free(SELF->left_data);
+  free(SELF->rite_data);
+  free(SELF);
 }
 
 static void tape_write_at_pos(tape_t * self,int head_position, uint64_t value) {
@@ -92,36 +149,36 @@ static void tape_write_at_pos(tape_t * self,int head_position, uint64_t value) {
   }
 }
 
-void tape_write(tape_t * self, uint64_t value) {
-  if(self->head_position < self->min_written)
-    self->min_written = self->head_position;
+static void tape_write(tape_device_t * _s, uint64_t value) {
+  if(SELF->head_position < SELF->min_written)
+    SELF->min_written = SELF->head_position;
 
-  if(self->head_position > self->max_written)
-    self->max_written = self->head_position;
+  if(SELF->head_position > SELF->max_written)
+    SELF->max_written = SELF->head_position;
 
-  tape_write_at_pos(self,self->head_position,value);
+  tape_write_at_pos(SELF,SELF->head_position,value);
 }
 
-void tape_write_at(tape_t *self,int addr,uint64_t value) {
-  if(addr< self->min_written)
-    self->min_written = addr;
+static void tape_write_at(tape_device_t *_s,int addr,uint64_t value) {
+  if(addr< SELF->min_written)
+    SELF->min_written = addr;
 
-  if(addr> self->max_written)
-    self->max_written = addr;
+  if(addr> SELF->max_written)
+    SELF->max_written = addr;
 
-  tape_write_at_pos(self,addr,value);
+  tape_write_at_pos(SELF,addr,value);
 }
 
 uint64_t tape_read_at_pos(tape_t * self, int pos);
 
-uint64_t tape_read_at(tape_t *self,int addr) {
-  if(addr< self->min_read)
-    self->min_written = addr;
+static uint64_t tape_read_at(tape_device_t *_s,int addr) {
+  if(addr< SELF->min_read)
+    SELF->min_written = addr;
 
-  if(addr> self->max_read)
-    self->max_written = addr;
+  if(addr> SELF->max_read)
+    SELF->max_written = addr;
 
-  return tape_read_at_pos(self,addr);
+  return tape_read_at_pos(SELF,addr);
 }
 
 
@@ -163,33 +220,35 @@ uint64_t tape_read_at_pos(tape_t * self, int pos) {
   return result;
 }
 
-uint64_t tape_read(tape_t * self) {
-  if(self->head_position < self->min_read)
-    self->min_read = self->head_position;
+static uint64_t tape_read(tape_device_t * _s) {
+  if(SELF->head_position < SELF->min_read)
+    SELF->min_read = SELF->head_position;
 
-  if(self->head_position > self->max_read)
-    self->max_read = self->head_position;
+  if(SELF->head_position > SELF->max_read)
+    SELF->max_read = SELF->head_position;
 
-  uint64_t v = tape_read_at_pos(self,self->head_position);
+  uint64_t v = tape_read_at_pos(SELF,SELF->head_position);
   //printf("R %d:POS:%d - VAL:  %llu\n",self->cell_bit_size,self->head_position,v);
   return v;
 }
 
-uint64_t tape_head_rite(tape_t * self) {
-  return ++self->head_position;
+static int tape_head_rite(tape_device_t * _s) {
+  ++SELF->head_position;
+  return 0;
 }
 
-uint64_t tape_head_left(tape_t * self) {
-  return --self->head_position;
+static int tape_head_left(tape_device_t * _s) {
+  --SELF->head_position;
+  return 0;
 }
 
-uint64_t tape_get_position(tape_t * self) {
-  return self->head_position;
+static uint64_t tape_get_position(tape_device_t * _s) {
+  return SELF->head_position;
 }
 
-int tape_set_position(tape_t * self, uint64_t pos) {
-  if(pos < self->max_tape_size) {
-   self->head_position = pos;
+static int tape_set_position(tape_device_t * _s, uint64_t pos) {
+  if(pos < SELF->max_tape_size) {
+   SELF->head_position = pos;
    return 0;
  } else 
    return -1;
@@ -210,13 +269,13 @@ void tape_inc_writing_address(tape_t * self, uint64_t address) {
   printf("WA=====%d\n",self->write_cursor);
 }
 
-void tape_init_set_append_address(tape_t * self, uint64_t address) {
-  self->write_cursor = address;
+static void tape_init_set_append_address(tape_device_t * _s, uint64_t address) {
+  SELF->write_cursor = address;
 }
 
-void tape_init_append_byte(tape_t * self, uint64_t value) {
-  tape_write_at_pos(self,self->write_cursor,value);
-  self->write_cursor++;
+static void tape_init_append_byte(tape_device_t * _s, uint64_t value) {
+  tape_write_at_pos(SELF,SELF->write_cursor,value);
+  SELF->write_cursor++;
 }
 
 

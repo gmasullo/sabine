@@ -7,6 +7,8 @@
 #include "turing-machine.h"
 #include "expr.h"
 
+#include "c64ram.h"
+
 static int  __tm_pop_register(turing_machine_t * self);
 static void __tm_push_register(turing_machine_t * self, int reg);
 
@@ -97,7 +99,8 @@ static void _exec_callback(turing_machine_t * self, callback_t * callback) {
 static void _assign_value_to_special_registers(turing_machine_t * self, int  idx, uint64_t value) {
   switch(idx) {
     case REG_HEAD_POSITION:
-      tape_set_position(self->tape,value);
+      //tape_set_position(self->tape,value);
+      TD_CALL(self->tape,set_head_pos,value);
       break;
     default:
       printf("----<%d>\n",idx);
@@ -108,7 +111,8 @@ static void _assign_value_to_special_registers(turing_machine_t * self, int  idx
 static uint64_t  _extract_value_from_special_registers(turing_machine_t * self, int  idx) {
   switch(idx) {
     case REG_HEAD_POSITION:
-      return tape_get_position(self->tape);
+      //return tape_get_position(self->tape);
+      return TD_CALL(self->tape,get_head_pos);
     default:
       assert(0 && "Invalid register index");
   }
@@ -160,8 +164,9 @@ static void _assign_value_to_target(turing_machine_t * self, target_t tgt, uint6
 
     case TGT_VALUE_KIND_INP:
       if(self->trace_level >= trace_normal) 
-        printf("      assign i[%d:%d] <- ooooooo 0x%llx\n",from,to,value);
-      tape_write(self->tape,value);
+        printf("      assign i[%d:%d] <- 0x%llx\n",from,to,value);
+      //tape_write(self->tape,value);
+      TD_CALL(self->tape,write,value);
       break;
     default:
       assert(0 && "Invalid target type");
@@ -207,7 +212,8 @@ static uint64_t _extract_value_from_target(turing_machine_t * self, target_t tgt
 
     case TGT_VALUE_KIND_INP: 
       {
-        uint64_t value = tape_read(self->tape);
+        //uint64_t value = tape_read(self->tape);
+        uint64_t value = TD_CALL(self->tape,read); 
         int nbits = to - from + 1;
         uint64_t mask = ((1 << nbits) - 1) << from;
         //printf("mask: %llx, value: %lld, orig: %llx\n",mask,(value&mask)>>from,value);
@@ -265,14 +271,17 @@ static void _execute_operation(turing_machine_t * self, int i_oper) {
         }
         break;
       case tm_op_move_left:
-        tape_head_left(self->tape);
+        //tape_head_left(self->tape);
+        TD_CALL(self->tape,move_head_left);
         if(self->trace_level >= trace_normal)
-          printf("      move left to %lld\n",tape_get_position(self->tape));
+          //printf("      move left to %lld\n",tape_get_position(self->tape));
+          printf("      move left to %lld\n",TD_CALL(self->tape,get_head_pos));
         break;
       case tm_op_move_rite:
-        tape_head_rite(self->tape);
+        //tape_head_rite(self->tape);
+        TD_CALL(self->tape,move_head_rite);
         if(self->trace_level >= trace_normal)
-          printf("      move rite to %lld\n",tape_get_position(self->tape));
+          printf("      move rite to %lld\n",TD_CALL(self->tape,get_head_pos));
         break;
       case tm_op_plus:
         {
@@ -304,23 +313,29 @@ static void _execute_operation(turing_machine_t * self, int i_oper) {
           uint64_t addr = _extract_value_from_target(self,self->operations[i_oper].result);
           uint64_t value = _extract_value_from_target(self,self->operations[i_oper].left);
 
+#if 1
           if(value <= 0x3ff) {
             printf("writing 0x%02llX at 0x%04llX\n",value,addr);
           }
+#endif
 
 
-          tape_write_at(self->tape,addr,value);
+          //tape_write_at(self->tape,addr,value);
+          TD_CALL(self->tape,write_at,addr,value);
         }
         break;
       case tm_op_read_at:
         {
           assert(_GET_TGT_SIZE(self->operations[i_oper].result) == self->inp_bit_size);
           uint64_t addr = _extract_value_from_target(self,self->operations[i_oper].left);
-          uint64_t value = tape_read_at(self->tape,addr);
+          //uint64_t value = tape_read_at(self->tape,addr);
+          uint64_t value = TD_CALL(self->tape,read_at,addr);
           _assign_value_to_target(self, self->operations[i_oper].result, value);
+#if 0
           if(value <= 0x3ff) {
             printf("read 0x%02llX at 0x%04llX\n",value,addr);
           }
+#endif
 #if 0
         printf("RESULT: "); tgt_print(self->operations[i_oper].result); printf("\n");
         printf("LEFT  : "); tgt_print(self->operations[i_oper].left); printf("\n");
@@ -468,8 +483,9 @@ int tm_execute_step(turing_machine_t * self,struct callbacks * callbacks) {
       bs_print(self->state); 
       printf(", ");
     }
-    printf(" head position 0x%llx, input is 0x%llx\n",
-        tape_get_position(self->tape),tape_read(self->tape));
+    printf(" step %lld head position %lld, input is 0x%llx\n",
+        self->n_steps,
+        TD_CALL(self->tape,get_head_pos),TD_CALL(self->tape,read));
   }
 
   int i=0;
@@ -532,7 +548,8 @@ static int _lua_cb_read_at(lua_State * lua) {
   turing_machine_t *  self = (turing_machine_t*)lua_touserdata(lua, lua_upvalueindex(1));
   assert(lua == self->lua);
   int addr = luaL_checkinteger(lua, 1); 
-  uint64_t value = tape_read_at(self->tape,addr);
+  //uint64_t value = tape_read_at(self->tape,addr);
+  uint64_t value = TD_CALL(self->tape,read_at,addr);
   lua_pushinteger(lua, value);
   return 1;
 }
@@ -554,7 +571,7 @@ static int _lua_cb_get_executed_entry(lua_State * lua) {
 static int _lua_cb_get_head_position(lua_State * lua) {
   turing_machine_t *  self = (turing_machine_t*)lua_touserdata(lua, lua_upvalueindex(1));
   assert(lua == self->lua);
-  lua_pushinteger(lua, tape_get_position(self->tape));
+  lua_pushinteger(lua, TD_CALL(self->tape, get_head_pos));
   return 1;
 }
 static int _lua_cb_get_alias(lua_State * lua) {
@@ -685,6 +702,8 @@ void tm_init(turing_machine_t * self) {
 		tm_push_register(self,NUM_REGISTERS-i);
 	}
   _tm_init_lua(self);
+
+  //self->tape_device = c64ram_new(0x10000,8);
 }
 
 void tm_dump_constants(turing_machine_t * self) {
@@ -1565,7 +1584,6 @@ int tm_run(turing_machine_t * self,uint64_t max_steps) {
     if(self->halted)
       break;
     _exec_callback(self,callbacks.post_step);
-    self->n_steps++;
   }
   printf("\n\n\n");
   printf("Executed #steps:  %lld\n",self->n_steps);

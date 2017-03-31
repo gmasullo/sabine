@@ -1,10 +1,11 @@
 #ifndef TAPE_H
 #define TAPE_H
 #include <stdint.h>
+#include "tape-device.h"
 
 typedef struct tape_s tape_t;
 
-#define CHUNK_SIZE (64*1024)
+#if 0
 
 struct tape_s {
   int       max_tape_size;
@@ -26,13 +27,17 @@ struct tape_s {
   /* */
   int       write_cursor;
 };
+#endif
+
+tape_device_t * tape_new(int max_tape_size_bytes, int cell_size_bit);
+
+#if 0
+void     tape_destroy(tape_t *);
 
 /* tape initialize */
 void     tape_init_set_append_address(tape_t *, uint64_t address);
 void     tape_init_append_byte(tape_t *, uint64_t address);
 
-tape_t * tape_new(int max_tape_size_bytes, int cell_size_bit);
-void     tape_destroy(tape_t *);
 
 uint64_t tape_read(tape_t *);
 void     tape_write(tape_t *,uint64_t value);
@@ -44,6 +49,7 @@ uint64_t tape_head_left(tape_t *);
 uint64_t tape_get_position(tape_t *);
 int      tape_set_position(tape_t *,uint64_t);
 void     tape_dump_all(tape_t *);
+#endif
 
 #endif
 

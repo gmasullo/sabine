@@ -34,6 +34,7 @@ static void test_target_values() {
     }
 }
 
+#if 0
 static void test_tape_n_bit(int n_bit, uint64_t mask) {
   tape_t * tape;
   int i;
@@ -110,6 +111,7 @@ static void __test_tape() {
   tape_destroy(tape);
   exit(1);
 }
+#endif
 
 
 

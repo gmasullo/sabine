@@ -128,20 +128,24 @@ tape_entry
 address <int_const>
   : DEC_NUM %{
     $0 = atoi($1);
-    tape_init_set_append_address($cxt->tape, $0);
+    //tape_init_set_append_address($cxt->tape, $0);
+    TD_CALL($cxt->tape,set_append_address,$0);
   %}
   | HEX_NUM %{
     $0 = strtoll($1,0,16);
-    tape_init_set_append_address($cxt->tape, $0);
+    //tape_init_set_append_address($cxt->tape, $0);
+    TD_CALL($cxt->tape,set_append_address,$0);
   %}
   ;
 
 bytes <int_const>
   : bytes "," byte %{
-    tape_init_append_byte($cxt->tape, $3);
+    //tape_init_append_byte($cxt->tape, $3);
+    TD_CALL($cxt->tape,append_byte,$3);
   %}
   | byte %{
-    tape_init_append_byte($cxt->tape, $1);
+    //tape_init_append_byte($cxt->tape, $1);
+    TD_CALL($cxt->tape,append_byte,$1);
   %}
   ;
 
