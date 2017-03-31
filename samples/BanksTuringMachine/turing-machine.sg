@@ -107,7 +107,8 @@ machine_header_parts
     }
 #endif
     $cxt->state = bs_new($cxt->sta_bit_size);
-    $cxt->tape = tape_new(64*1024,$cxt->inp_bit_size);
+    $cxt->tape = tape_factory(0,64*1024,$cxt->inp_bit_size);
+    assert($cxt->tape);
   %}
   ;
 
