@@ -6,6 +6,7 @@
 */
 
 machine hello {
+  options { }
   states { A, B, C, D, H }
   inputs { i0, i1 }
   table {

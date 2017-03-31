@@ -1,4 +1,4 @@
-#include <stdio.h>
+#include  <stdio.h>
 #include <stdlib.h>
 #include "c64ram.h"
 
@@ -37,7 +37,7 @@ static uint8_t std_memmap[16] =
   /* 0xF000 */ MMF_ROM
 };
 
-#define SEG_FLAGS(_adr) ((_adr)>>24)
+#define SEG_FLAGS(_adr) (std_memmap[((_adr)>>12)])
 
 #define CAN_READ(_adr) \
     (SEG_FLAGS(_adr) & MMF_READ)

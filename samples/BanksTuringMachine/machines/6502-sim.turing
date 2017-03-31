@@ -107,6 +107,10 @@
 */
 
 machine _6502 {
+
+  options {
+    tape_type c64ram
+  }
   states : 128 { }
   inputs : 8 { }
   aliases {
@@ -224,6 +228,12 @@ machine _6502 {
       op_used = 1
     elseif is == TM.get_alias("IS_FETCH_1_of_2") then
       op_used = 2
+    elseif is == TM.get_alias("IS_EXECUTE") then
+      addr = 0xc1;
+      value_1 = TM.read_at(addr);
+      addr = addr + 1;
+      value_2 = TM.read_at(addr);
+      --print(string.format("MEM[%04X] = %02X%02X",addr-1,value_2,value_1))
     end
   %}
   table {
@@ -576,26 +586,32 @@ machine _6502 {
           -- n
         }
         bbb = 0b100  {
-          aaa = 0b100 ->
-             %{ print(string.format("STA $%02x,Y",TM.get_alias("OP1")))  %},
-             OP_TEMP_16 = OP1 ^ 16, 
-             OP_TEMP_16 =  OP_TEMP_16 + Y,
+          aaa = 0b100 -> /* 0x91 */
+             %{ print(string.format("STA ($%02x),Y",TM.get_alias("OP1")))  %},
+             OP_TEMP = @OP1,
+             OP1 = OP1 + 1,
+             OP_TEMP_HI = @OP1,
+             OP_TEMP_16 = OP_TEMP_16 + Y,
              @OP_TEMP_16 = A,
              INT_STATE = IS_FETCH_DECODE_INSTR
           -- n
-          aaa = 0b110 ->
-             %{ print(string.format("CMP $%02x,Y",TM.get_alias("OP1")))  %},
-             OP2 = 0,
-             OP16 = OP16 + Y,
-             OP_TEMP_16 = A ^! 16,
-             OP_TEMP_16 = OP_TEMP_16 - ((@OP16) ^! 16),
-             FLG_Z = OP_TEMP == 0,
-             FLG_S = (OP_TEMP & 0x80) != 0,
-             FLG_C = OP_TEMP_16 < 0x100,
+          aaa = 0b110 -> /* 0x91 */
+             %{ print(string.format("CMP ($%02x),Y",TM.get_alias("OP1")))  %},
+
+             OP_TEMP = @OP1,
+             OP1 = OP1 + 1,
+             OP_TEMP_HI = @OP1,
+             OP_TEMP_16 = OP_TEMP_16 + Y,
+
+             OP1 = A - @OP_TEMP_16,
+
+             FLG_Z = OP1 == 0,
+             FLG_S = (OP1 & 0x80) != 0,
+             FLG_C = OP1 < 0x100,
              INT_STATE = IS_FETCH_DECODE_INSTR
           -- n
           aaa = 0b101 -> 
-             %{ print(string.format("oioio LDA ($%02x),Y",TM.get_alias("OP1")))  %},
+             %{ print(string.format("LDA ($%02x),Y",TM.get_alias("OP1")))  %},
              INT_STATE = IS_FETCH_DECODE_INSTR,
              OP_TEMP = @OP1,
              OP1 = OP1 + 1,
@@ -655,7 +671,7 @@ machine _6502 {
             @ OP1 = X,
             INT_STATE = IS_FETCH_DECODE_INSTR
           -- n
-          bbb = 0b010  -> /* TXA */
+          bbb = 0b010  -> /* 0x8A,TXA */
             %{ print("TXA") %},
             A = X,
             INT_STATE = IS_FETCH_DECODE_INSTR
@@ -9277,11 +9293,11 @@ machine _6502 {
     0xFD81: 0x91,0xC1                                      /*  STA ($C1),Y       */
     0xFD83: 0xC8                                           /*  INY               */
     0xFD84: 0xD0,0xE8                                      /*  BNE $FD6E         */
-
-    0xFD84: 0xff,0xE8                                      /*  BNE $FD6E         */
-
     0xFD86: 0xF0,0xE4                                      /*  BEQ $FD6C         */
     0xFD88: 0x98                                           /*  TYA               */
+
+    0xFD88: 0xff,0xE8                                      /*  BNE $FD6E       @@  */
+
     0xFD89: 0xAA                                           /*  TAX               */
     0xFD8A: 0xA4,0xC2                                      /*  LDY $C2           */
     0xFD8C: 0x18                                           /*  CLC               */

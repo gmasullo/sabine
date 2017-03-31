@@ -313,7 +313,7 @@ static void _execute_operation(turing_machine_t * self, int i_oper) {
           uint64_t addr = _extract_value_from_target(self,self->operations[i_oper].result);
           uint64_t value = _extract_value_from_target(self,self->operations[i_oper].left);
 
-#if 1
+#if 0
           if(value <= 0x3ff) {
             printf("writing 0x%02llX at 0x%04llX\n",value,addr);
           }

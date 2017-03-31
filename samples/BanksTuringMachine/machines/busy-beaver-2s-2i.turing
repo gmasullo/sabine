@@ -25,13 +25,14 @@
 */
 
 machine hello {
+  options { }
   states { A, B, H }
   inputs { i0, i1 }
   table {
-    s=A,i=i0 -> i:i1,s:B -- r
-    s=A,i=i1 -> i:i1,s:B -- l
-    s=B,i=i0 -> i:i1,s:A -- l
-    s=B,i=i1 -> i:i1,s:H -- r
+    s=A,i=i0 -> i=i1,s=B -- r
+    s=A,i=i1 -> i=i1,s=B -- l
+    s=B,i=i0 -> i=i1,s=A -- l
+    s=B,i=i1 -> i=i1,s=H -- r
   }
 }
 

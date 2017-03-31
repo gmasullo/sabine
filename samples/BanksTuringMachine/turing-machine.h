@@ -200,6 +200,12 @@ struct turing_machine_s {
   int      halted;
   uint64_t n_steps;
   int      executed_entry;
+
+
+  // options
+  struct {
+    const char * tape_type;
+  } options;
 };
 
 void        tm_init_from_file(turing_machine_t * self,const char * filename);
