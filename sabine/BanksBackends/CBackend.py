@@ -31,10 +31,18 @@ class CBackend:
   NUMBER = 2
   SIZE = 3
   CXT = 4
+  LINE = 5
+  COL = 6
   rule_translator_dfa = DFA(NFA.alternative([ 
         NFA.sequence([
           NFA.i("$"),
           NFA.plus(NFA.chars_set([["0","9"]]))], NUMBER),
+        NFA.sequence([
+          NFA.s("$c_"),
+          NFA.plus(NFA.chars_set([["0","9"]]))], COL),
+        NFA.sequence([
+          NFA.s("$l_"),
+          NFA.plus(NFA.chars_set([["0","9"]]))], LINE),
         NFA.s("$size",SIZE),
         NFA.s("$cxt",CXT),
         NFA.s('\n',CHAR),
@@ -54,6 +62,19 @@ class CBackend:
       s = ret[3]
       if code == self.CHAR:
         output_stream.write(s)
+      elif code == self.COL:
+        num =  int(s[3:])
+        if num > rule_size or num <= 0:
+          raise ValueError("Accessing line number outside rule boundaries (used:%d, max allowed:%d) on rule:\n\t%s"%(num,rule_size,rule))
+        el = "sem_values[%d].end_loc.col"%num
+        output_stream.write(el)
+      elif code == self.LINE:
+        num =  int(s[3:])
+        if num > rule_size or num <= 0:
+          raise ValueError("Accessing line number outside rule boundaries (used:%d, max allowed:%d) on rule:\n\t%s"%(num,rule_size,rule))
+        el = "sem_values[%d].end_loc.line"%num
+        
+        output_stream.write(el)
       elif code == self.NUMBER:
         num =  int(s[1:])
         if num > rule_size:
