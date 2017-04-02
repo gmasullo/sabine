@@ -116,6 +116,7 @@ static uint64_t  _extract_value_from_special_registers(turing_machine_t * self, 
     default:
       assert(0 && "Invalid register index");
   }
+  return 0;
 }
 
 static void _assign_value_to_target(turing_machine_t * self, target_t tgt, uint64_t value) {
@@ -148,11 +149,14 @@ static void _assign_value_to_target(turing_machine_t * self, target_t tgt, uint6
     }
     case TGT_VALUE_KIND_CON:
     {
+      assert(0); // cannot write to a constant
+#if 0
       bitset_t * bs;
       assert(idx < self->used_constants);
       assert(from <= to);
       bs = self->constant_pool[idx];
       bs_set_from_value(bs, value, from, to);
+#endif
       break;
     }
     case TGT_VALUE_KIND_STA:
@@ -200,11 +204,10 @@ static uint64_t _extract_value_from_target(turing_machine_t * self, target_t tgt
     }
     case TGT_VALUE_KIND_CON:
     {
-      bitset_t * bs;
-      assert(idx < self->used_constants);
-      assert(from <= to);
-      bs = self->constant_pool[idx];
-      return bs_extract_bits(bs,from,to);
+     if(self->trace_level >= trace_normal) 
+        printf("      extract from CONST_%d[%d:%d] -> %llx\n",
+            idx, from,to, cp_get_constant(&self->constant_pool,idx, from, to));
+      return cp_get_constant(&self->constant_pool,idx, from, to);
     }
     case TGT_VALUE_KIND_STA:
       assert(from <= to);
@@ -222,6 +225,7 @@ static uint64_t _extract_value_from_target(turing_machine_t * self, target_t tgt
     default:
       assert(0 && "Invalid target type");
   }
+  return 0;
 }
 
 static  int _check_condition(turing_machine_t * self, target_t left, target_t rite) {
@@ -708,20 +712,28 @@ void tm_init(turing_machine_t * self) {
 
 void tm_dump_constants(turing_machine_t * self) {
   int i;
-  printf("Constants\n");
+  cp_dump(&self->constant_pool);
+#if 0
   for(i=0;i<self->used_constants;i++) {
     printf(" - %d value=%llu, size: %d\n",
         i,
         bs_extract_bits(self->constant_pool[i],0,self->constant_pool[i]->size),
         self->constant_pool[i]->size);
   }
+#endif
 }
 
 void tm_dump_states(turing_machine_t * self) {
   struct symbol_s * symb, * tmp;
   HASH_ITER(hh, self->states, symb, tmp) {
-    bitset_t * bs = self->constant_pool[symb->const_id];
-    printf("  - '%s'=%llu (id=%d), size=%d\n",symb->name,bs_extract_bits(bs,0,bs->size),symb->id,bs->size);
+    //bitset_t * bs = self->constant_pool[symb->const_id];
+    uint64_t value = cp_get_constant(&self->constant_pool,symb->const_id,
+        0,
+        cp_get_constant_size(&self->constant_pool,symb->const_id)-1);
+    printf("  - '%s'=%llu (id=%d)\n",
+        symb->name,
+        value, //bs_extract_bits(bs,0,bs->size),
+        symb->id);
   }
 }
 
@@ -811,17 +823,14 @@ int tm_add_state_label(turing_machine_t * self, const char * state_label) {
   bitset_t * bs = bs_new_from_uint((unsigned)state->id);
   int const_id =  tm_add_constant(self, bs);
 
-  if(self->trace_level >= trace_normal) 
-    printf("LABEL '%s' SIZE: %d id: %d, const value: %llu\n",
-        state_label,bs->size,state->id,bs_extract_bits(bs,0,bs->size));
-
   state->const_id = const_id;
 
-#if 0
-  printf("Defined State: '%s'  recorded at const_id %d - value: %04x, bitset: ",state->name,state->const_id,state->id);
-  bs_print(bs);
-  printf("\n");
-#endif
+    printf("Defined State: '%s'  recorded at const_id %d - value: %04llx, bitset: ",state->name,
+        state->const_id,
+        cp_get_constant(&self->constant_pool,state->const_id, 0, bs->size-1));
+        //state->id);
+    bs_print(bs);
+    printf("\n");
 
   HASH_ADD_KEYPTR( hh, self->states, state->name, strlen(state->name), state );
   return state->id;
@@ -880,18 +889,23 @@ int tm_get_symbol(turing_machine_t * self, const char * name) {
 }
 
 int tm_add_constant(turing_machine_t * self, bitset_t * value) {
+  return cp_add_constant(&self->constant_pool,
+      bs_extract_bits(value,0,value->size),value->size);
+#if 0
   // TODO: add code to find if the constant is arealdz defined
   int id = self->used_constants++;
   // TODO: check if maximum number has reached before inserting into the array
   self->constant_pool[id] = value;
-  HASH_ADD_KEYPTR( hh, self->constants_index, value->data, value->alloc_size, value );
   return id;
+#endif
 }
 
+#if 0
 bitset_t *  tm_get_constant(turing_machine_t * self, int idx) {
   assert(idx>=0 && idx<self->used_constants);
   return self->constant_pool[idx];
 }
+#endif
 
 void tm_add_head_move(turing_machine_t * self, int op) {
   tm_add_operation(self,op,TGT_INVALID,TGT_INVALID,TGT_INVALID);
@@ -1035,6 +1049,7 @@ static const char * _get_oper_label(int op) {
     case tm_op_arith_sr:   return "arit_shift_rite";
     default:           assert(0);
   }
+  return 0;
 }
 
 
@@ -1285,7 +1300,7 @@ static target_t _visit_op_node(turing_machine_t * self, target_t node, int level
       FREE_ANY_REGISTER(self,left,rite);
 		} 
 		return res;
-  } else {               
+  } else {
     if(TGT_IS_STA(node) && !TGT_IS_INVALID(node)) {
       int idx = TGT_READ_INDX(node);
       if(idx != 0) {
@@ -1329,10 +1344,10 @@ void tm_compile_operation_tree_result_from_stack(turing_machine_t * self, int st
   int res_size = _GET_TGT_SIZE(result);
   int tot_size;
 
+
   for(i=start,tot_size=0;i<end;i++) {
     tot_size += _GET_TGT_SIZE(self->target_stack[i]);
   }
-  
 
   if(res_size < tot_size) {
     switch(TGT_READ_KIND(result)) {
@@ -1434,8 +1449,11 @@ void tm_print_target(turing_machine_t * self, int target) {
       printf("%llu", _extract_value_from_target(self, target));
       break;
     case TGT_VALUE_KIND_CON:
+#if 0
       assert(idx < self->used_constants);
       bs_print(self->constant_pool[idx]);
+#endif
+      printf("%llu", cp_get_constant(&self->constant_pool,idx,0,cp_get_constant_size(&self->constant_pool,idx)-1));
       break;
     case TGT_VALUE_KIND_STA:
       printf("%llu", _extract_value_from_target(self, target));

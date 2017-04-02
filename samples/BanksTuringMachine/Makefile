@@ -1,8 +1,11 @@
-sources= main.c turing-machine.c expr.c tape.c c64ram.c tape-device.c
+sources= main.c turing-machine.c expr.c tape.c c64ram.c tape-device.c constant-pool.c
 externals=lua-5.3.4/src/liblua.a
 platform=macosx
 includes=-Ilua-5.3.4/src
-#gcc_defines=-DSAB_TRACE
+
+#gcc_defines += -DSAB_TRACE
+#gcc_defines += -DGET_CONSTANT_AS_FUNCTION
+#gcc_defines += -DNDEBUG
 
 compile_flags=$(gcc_defines) $(includes)
 

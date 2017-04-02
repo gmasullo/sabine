@@ -176,7 +176,7 @@ static int parse_arguments(int ac, char ** av) {
         callback_disabled = 1;
         break;
       case 't':
-        trace_level = trace_normal;
+        trace_level = trace_verbose;
         printf("TRACE LAVEL\n");
         break;
       case 'd':

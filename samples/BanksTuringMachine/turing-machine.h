@@ -4,6 +4,7 @@
 #include "expr.h"
 #include "uthash.h"
 #include "tape-device.h"
+#include "constant-pool.h"
 
 #include <lua.h>
 #include <lauxlib.h>
@@ -113,9 +114,12 @@ struct turing_machine_s {
   int               n_inputs;
 
   /* constant pool */
+#if 0
   bitset_t  * constants_index;
   int         used_constants;
   bitset_t *  constant_pool[MAX_CONSTANTS];
+#endif
+  constant_pool_t constant_pool;
 
   /* state */
   bitset_t * state;
@@ -218,11 +222,12 @@ int         tm_add_alias(turing_machine_t * self, const char * name, target_t tg
 int         tm_add_callback(turing_machine_t * self, const char * name, const char * code);
 
 int         tm_get_symbol(turing_machine_t * self, const char * name);
-int         tm_add_constant(turing_machine_t *, bitset_t *);
-bitset_t *  tm_get_constant(turing_machine_t *, int idx);
 target_t    tm_get_alias(turing_machine_t * self, const char * name);
 int         tm_find_callback(turing_machine_t * self, const char * name);
 
+
+int         tm_add_constant(turing_machine_t *, bitset_t *);
+bitset_t *  tm_get_constant(turing_machine_t *, int idx);
 
 void        tm_dump_machine(turing_machine_t *);
 //int         tm_execute_step(turing_machine_t * self);

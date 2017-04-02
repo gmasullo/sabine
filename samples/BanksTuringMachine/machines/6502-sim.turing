@@ -109,7 +109,7 @@
 machine _6502 {
 
   options {
-    tape_type c64ram
+    /*tape_type c64ram*/
   }
   states : 128 { }
   inputs : 8 { }

@@ -67,7 +67,6 @@ struct bitset_s {
   int        size;
   int        alloc_size;
   uint8_t * data;
-  UT_hash_handle hh;  
 };
 
 bitset_t * bs_new(int n_bit_sets);
