@@ -84,6 +84,18 @@ static void indent(int level) {
   }
 }
 
+static void _exec_callback_not_maskable(turing_machine_t * self, callback_t * callback) {
+  if(callback) {
+    int err=luaL_dostring(self->lua,callback->code);
+    if (err) {
+      fprintf(stderr, "Callback error:%s\n", lua_tostring(self->lua, -1));
+      fprintf(stderr, "callback code:\n%s\n",callback->code);
+      lua_pop(self->lua, 1);  /* pop error message from the stack */
+      exit(1);
+    }
+  }
+}
+
 static void _exec_callback(turing_machine_t * self, callback_t * callback) {
   if(callback && self->callbacks_enabled) {
     int err=luaL_dostring(self->lua,callback->code);
@@ -1596,7 +1608,7 @@ int tm_run(turing_machine_t * self,uint64_t max_steps) {
   while(self->n_steps < max_steps)  {
     _exec_callback(self,callbacks.pre_step);
     if(!tm_execute_step(self,&callbacks)) {
-      _exec_callback(self,callbacks.on_state_not_defined);
+      _exec_callback_not_maskable(self,callbacks.on_state_not_defined);
       self->halted = 1;
       break;
     }

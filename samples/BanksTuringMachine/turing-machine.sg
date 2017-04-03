@@ -478,7 +478,7 @@ op_lvalue <target>
     target_t tgt;
     $0 = tm_get_alias($cxt,$1);
     if($0 == TGT_INVALID) {
-      printf("Unknow label '%s'\n",$1);
+      printf("Unknow label '%s' at line %d\n",$1,$l_1);
       exit(1);
     }
   %}

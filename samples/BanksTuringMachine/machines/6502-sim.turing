@@ -109,7 +109,7 @@
 machine _6502 {
 
   options {
-    /*tape_type c64ram*/
+    tape_type c64ram
   }
   states : 128 { }
   inputs : 8 { }
@@ -190,8 +190,8 @@ machine _6502 {
           TM.get_alias("s_xx"),
           TM.get_alias("s_y")
           ));
-    print(string.format("INT_STATE: %02x",
-          TM.get_alias("INT_STATE")))
+    print(string.format("INT_STATE: %02x, HEAD POSITION: %04x",
+          TM.get_alias("INT_STATE"), TM.get_head_position()))
   %}
   on_step_begin  %{
     is = TM.get_alias("INT_STATE");
@@ -402,6 +402,11 @@ machine _6502 {
             @OP1 = Y,
             INT_STATE = IS_FETCH_DECODE_INSTR
           -- n
+          aaa = 0b101 -> /* LDY page zero */
+            %{ print(string.format("LDY $%02x",TM.get_alias("OP1"))) %},
+            Y = @OP1,
+            INT_STATE = IS_FETCH_DECODE_INSTR
+          -- n
         }
         bbb = 0b010 {  /* implicit */
           aaa = 0b010 ->
@@ -411,6 +416,14 @@ machine _6502 {
             %{ print("PHA") %},
             INT_STATE = IS_FETCH_DECODE_INSTR
           -- n 
+          aaa = 0b100 -> /* DEY */
+            %{ print("DEY") %},
+            Y = Y - 1,
+            FLG_S = (Y & 0x80) != 0,
+            FLG_Z = Y == 0,
+            FLG_C = (Y ^ 9) < 256,
+            INT_STATE = IS_FETCH_DECODE_INSTR
+          -- n
           aaa = 0b101 -> /* TAY */
             Y = A,
             FLG_S = (Y & 0x80) != 0,
@@ -436,6 +449,11 @@ machine _6502 {
             hp = OP16,
             INT_STATE = IS_FETCH_DECODE_INSTR,
             %{ print(string.format("JMP ($%02x)",TM.get_alias("OP16"))) %}
+          -- n
+          aaa = 0b100 -> /* @@@  */
+            @OP16 = Y,
+            INT_STATE = IS_FETCH_DECODE_INSTR,
+            %{ print(string.format("STY $%04x",TM.get_alias("OP16"))) %}
           -- n
         }
         bbb = 0b100 {   /* conditional branches */
@@ -479,6 +497,11 @@ machine _6502 {
         }
 
         bbb = 0b110 {
+          aaa = 0b000 -> /* TYA */
+            %{ print("CLC") %},
+            FLG_C = 0,
+            INT_STATE = IS_FETCH_DECODE_INSTR
+          -- n
           aaa = 0b100 -> /* TYA */
             %{ print("TYA") %},
             A = Y,
@@ -627,6 +650,14 @@ machine _6502 {
              %{ print(string.format("STA %04x,Y",TM.get_alias("OP16")))  %},
              OP16 = OP16 + (Y ^ 16),
              @ OP16 = A,
+             INT_STATE = IS_FETCH_DECODE_INSTR
+          -- n 
+          aaa = 0b101 -> /* LDA ABSOLUTE,Y */
+             %{ print(string.format("STA %04x,Y",TM.get_alias("OP16")))  %},
+             OP16 = OP16 + (Y ^ 16),
+             A = @ OP16,
+             FLG_S = (A & 0x80) != 0,
+             FLG_Z = A == 0,
              INT_STATE = IS_FETCH_DECODE_INSTR
           -- n 
         }
@@ -9295,8 +9326,6 @@ machine _6502 {
     0xFD84: 0xD0,0xE8                                      /*  BNE $FD6E         */
     0xFD86: 0xF0,0xE4                                      /*  BEQ $FD6C         */
     0xFD88: 0x98                                           /*  TYA               */
-
-    0xFD88: 0xff,0xE8                                      /*  BNE $FD6E       @@  */
 
     0xFD89: 0xAA                                           /*  TAX               */
     0xFD8A: 0xA4,0xC2                                      /*  LDY $C2           */
