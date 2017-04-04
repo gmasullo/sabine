@@ -3,6 +3,7 @@
 #include <limits.h>
 #include <assert.h>
 #include <lauxlib.h>
+#include <signal.h>
 #include "parser.h"
 #include "turing-machine.h"
 #include "expr.h"
@@ -74,7 +75,9 @@ struct callbacks {
   callback_t * pre_step;
   callback_t * post_step;
   callback_t * on_cond_match;
+  /* not maskable */
   callback_t * on_state_not_defined;;
+  callback_t * on_interrupt;;
 };
 
 static void indent(int level) {
@@ -1594,6 +1597,55 @@ static callback_t * _load_callback(turing_machine_t * self,const char * name) {
 }
 
 
+
+#if 0
+struct  sigaction {
+  union   __sigaction_u __sigaction_u;  /* signal handler */
+  sigset_t sa_mask;               /* signal mask to apply */
+  int     sa_flags;               /* see signal options below */
+};
+
+int
+  sigaction(int sig, const struct sigaction *restrict act,
+                       struct sigaction *restrict oact);
+#endif
+
+
+static struct sigaction new_action, old_action;
+static int   ctrlc_seen = 0;
+
+void sigint_handler(int signid) {
+  if(ctrlc_seen)  // 
+    exit(1);
+  ctrlc_seen = 1;
+}
+
+
+static void install_signal_handler() {
+  /* Set up the structure to specify the new action. */
+  new_action.sa_handler = sigint_handler;
+  sigemptyset (&new_action.sa_mask);
+  new_action.sa_flags = 0;
+
+  ctrlc_seen = 0;
+
+  sigaction (SIGINT, NULL, &old_action);
+  if (old_action.sa_handler != SIG_IGN)
+    sigaction (SIGINT, &new_action, NULL);
+  sigaction (SIGHUP, NULL, &old_action);
+#if 0
+  if (old_action.sa_handler != SIG_IGN)
+    sigaction (SIGHUP, &new_action, NULL);
+  sigaction (SIGTERM, NULL, &old_action);
+  if (old_action.sa_handler != SIG_IGN)
+    sigaction (SIGTERM, &new_action, NULL);
+#endif
+}
+
+static void restore_signal_handler() {
+ 
+}
+
 int tm_run(turing_machine_t * self,uint64_t max_steps) {
 
   struct callbacks callbacks;
@@ -1602,10 +1654,21 @@ int tm_run(turing_machine_t * self,uint64_t max_steps) {
   callbacks.post_step = _load_callback(self, "$on_step_end");
   callbacks.on_cond_match = _load_callback(self, "$on_cond_match");
   callbacks.on_state_not_defined = _load_callback(self, "$on_state_not_defined");
+  callbacks.on_interrupt = _load_callback(self, "$on_interrupt");
 
   self->halted = 0;
 
-  while(self->n_steps < max_steps)  {
+  install_signal_handler();
+
+  while(max_steps == -1 || self->n_steps < max_steps)  {
+    if(ctrlc_seen) {
+      printf("CTRL-C captured\n");
+      _exec_callback_not_maskable(self,callbacks.on_interrupt);
+      ctrlc_seen = 0;
+      self->halted = 1;
+      if(self->halted)
+        break;
+    }
     _exec_callback(self,callbacks.pre_step);
     if(!tm_execute_step(self,&callbacks)) {
       _exec_callback_not_maskable(self,callbacks.on_state_not_defined);
@@ -1616,6 +1679,7 @@ int tm_run(turing_machine_t * self,uint64_t max_steps) {
       break;
     _exec_callback(self,callbacks.post_step);
   }
+  restore_signal_handler();
   printf("\n\n\n");
   printf("Executed #steps:  %lld\n",self->n_steps);
   printf("------\n");
