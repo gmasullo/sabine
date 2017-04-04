@@ -199,6 +199,9 @@ callback_def
   | ON_STATE_NOT_DEFINED long_string_stop %{
     tm_add_callback($cxt,"$on_state_not_defined", $2);
   %}
+  | ON_INTERRUPT long_string_stop %{
+    tm_add_callback($cxt,"$on_interrupt", $2);
+  %}
   ;
 
 aliases_definition
@@ -573,6 +576,7 @@ ON_STEP_BEGIN   := "on_step_begin"
 ON_STEP_END     := "on_step_end"
 ON_COND_MATCH   := "on_cond_match"
 ON_STATE_NOT_DEFINED   := "on_state_not_defined"
+ON_INTERRUPT    := "on_interrupt"
 CELL_SIZE       := "cell_size"
 SIZE            := "size"
 DIR_LEFT        := 'l' | "L" 

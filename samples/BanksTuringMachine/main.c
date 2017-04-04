@@ -161,7 +161,7 @@ static void print_help(const char * pname) {
   printf("\noptions are:\n");
   printf("\t-t\n\t\ttrace execution\n");
   printf("\t-d\n\t\tdump machine\n");
-  printf("\t-s <N_STEPS>\n\t\tMAX NUMBER OF STEPS (default %d)\n",max_steps);
+  printf("\t-s <N_STEPS>\n\t\tMAX NUMBER OF STEPS (default %d), -1 to run for ever\n",max_steps);
   printf("\t-n\n\t\tdon't execute the machine\n");
   printf("\t-b\n\t\tdisable all but 'on_step_not_defined' callbacks execution\n");
 }
@@ -190,6 +190,7 @@ static int parse_arguments(int ac, char ** av) {
         break;
       case 's':
         max_steps = atoi(optarg);
+        printf("--->%d\n",max_steps);
         break;
       case '?':
         if (isprint (optopt))

@@ -186,7 +186,6 @@ w_level_0:
   }
 
   if(CAN_WRITE(flags)) {
-    printf("WRITING %02X at %04X\n",value,addr);
     self->data[addr] = value & 0xff;
   }
 

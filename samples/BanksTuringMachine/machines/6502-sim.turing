@@ -178,10 +178,32 @@ machine _6502 {
           TM.get_alias("s_xx"),
           TM.get_alias("s_y")
           ));
-    TM.get_alias("DUMMY_DUMMY")
+    TM.halt();
   %}
   on_state_not_defined  %{
     print("\n*****************\nSTATE NOT DEFINED");
+    print(string.format("Registers - INSTR_REG: %02x, aaa: %02x, bbb: %02x, cc: %02x, xx=%02x, y=%02x\n",
+          TM.get_alias("INSTR_REG"),
+          TM.get_alias("aaa"),
+          TM.get_alias("bbb"),
+          TM.get_alias("cc"),
+          TM.get_alias("s_xx"),
+          TM.get_alias("s_y")
+          ));
+    print(string.format("Flags - S:%x, V: %x, B: %x, D: %x, I:%x, Z:%x, C:%x\n",
+          TM.get_alias("FLG_S"),
+          TM.get_alias("FLG_V"),
+          TM.get_alias("FLG_B"),
+          TM.get_alias("FLG_D"),
+          TM.get_alias("FLG_I"),
+          TM.get_alias("FLG_Z"),
+          TM.get_alias("FLG_C")
+          ));
+    print(string.format("INT_STATE: %02x, HEAD POSITION: %04x",
+          TM.get_alias("INT_STATE"), TM.get_head_position()))
+  %}
+  on_interrupt  %{
+    print("\n*****************\nINTERRUPTED");
     print(string.format("Registers - INSTR_REG: %02x, aaa: %02x, bbb: %02x, cc: %02x, xx=%02x, y=%02x\n",
           TM.get_alias("INSTR_REG"),
           TM.get_alias("aaa"),
@@ -420,6 +442,7 @@ machine _6502 {
             %{ print("DEY") %},
             Y = Y - 1,
             FLG_S = (Y & 0x80) != 0,
+            %{ print(string.format("Y:%02x, FLG_S: %x\n",TM.get_alias("Y"),TM.get_alias("FLG_S"))) %},
             FLG_Z = Y == 0,
             FLG_C = (Y ^ 9) < 256,
             INT_STATE = IS_FETCH_DECODE_INSTR
@@ -458,8 +481,22 @@ machine _6502 {
         }
         bbb = 0b100 {   /* conditional branches */
           s_xx = 0b00 {    /* negative */
-            s_y = 1 ->  exec not_implemented -- n
-            s_y = 0 ->  exec not_implemented -- n
+            s_y = 1  {
+              FLG_S = 0 -> %{ print("BMI - branch not taken") %}, INT_STATE = IS_FETCH_DECODE_INSTR -- n
+              FLG_S = 1 -> 
+                %{ print("BMI - branch taken") %}, 
+                hp = hp + (OP1 ^! 16), 
+                INT_STATE = IS_FETCH_DECODE_INSTR 
+              -- n
+            }
+            s_y = 0 {
+              FLG_S = 0 -> %{ 
+                print("BPL - branch taken") %}, 
+                hp = hp + (OP1 ^! 16), 
+                INT_STATE = IS_FETCH_DECODE_INSTR
+              -- n
+              FLG_S = 1 -> %{ print("BPL - branch not taken") %}, INT_STATE = IS_FETCH_DECODE_INSTR -- n
+            }
           }
           s_xx = 0b01 {    /* overflow */
             s_y = 1 ->  exec not_implemented -- n
@@ -9297,11 +9334,13 @@ machine _6502 {
                                                            /* *** test RAM and find RAM end                                                    */
     0xFD50: 0xA9,0x00                                      /*  LDA #$00         clear A */
     0xFD52: 0xA8                                           /*  TAY              clear index */
+    /* primo ciclo */
     0xFD53: 0x99,0x02,0x00                                 /*  STA $0002,Y      clear page 0, don't do $0000 or $0001 */
     0xFD56: 0x99,0x00,0x02                                 /*  STA $0200,Y      clear page 2 */
     0xFD59: 0x99,0x00,0x03                                 /*  STA $0300,Y      clear page 3 */
     0xFD5C: 0xC8                                           /*  INY              increment index */
     0xFD5D: 0xD0,0xF4                                      /*  BNE $FD53        loop if more to do */
+
     0xFD5F: 0xA2,0x3C                                      /*  LDX #$3C         set cassette buffer pointer low byte */
     0xFD61: 0xA0,0x03                                      /*  LDY #$03         set cassette buffer pointer high byte */
     0xFD63: 0x86,0xB2                                      /*  STX $B2          save tape buffer start pointer low byte */
@@ -9309,6 +9348,8 @@ machine _6502 {
     0xFD67: 0xA8                                           /*  TAY              clear Y */
     0xFD68: 0xA9,0x03                                      /*  LDA #$03         set RAM test pointer high byte */
     0xFD6A: 0x85,0xC2                                      /*  STA $C2          save RAM test pointer high byte */
+
+    /* secondo ciclo */
     0xFD6C: 0xE6,0xC2                                      /*  INC $C2          increment RAM test pointer high byte */
     0xFD6E: 0xB1,0xC1                                      /*  LDA ($C1),Y       */
     0xFD70: 0xAA                                           /*  TAX               */
@@ -9326,6 +9367,7 @@ machine _6502 {
     0xFD84: 0xD0,0xE8                                      /*  BNE $FD6E         */
     0xFD86: 0xF0,0xE4                                      /*  BEQ $FD6C         */
     0xFD88: 0x98                                           /*  TYA               */
+
 
     0xFD89: 0xAA                                           /*  TAX               */
     0xFD8A: 0xA4,0xC2                                      /*  LDY $C2           */
