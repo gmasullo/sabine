@@ -26,13 +26,15 @@
 
 machine hello {
   options { }
-  states { A, B, H }
+  states : 2 { A, B, H }
   inputs { i0, i1 }
   table {
     lookup s {
       A {
-          i=i0 -> i=i1,s=B -- r
-          i=i1 -> i=i1,s=B -- l
+        lookup i {
+          i0 -> i=i1,s=B -- r
+          i1 -> i=i1,s=B -- l
+        }
       }
       B {
           i=i0 -> i=i1,s=A -- l

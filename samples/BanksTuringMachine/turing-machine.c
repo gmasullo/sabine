@@ -1562,6 +1562,7 @@ static const char * _get_entry_type_string(int i) {
     default:
       assert(0);
   }
+  return 0;
 }
 
 void  tm_dump_machine(turing_machine_t * self) {
@@ -1738,7 +1739,7 @@ int tm_run(turing_machine_t * self,uint64_t max_steps) {
   (_slf)->switch_stmts[++_slf->switch_stmts_ptr] = idx
 
 #define TOP_SWITH_STMT(_slf) \
-  ((_slf)->switch_stmts[_slf->switch_stmts_ptr++]) 
+  ((_slf)->switch_stmts[_slf->switch_stmts_ptr]) 
 
 #define POP_SWITH_STMT(_slf) \
   ((_slf)->switch_stmts[_slf->switch_stmts_ptr--]) 
@@ -1746,8 +1747,6 @@ int tm_run(turing_machine_t * self,uint64_t max_steps) {
 int tm_compile_operation_begin_switch(turing_machine_t * self, target_t var)  {
   int n_entries = 1 << (_GET_TGT_SIZE(var));
   int idx = self->used_entries ++;
-  printf("A switch statement on "); tgt_print(var); printf(" (entries %d)\n",n_entries);
-  printf("%d\n",1 <<(_GET_TGT_SIZE(var)-1));
   self->entries[idx].type = et_switch;
   self->entries[idx].parts = n_entries;
   self->entries[idx].var = var;
@@ -1755,14 +1754,15 @@ int tm_compile_operation_begin_switch(turing_machine_t * self, target_t var)  {
   self->entries[idx].oper_first_indx = self->used_entries;
   SWITCH_ARRAY_PTR(self->entries[idx]) = malloc(n_entries*sizeof(uint64_t));
   memset(SWITCH_ARRAY_PTR(self->entries[idx]),0xff,n_entries*sizeof(uint64_t));
+
   PUSH_SWITH_STMT(self,idx);
   _prepare_entry(self, self->used_entries);
+
   return idx;
 }
 
 void tm_compile_operation_end_switch(turing_machine_t * self) {
   int idx = POP_SWITH_STMT(self);
-  printf("CLOSING SWITHC IDX: %d, N ENTRIES %d\n",idx,self->used_entries);
   int i;
   for(i=self->entries[idx].cond_first_indx; i < self->entries[idx].oper_first_indx; i++) {
     if(self->entries[i].type == et_goto && 
@@ -1780,7 +1780,6 @@ int tm_compile_operation_add_to_switch(turing_machine_t * self, target_t _const)
   }
   self->entries[idx].part_indices[value] = self->entries[idx].oper_first_indx;
   self->entries[idx].oper_first_indx = self->used_entries + 1;
-  printf("ADDING ELEMENT (%d entries) for value %lld idx %d\n",self->used_entries,value,idx);
 
   // goto entry
   int goto_idx = self->used_entries++;
@@ -1793,7 +1792,6 @@ int tm_compile_operation_add_to_switch(turing_machine_t * self, target_t _const)
 }
 
 static void _prepare_entry(turing_machine_t * self, int idx) {
-  printf("PREPARE IDX: %d\n",idx);
   self->entries[idx].level = self->entry_stck_ptr;
   self->entries[idx].oper_first_indx = self->used_operations;
   self->entries[idx].oper_number = 0;

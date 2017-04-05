@@ -1,0 +1,50 @@
+/*
+   current 5-state, 2-symbol best contender (possible busy beaver)
+
+      A   B   C   D   E
+   0  1RB 1RC 1RD 1LA 1RH
+   1  1LC 1RB 0LE 1LD 0LA
+*/
+
+machine hello {
+  options { }
+  states { A, B, C, D, E, H }
+  inputs : 2 { }
+  table {
+    lookup s {
+      A {
+        lookup i {
+          0 -> i=1, s=B -- r
+          1 -> i=1, s=C -- l
+        }
+      }
+      B {
+        lookup i {
+          0 -> i=1, s=C -- r
+          1 -> i=1, s=B -- r
+        }
+      }
+      C {
+        lookup i {
+          0 -> i=1, s=D -- r
+          1 -> i=0, s=E -- l
+        }
+      }
+      D {
+        lookup i {
+          0 -> i=1, s=A -- l
+          1 -> i=1, s=D -- l
+        }
+      }
+      E {
+        lookup i {
+          0 -> i=1, s=H -- r
+          1 -> i=0, s=A -- l
+        }
+      }
+    }
+  }
+}
+
+
+

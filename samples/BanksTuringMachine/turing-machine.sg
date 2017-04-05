@@ -369,6 +369,12 @@ const_value <target>
     int const_id =  tm_add_constant($cxt, bs);
     TGT_INIT($0, TGT_VALUE_KIND_CON,const_id,0,bs->size-1);
   %}
+  | DEC_NUM %{
+    uint16_t value = atoi($1);
+    bitset_t * bs = bs_new_from_uint(value);
+    int const_id =  tm_add_constant($cxt, bs);
+    TGT_INIT($0, TGT_VALUE_KIND_CON,const_id,0,bs->size-1);
+  %}
   | IDENTIFIER %{
     target_t tgt;
     tgt = tm_get_alias($cxt,$1);
