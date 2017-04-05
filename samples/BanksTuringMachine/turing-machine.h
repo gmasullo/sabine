@@ -114,11 +114,6 @@ struct turing_machine_s {
   int               n_inputs;
 
   /* constant pool */
-#if 0
-  bitset_t  * constants_index;
-  int         used_constants;
-  bitset_t *  constant_pool[MAX_CONSTANTS];
-#endif
   constant_pool_t constant_pool;
 
   /* state */
@@ -142,28 +137,38 @@ struct turing_machine_s {
   uint64_t    alloc_reg_stack[NUM_REGISTERS];
   uint64_t    alloc_reg_ptr;
 
-  /* 
-  target compose stack
-
-  this is only used during loading of the machine
-  i found no better place, even if i don't like
-  it to be here
-  */
-  uint64_t    target_stack[NUM_REGISTERS];
-  uint64_t    target_stack_ptr;
   
+
+  /* entry type */
+  enum {
+    et_normal = 0,
+    et_macro,
+    et_switch,
+    et_goto,
+  };
 
   /* transition table */
   struct {
     int level;
-    int is_macro;
+    uint8_t type;
 
     const char * descr;
 
+    /* the following 
+       should go into a union (together) */
+
+    /* 1st part of union */
     int cond_first_indx;
     int cond_number;
     int oper_first_indx;
     int oper_number;
+
+    /* 2nd part of union */
+    int * part_indices;
+    int   parts;
+    target_t var;
+
+
   } entries[MAX_ENTRIES];
   int used_entries;
   int entry_stck_ptr;
@@ -192,7 +197,6 @@ struct turing_machine_s {
   int op_stack_ptr;
 
 
-  //tape_t * tape;
   tape_device_t * tape;
 
   lua_State * lua;
@@ -204,6 +208,24 @@ struct turing_machine_s {
   int      halted;
   uint64_t n_steps;
   int      executed_entry;
+
+
+  // load time info
+  /* this is only used during loading of the machine
+  i found no better place, even if i don't like
+  it to be here */
+
+  /* 
+  target compose stack
+  */
+  uint64_t    target_stack[NUM_REGISTERS];
+  uint64_t    target_stack_ptr;
+
+  /* 
+  switch stmts stack
+  */
+  int         switch_stmts[ENT_MAX_DEPTH];
+  int         switch_stmts_ptr;
 
 
   // options
@@ -240,7 +262,7 @@ void        tm_print_operation(turing_machine_t * self, int i);
 void        tm_print_condition(turing_machine_t * self, int i);
 
 /* the following functions are meant to be used only when the turing machine
-   is being construct:
+   is being constructed:
 */
 int         tm_alloc_register(turing_machine_t *);
 void        tm_free_register(turing_machine_t *, int n);
@@ -258,8 +280,10 @@ void        tm_compile_operation_tree(turing_machine_t * self, int assign_operat
 void        tm_compile_operation_tree_result_from_stack(turing_machine_t * self, int start, target_t value);
 target_t    tm_compile_operation_tree_and_get_result(turing_machine_t * self, target_t expr);
 
-//void        tm_push_register(turing_machine_t *, int reg);
-//int         tm_pop_register(turing_machine_t *);
+int         tm_compile_operation_begin_switch(turing_machine_t * self, target_t var);
+void        tm_compile_operation_end_switch(turing_machine_t * self);
+int         tm_compile_operation_add_to_switch(turing_machine_t * self, target_t _const);
+
 
 
 #endif

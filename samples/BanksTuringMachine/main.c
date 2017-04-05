@@ -190,7 +190,6 @@ static int parse_arguments(int ac, char ** av) {
         break;
       case 's':
         max_steps = atoi(optarg);
-        printf("--->%d\n",max_steps);
         break;
       case '?':
         if (isprint (optopt))

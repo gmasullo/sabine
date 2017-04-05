@@ -322,6 +322,68 @@ table_element
   | cond_definition "{" %{ tm_push_entry($cxt); %} table_elements "}" %{
     tm_pop_entry($cxt);
   %}
+  | switch_stmt
+  ;
+
+
+switch_stmt 
+  : LOOKUP  op_lvalue %{ tm_compile_operation_begin_switch($cxt,$2); %} "{" switch_stmt_parts "}" %{
+      tm_compile_operation_end_switch($cxt);
+    %}
+  ;
+
+switch_stmt_parts
+  : switch_stmt_parts switch_stmt_part
+  | switch_stmt_part
+  ;
+
+switch_stmt_part
+  : const_value "{" table_elements "}" %{
+    if(tm_compile_operation_add_to_switch($cxt, $1)) {
+      printf("ERROR: invalid constant value for lookup at %d\n",$l_1);
+      exit(1);
+    }
+  %}
+  | const_value "->" stmts_definition  "--" direction_spec %{
+    if($5 == 1) 
+      tm_add_head_move($cxt, tm_op_move_rite);
+    else {if($5 == -1) 
+      tm_add_head_move($cxt, tm_op_move_left);
+    }
+    tm_table_close_entry($cxt,0);
+    tm_compile_operation_add_to_switch($cxt, $1);
+  %}
+  ;
+
+const_value <target>
+  : HEX_NUM %{
+    uint64_t value = strtoll($1,0,16);
+    int n_bits = (strlen($1)-2) * 4;
+    bitset_t * bs = bs_new(n_bits);
+    bs_set_from_value(bs, value, 0, n_bits-1);
+    int const_id =  tm_add_constant($cxt, bs);
+    TGT_INIT($0, TGT_VALUE_KIND_CON,const_id,0,bs->size-1);
+  %}
+  | BIN_NUM %{
+    bitset_t * bs = bs_new_from_bin_string($1);
+    int const_id =  tm_add_constant($cxt, bs);
+    TGT_INIT($0, TGT_VALUE_KIND_CON,const_id,0,bs->size-1);
+  %}
+  | IDENTIFIER %{
+    target_t tgt;
+    tgt = tm_get_alias($cxt,$1);
+    if(tgt != TGT_INVALID && !(TGT_IS_REG(tgt) || TGT_IS_INP(tgt))) {
+      $0 = tgt;
+    } else {
+      int const_id = tm_get_symbol($cxt,$1);
+      if(const_id < 0) {
+        printf("Error: symbol '%s' not defined\n",$1);
+        exit(1);
+      }
+      int size = cp_get_constant_size(&$cxt->constant_pool,const_id);
+      TGT_INIT($0, TGT_VALUE_KIND_CON,const_id,0,size-1);
+    }
+  %}
   ;
 
 cond_definition
@@ -563,6 +625,7 @@ name <string>
 
 // main tokenizer tokens
 MACHINE         := "machine"
+LOOKUP         := "lookup"
 TAPE            := "tape"
 STATES          := "states"
 ALIASES         := "aliases"

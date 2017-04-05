@@ -67,6 +67,7 @@ static void __tm_push_register(turing_machine_t * self, int reg);
 #define TGT_IS_SPECIAL_REG(_tgt)  ((TGT_READ_INDX(_tgt) >= REG_FIRST_SPECIAL_REG) && (TGT_READ_INDX(_tgt) <= REG_LAST_SPECIAL_REG))
 
 static int tm_add_operation(turing_machine_t * self, uint8_t op, target_t res, target_t left, target_t rite);
+static void _prepare_entry(turing_machine_t * self, int idx);
 
 
 
@@ -188,7 +189,7 @@ static void _assign_value_to_target(turing_machine_t * self, target_t tgt, uint6
       TD_CALL(self->tape,write,value);
       break;
     default:
-      assert(0 && "Invalid target type");
+      assert(0 && "INTERNAL ERROR: Invalid target type");
   }
 }
 
@@ -508,27 +509,45 @@ int tm_execute_step(turing_machine_t * self,struct callbacks * callbacks) {
   }
 
   int i=0;
-  for(i=0; i<self->used_entries;) {
-    if(self->entries[i].is_macro) {
-      if(_check_conditions_for_entry(self,i)) {
-        i++;
-        _exec_callback(self,callbacks->on_cond_match);
-      } else {
-        assert(i<self->entries[i].oper_first_indx);
-        i=self->entries[i].oper_first_indx;
-        assert(i<=self->used_entries);
-      }
-    } else {
-      if(_check_conditions_for_entry(self,i)) {
-        _exec_callback(self,callbacks->on_cond_match);
-        _execute_operations_for_entry(self,i);
-        res = 1;
-        self->n_steps++;
-        if(self->trace_level >= trace_normal) 
-          printf("      executed entry %d\n",i);
+  for(i=0; i<self->used_entries && res == 0;) {
+    switch(self->entries[i].type) {
+      case et_macro:
+        if(_check_conditions_for_entry(self,i)) {
+          i++;
+          _exec_callback(self,callbacks->on_cond_match);
+        } else {
+          assert(i<self->entries[i].oper_first_indx);
+          i=self->entries[i].oper_first_indx;
+          assert(i<=self->used_entries);
+        }
         break;
-      }
-      i++;
+      case et_normal:
+        if(_check_conditions_for_entry(self,i)) {
+          _exec_callback(self,callbacks->on_cond_match);
+          _execute_operations_for_entry(self,i);
+          res = 1;
+          self->n_steps++;
+          if(self->trace_level >= trace_normal) 
+            printf("      executed entry %d\n",i);
+          break;
+        }
+        i++;
+        break;
+      case et_goto:
+        i=self->entries[i].oper_first_indx;
+        break;
+      case et_switch:
+        {
+          uint64_t value = _extract_value_from_target(self,self->entries[i].var);
+          assert(value < self->entries[i].parts); // this is garanteed by the parser
+          if(self->entries[i].part_indices[value] != -1) 
+            i = self->entries[i].part_indices[value];
+          else
+            i=self->entries[i].oper_first_indx;
+        }
+        break;
+      default:
+        assert(0 && "INTERNAL ERROR: Invalid entry type");
     }
   }
   return res;
@@ -840,12 +859,14 @@ int tm_add_state_label(turing_machine_t * self, const char * state_label) {
 
   state->const_id = const_id;
 
+#if 0
     printf("Defined State: '%s'  recorded at const_id %d - value: %04llx, bitset: ",state->name,
         state->const_id,
         cp_get_constant(&self->constant_pool,state->const_id, 0, bs->size-1));
         //state->id);
     bs_print(bs);
     printf("\n");
+#endif
 
   HASH_ADD_KEYPTR( hh, self->states, state->name, strlen(state->name), state );
   return state->id;
@@ -933,18 +954,10 @@ void tm_add_callback_execute(turing_machine_t * self, int id) {
   tm_add_operation(self,tm_op_callback_execute,tgt,TGT_INVALID,TGT_INVALID);
 }
 
-#if 0
-void tm_add_store_at_address(turing_machine_t * self, target_t address, target_t value) {
-  tgt_print(address); printf("\n");
-  tgt_print(value); printf("\n");
-  tm_add_operation(self,tm_op_write_at,address,value,TGT_INVALID);
-}
-#endif
-
 void tm_push_entry(turing_machine_t * self) {
   int ent_idx = ++self->used_entries;
 
-  self->entries[ent_idx-1].is_macro = 1;
+  self->entries[ent_idx-1].type = et_macro;
 
   self->entry_stck[self->entry_stck_ptr ++] = ent_idx-1;
   assert(self->entry_stck_ptr<=ENT_MAX_DEPTH);
@@ -1422,6 +1435,9 @@ void tm_add_condition(turing_machine_t * self, target_t left, target_t rite, voi
     self->entries[self->used_entries].cond_number++;
   assert(self->used_conditions < MAX_CONDITIONS);
 
+  if(cond_idx != self->used_conditions) {
+    printf("---->COND_IDX: %d\n",self->used_conditions);
+  }
   assert(cond_idx == self->used_conditions);
 
   self->used_conditions++;
@@ -1533,6 +1549,20 @@ void tm_print_operation(turing_machine_t * self, int i) {
 }
 
 
+static const char * _get_entry_type_string(int i) {
+  switch(i) {
+    case et_normal:
+      return "normal";
+    case et_macro:
+      return "macro";
+    case et_switch:
+      return "switch";
+    case et_goto:
+      return "goto";
+    default:
+      assert(0);
+  }
+}
 
 void  tm_dump_machine(turing_machine_t * self) {
   printf("Machine: '%s'\n",self->name);
@@ -1550,17 +1580,36 @@ void  tm_dump_machine(turing_machine_t * self) {
   for(i=0;i<self->used_entries;i++) {
     int level = self->entries[i].level;
     indent(level);
-    printf("[%02d] level: %d, # conds: %d, # opers: %d, is macro? %s",
+    printf("[%02d] level: %d, # conds: %d, # opers: %d, type:  %s",
         i,self->entries[i].level,
         self->entries[i].cond_number,
         self->entries[i].oper_number,
-        self->entries[i].is_macro?"yes":"no");
-    if(self->entries[i].is_macro) 
+        _get_entry_type_string(self->entries[i].type));
+    if(self->entries[i].type == et_macro) 
       printf(", next is %d\n",self->entries[i].oper_first_indx);
+    else if(self->entries[i].type == et_goto) {
+      printf(", next is %d\n",self->entries[i].oper_first_indx);
+    } else if(self->entries[i].type == et_switch) {
+      printf(" n entries: %d",
+          self->entries[i].parts);
+      printf(", next is %d, first is %d\n",
+          self->entries[i].oper_first_indx,
+          self->entries[i].cond_first_indx);
+      int j;
+      printf("      on "); tgt_print(self->entries[i].var); printf("\n");
+      for(j=0; j<self->entries[i].parts; j++) {
+         if(j%4 == 0)
+           printf("      ");
+         printf("%3d -> %3d ",j,self->entries[i].part_indices[j]);
+         if(j%4 == 3)
+           printf("\n");
+      }
+      if(j%4 != 0) 
+        printf("\n");
+    }
     else
       printf("\n");
     indent(level);
-    printf("if {\n");
     first_j = self->entries[i].cond_first_indx;
     last_j = self->entries[i].cond_first_indx + self->entries[i].cond_number;
     for(j=first_j;j<last_j;j++)  {
@@ -1568,11 +1617,9 @@ void  tm_dump_machine(turing_machine_t * self) {
       printf("    "); tm_print_condition(self,j); printf("\n");
     }
     indent(level);
-    printf("}\n");
 
     if(self->entries[i].oper_number) {
       indent(level);
-      printf("then {\n");
       first_j = self->entries[i].oper_first_indx;
       last_j = self->entries[i].oper_first_indx + self->entries[i].oper_number;
       for(j=first_j;j<last_j;j++)  {
@@ -1580,8 +1627,6 @@ void  tm_dump_machine(turing_machine_t * self) {
         printf("    "); tm_print_operation(self,j); printf("\n");
       }
       indent(level);
-      printf("}\n");
-
     }
   }
 }
@@ -1686,4 +1731,73 @@ int tm_run(turing_machine_t * self,uint64_t max_steps) {
   return self->n_steps;
 }
 
+#define SWITCH_ARRAY_PTR(ent) \
+  ((ent).part_indices)
 
+#define PUSH_SWITH_STMT(_slf,idx) \
+  (_slf)->switch_stmts[++_slf->switch_stmts_ptr] = idx
+
+#define TOP_SWITH_STMT(_slf) \
+  ((_slf)->switch_stmts[_slf->switch_stmts_ptr++]) 
+
+#define POP_SWITH_STMT(_slf) \
+  ((_slf)->switch_stmts[_slf->switch_stmts_ptr--]) 
+
+int tm_compile_operation_begin_switch(turing_machine_t * self, target_t var)  {
+  int n_entries = 1 << (_GET_TGT_SIZE(var));
+  int idx = self->used_entries ++;
+  printf("A switch statement on "); tgt_print(var); printf(" (entries %d)\n",n_entries);
+  printf("%d\n",1 <<(_GET_TGT_SIZE(var)-1));
+  self->entries[idx].type = et_switch;
+  self->entries[idx].parts = n_entries;
+  self->entries[idx].var = var;
+  self->entries[idx].cond_first_indx = self->used_entries;
+  self->entries[idx].oper_first_indx = self->used_entries;
+  SWITCH_ARRAY_PTR(self->entries[idx]) = malloc(n_entries*sizeof(uint64_t));
+  memset(SWITCH_ARRAY_PTR(self->entries[idx]),0xff,n_entries*sizeof(uint64_t));
+  PUSH_SWITH_STMT(self,idx);
+  _prepare_entry(self, self->used_entries);
+  return idx;
+}
+
+void tm_compile_operation_end_switch(turing_machine_t * self) {
+  int idx = POP_SWITH_STMT(self);
+  printf("CLOSING SWITHC IDX: %d, N ENTRIES %d\n",idx,self->used_entries);
+  int i;
+  for(i=self->entries[idx].cond_first_indx; i < self->entries[idx].oper_first_indx; i++) {
+    if(self->entries[i].type == et_goto && 
+      self->entries[i].oper_first_indx == idx) 
+      self->entries[i].oper_first_indx = self->entries[idx].oper_first_indx;
+  }
+}
+
+int tm_compile_operation_add_to_switch(turing_machine_t * self, target_t _const) {
+  int idx = TOP_SWITH_STMT(self);
+  assert(TGT_IS_CON(_const));
+  uint64_t value = _extract_value_from_target(self,_const);
+  if(value > self->entries[idx].parts) {
+    return -1;
+  }
+  self->entries[idx].part_indices[value] = self->entries[idx].oper_first_indx;
+  self->entries[idx].oper_first_indx = self->used_entries + 1;
+  printf("ADDING ELEMENT (%d entries) for value %lld idx %d\n",self->used_entries,value,idx);
+
+  // goto entry
+  int goto_idx = self->used_entries++;
+  self->entries[goto_idx].type = et_goto;
+  self->entries[goto_idx].oper_first_indx = idx;
+
+  // preprare next entry
+  _prepare_entry(self, self->used_entries);
+  return 0;
+}
+
+static void _prepare_entry(turing_machine_t * self, int idx) {
+  printf("PREPARE IDX: %d\n",idx);
+  self->entries[idx].level = self->entry_stck_ptr;
+  self->entries[idx].oper_first_indx = self->used_operations;
+  self->entries[idx].oper_number = 0;
+
+  self->entries[idx].cond_first_indx = self->used_conditions;
+  self->entries[idx].cond_number = 0;
+}
