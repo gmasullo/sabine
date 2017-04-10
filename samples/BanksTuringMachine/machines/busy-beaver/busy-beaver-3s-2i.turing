@@ -1,0 +1,25 @@
+/*
+3-state, 2-symbol busy beaver
+  A   B   C
+0 1RB 0RC 1LC
+1 1RH 1RB 1LA
+*/
+
+machine hello {
+  options { }
+  states { A, B, C, H }
+  inputs { i0, i1 }
+  table {
+    s=A,i=i0 -> i=i1,s=B -- r
+    s=A,i=i1 -> i=i1,s=H -- r
+
+    s=B,i=i0 -> i=i0,s=C -- r
+    s=B,i=i1 -> i=i1,s=B -- r
+
+    s=C,i=i0 -> i=i1,s=C -- l
+    s=C,i=i1 -> i=i1,s=A -- l
+  }
+}
+
+
+
