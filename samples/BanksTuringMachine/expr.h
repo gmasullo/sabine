@@ -23,11 +23,19 @@ enum {
   TGT_MASK_FROM = 0x000ffc00,
   TGT_SHFT_FROM = 10,
 
+  TGT_MASK_CON_INDX = 0x3ffffc00,
+  TGT_SHFT_CON_INDX = 10,
+
   TGT_MASK_TO   = 0x000003ff,
   TGT_SHFT_TO   = 0,
 
   TGT_INVALID   = 0xbff00000
 };
+
+#define TGT_IS_REG(tgt) (TGT_READ_KIND(tgt) == TGT_VALUE_KIND_REG)
+#define TGT_IS_CON(tgt) (TGT_READ_KIND(tgt) == TGT_VALUE_KIND_CON)
+#define TGT_IS_STA(tgt) (TGT_READ_KIND(tgt) == TGT_VALUE_KIND_STA)
+#define TGT_IS_INP(tgt) (TGT_READ_KIND(tgt) == TGT_VALUE_KIND_INP)
 
 #define TGT_READ(vle,msk,shft)       (((vle)&(msk))>>(shft))
 #define TGT_WRITE(dst,src,msk,shft) ((dst)=(((dst)&~(msk))|(((src)<<(shft))&(msk))))
@@ -35,6 +43,22 @@ enum {
 #define TGT_WRITE_KIND(dst,knd)      TGT_WRITE(dst,knd,TGT_MASK_KIND,TGT_SHFT_KIND)
 #define TGT_READ_KIND(vle)           TGT_READ(vle,TGT_MASK_KIND,TGT_SHFT_KIND)
 
+#define TGT_WRITE_INDX(dst,knd)      (TGT_IS_CON(dst)?    \
+                                         TGT_WRITE(dst,knd,TGT_MASK_CON_INDX,TGT_SHFT_CON_INDX) :\
+                                         TGT_WRITE(dst,knd,TGT_MASK_INDX,TGT_SHFT_INDX))
+#define TGT_READ_INDX(vle)           (TGT_IS_CON(vle)? \
+                                      TGT_READ(vle,TGT_MASK_CON_INDX,TGT_SHFT_CON_INDX) :\
+                                      TGT_READ(vle,TGT_MASK_INDX,TGT_SHFT_INDX))
+
+#define TGT_WRITE_FROM(dst,knd)      (TGT_IS_CON(dst)? 0 :\
+                                       TGT_WRITE(dst,knd,TGT_MASK_FROM,TGT_SHFT_FROM))
+#define TGT_READ_FROM(vle)           (TGT_IS_CON(vle)? 0 :\
+                                      TGT_READ(vle,TGT_MASK_FROM,TGT_SHFT_FROM))
+
+#define TGT_WRITE_TO(dst,knd)      TGT_WRITE(dst,knd,TGT_MASK_TO,TGT_SHFT_TO)
+#define TGT_READ_TO(vle)           TGT_READ(vle,TGT_MASK_TO,TGT_SHFT_TO)
+
+#if 0
 #define TGT_WRITE_INDX(dst,knd)      TGT_WRITE(dst,knd,TGT_MASK_INDX,TGT_SHFT_INDX)
 #define TGT_READ_INDX(vle)           TGT_READ(vle,TGT_MASK_INDX,TGT_SHFT_INDX)
 
@@ -43,6 +67,7 @@ enum {
 
 #define TGT_WRITE_TO(dst,knd)      TGT_WRITE(dst,knd,TGT_MASK_TO,TGT_SHFT_TO)
 #define TGT_READ_TO(vle)           TGT_READ(vle,TGT_MASK_TO,TGT_SHFT_TO)
+#endif
 
 #define TGT_INIT(tgt,kind,indx,from,to) \
   (TGT_WRITE_KIND(tgt,kind),\
@@ -50,10 +75,6 @@ enum {
    TGT_WRITE_FROM(tgt,from),\
    TGT_WRITE_TO(tgt,to))
 
-#define TGT_IS_REG(tgt) (TGT_READ_KIND(tgt) == TGT_VALUE_KIND_REG)
-#define TGT_IS_CON(tgt) (TGT_READ_KIND(tgt) == TGT_VALUE_KIND_CON)
-#define TGT_IS_STA(tgt) (TGT_READ_KIND(tgt) == TGT_VALUE_KIND_STA)
-#define TGT_IS_INP(tgt) (TGT_READ_KIND(tgt) == TGT_VALUE_KIND_INP)
 
 #define TGT_IS_INVALID(tgt) ((tgt) == TGT_INVALID)
 

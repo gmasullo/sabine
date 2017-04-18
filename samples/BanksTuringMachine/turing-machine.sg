@@ -471,7 +471,10 @@ op_lvalue_list <int_const>
 
 expr <target>
   : expr "^!" expr  %{ $0=tm_add_operation_tree_node($cxt, tm_op_extend_signed, $1, $3); %}
-  | expr "^"  expr  %{ $0=tm_add_operation_tree_node($cxt, tm_op_extend, $1, $3); %}
+  | expr "^"  expr  %{ 
+    $0=tm_add_operation_tree_node($cxt, tm_op_extend, $1, $3);
+    printf("EXTEND: "); tgt_print($1); printf("--"); tgt_print($3); printf("\n");
+    %}
   | expr "xor"  expr  %{ $0=tm_add_operation_tree_node($cxt, tm_op_xor, $1, $3); %}
   | expr ":"  expr  %{ $0=tm_add_operation_tree_node($cxt, tm_op_compose, $1, $3); %}
   | expr "&"  expr  %{ $0=tm_add_operation_tree_node($cxt, tm_op_and,   $1, $3); %}

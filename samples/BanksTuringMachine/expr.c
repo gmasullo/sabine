@@ -188,6 +188,7 @@ void tgt_print(target_t tgt) {
           TGT_READ_FROM(tgt),
           TGT_READ_TO(tgt));
       break;
+
     case TGT_VALUE_KIND_CON:
       printf("CONST_%d[%d:%d]",
           TGT_READ_INDX(tgt),

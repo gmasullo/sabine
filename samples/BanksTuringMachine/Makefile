@@ -2,6 +2,7 @@ sources= main.c turing-machine.c expr.c tape.c c64ram.c tape-device.c constant-p
 externals=lua-5.3.4/src/liblua.a
 platform=macosx
 includes=-Ilua-5.3.4/src
+examples=c64.turing
 
 #gcc_defines += -DSAB_TRACE
 #gcc_defines += -DGET_CONSTANT_AS_FUNCTION
@@ -32,8 +33,10 @@ parser_name=parser
 objs= $(parser_name).o $(sources:.c=.o) 
 dep_files=$(sources:.c=.d)
 
-all: turing
+all: turing examples
 
+examples:
+	@cd machines && make c64
 turing: $(objs) $(externals)
 	$(call echo,LNK,$^)
 	@gcc -o turing $^
@@ -61,6 +64,7 @@ clean:
 	$(call g_rm,*.pyc)
 	$(call g_rm,turing)
 	$(call g_rm,grammar.output)
+	@cd machines && make clean
 
 clean_ext:
 	@cd lua-5.3.4/src && make clean
@@ -74,7 +78,7 @@ dump_me:
 	@echo  "Dep files    :" $(dep_files)
 	@echo  "External     :" $(externals)
 
-.PHONY: clean dump_me 
+.PHONY: clean dump_me  examples
 
 -include $(dep_files)
 # vim:set noexpandtab:

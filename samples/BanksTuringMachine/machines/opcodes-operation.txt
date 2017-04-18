@@ -1,0 +1,128 @@
+*direct 0x20 
+     OP_TEMP_16 = hp
+     hp = OP16
+     @SP_16 = OP_TEMP_HI
+     SP = SP - 1
+     @SP_16 = OP_TEMP
+     SP = SP - 1
+*direct 0x4c
+    hp = OP16
+*direct 0x6c  
+    hp = @OP16
+*opcode CMP
+  %LOAD% OP1
+  OP1 = A - OP1
+  FLG_C = (OP1 ^ 9) < 256
+  FLG_S = (OP1 & 0x80) != 0
+  FLG_Z = OP1 == 0
+*opcode CPX
+*opcode CPY
+*opcode ADC
+*opcode ROR
+*opcode AND
+*opcode PLP
+*opcode PHA
+*opcode SBC
+*opcode BRK
+*opcode PLA
+*opcode NOP
+*opcode INC
+*opcode ORA
+*opcode PHP
+*opcode EOR
+*opcode DEC
+*opcode ROL
+*opcode RTI
+*opcode LSR
+*opcode RTS
+*opcode BIT
+*opcode ASL
+
+
+*opcode LDA
+    %LOAD% A
+    %SET_SIGN% A 
+    %SET_ZERO% A 
+*opcode STA
+    %STORE% A
+*opcode INX
+    X = X + 1
+    %SET_SIGN% X 
+    %SET_ZERO% X 
+*opcode INY
+    Y = Y + 1
+    %SET_SIGN% Y 
+    %SET_ZERO% Y 
+*opcode DEX
+    X = X - 1
+    %SET_SIGN% X 
+    %SET_ZERO% X 
+*opcode DEY
+    Y = Y - 1
+    %SET_SIGN% Y 
+    %SET_ZERO% Y 
+*opcode TAX
+    X = A
+    %SET_SIGN% X 
+    %SET_ZERO% X 
+*group BPL
+    %BR_CLR% FLG_S
+*group BCC
+    %BR_CLR% FLG_C
+*opcode TSX
+    X = STREG
+    %SET_SIGN% X
+    %SET_ZERO% X 
+*opcode TXA
+    A = X
+    %SET_SIGN% A
+    %SET_ZERO% A 
+*opcode STY
+    %STORE% Y 
+*opcode CLI
+    FLG_I = 0
+*group BEQ
+    %BR_SET% FLG_Z
+*opcode JMP
+    hp = OP16
+*group BMI
+    %BR_SET% FLG_S
+*opcode TAY
+    Y = A
+    %SET_SIGN% Y
+    %SET_ZERO% Y 
+*opcode SED
+    FLG_D = 1
+*opcode LDY
+    %LOAD% Y
+*opcode SEC
+    FLG_C = 1
+*opcode LDX
+    %LOAD% X
+    %SET_SIGN% X
+    %SET_ZERO% X 
+*opcode TXS
+    STREG = X
+*opcode SEI
+    FLG_I = 1
+*group BVS
+    %BR_SET% FLG_V 
+*opcode CLD
+    FLG_D = 0 
+*opcode CLC
+    FLG_C = 0 
+*group BCS
+    %BR_SET% FLG_C
+*opcode CLV
+    FLG_V = 0
+*opcode STX
+    %STORE% X
+*group BNE
+    %BR_CLR% FLG_Z 
+*opcode TYA
+    A = Y
+    %SET_SIGN% A 
+    %SET_ZERO% A 
+*group BVC
+    %BR_CLR% FLG_V 
+

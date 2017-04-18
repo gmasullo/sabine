@@ -859,15 +859,6 @@ int tm_add_state_label(turing_machine_t * self, const char * state_label) {
 
   state->const_id = const_id;
 
-#if 0
-    printf("Defined State: '%s'  recorded at const_id %d - value: %04llx, bitset: ",state->name,
-        state->const_id,
-        cp_get_constant(&self->constant_pool,state->const_id, 0, bs->size-1));
-        //state->id);
-    bs_print(bs);
-    printf("\n");
-#endif
-
   HASH_ADD_KEYPTR( hh, self->states, state->name, strlen(state->name), state );
   return state->id;
 }
@@ -927,21 +918,7 @@ int tm_get_symbol(turing_machine_t * self, const char * name) {
 int tm_add_constant(turing_machine_t * self, bitset_t * value) {
   return cp_add_constant(&self->constant_pool,
       bs_extract_bits(value,0,value->size),value->size);
-#if 0
-  // TODO: add code to find if the constant is arealdz defined
-  int id = self->used_constants++;
-  // TODO: check if maximum number has reached before inserting into the array
-  self->constant_pool[id] = value;
-  return id;
-#endif
 }
-
-#if 0
-bitset_t *  tm_get_constant(turing_machine_t * self, int idx) {
-  assert(idx>=0 && idx<self->used_constants);
-  return self->constant_pool[idx];
-}
-#endif
 
 void tm_add_head_move(turing_machine_t * self, int op) {
   tm_add_operation(self,op,TGT_INVALID,TGT_INVALID,TGT_INVALID);
@@ -1075,7 +1052,15 @@ static const char * _get_oper_label(int op) {
     case tm_op_move_rite:   return "move_rite";
     case tm_op_arith_sl:   return "arit_shift_left";
     case tm_op_arith_sr:   return "arit_shift_rite";
-    default:           assert(0);
+    case tm_op_read_at:  return "read_at";
+    case tm_op_write_at: return "write_at";
+    case tm_op_extend_signed: return "extend_signed";
+    case tm_op_eq: return "equ";
+    case tm_op_not_eq: return "not_eq";
+    case tm_op_extend: return "extend";
+    case tm_op_lt: return "less_than";
+    case tm_op_gt: return "greater_than";
+    default:  printf("<<<%d>>>\n",op);         assert(0);
   }
   return 0;
 }
@@ -1123,6 +1108,10 @@ generate(T) =
 static target_t _check_and_adjust_sizes(turing_machine_t * self,int op, target_t res, target_t left, target_t rite) {
   int max;
 
+  printf("OPER: '%s'", _get_oper_label(op));
+  printf("LEFT: "); tgt_print(left); 
+  printf("  RITE: "); tgt_print(rite);  
+  printf("  RES: "); tgt_print(res);  printf("\n");
   // TODO: reorganize this function to handle different 
   // combination of operand/sizes according to op.
   // the starting point is the below switch stmt.
@@ -1157,7 +1146,8 @@ static target_t _check_and_adjust_sizes(turing_machine_t * self,int op, target_t
         }
       case tm_op_write_at:
         {
-          int value_size = TGT_READ_TO(left) - TGT_READ_FROM(left) + 1;
+          //int value_size = TGT_READ_TO(left) - TGT_READ_FROM(left) + 1;
+          int value_size = _GET_TGT_SIZE(left);
           if(value_size > self->inp_bit_size) 
             return TGT_INVALID;
           return res;
@@ -1179,14 +1169,15 @@ static target_t _check_and_adjust_sizes(turing_machine_t * self,int op, target_t
         }
       case tm_op_compose:
         {
-          int left_size = TGT_READ_TO(left) - TGT_READ_FROM(left) + 1;
-          int rite_size = TGT_READ_TO(rite) - TGT_READ_FROM(rite) + 1;
+          int left_size = _GET_TGT_SIZE(left); //TGT_READ_TO(left) - TGT_READ_FROM(left) + 1;
+          int rite_size = _GET_TGT_SIZE(rite); //TGT_READ_TO(rite) - TGT_READ_FROM(rite) + 1;
           if(TGT_IS_REG(res)) { // we can adjust !
             TGT_WRITE_FROM(res,0);
             TGT_WRITE_TO(res,left_size + rite_size - 1);
             return res;
           } else {
-            assert(left_size + rite_size == TGT_READ_TO(res) - TGT_READ_FROM(res) + 1);
+            //assert(left_size + rite_size == TGT_READ_TO(res) - TGT_READ_FROM(res) + 1);
+            assert(left_size + rite_size == _GET_TGT_SIZE(res));
           }
 
         }
@@ -1199,6 +1190,8 @@ static target_t _check_and_adjust_sizes(turing_machine_t * self,int op, target_t
           assert(value <= 32);
           TGT_WRITE_FROM(res,0);
           TGT_WRITE_TO(res,value-1);
+          printf("SOKKOLO\n");
+          printf("<<<"); tgt_print(res); printf(",%lld>>>\n",value);
           return res;
         } else {
           uint64_t value = _extract_value_from_target(self,rite);
@@ -1267,19 +1260,19 @@ static target_t _check_and_adjust_sizes(turing_machine_t * self,int op, target_t
 
 old_impl:
   if(!TGT_IS_INVALID(left)) {
-    int size_left = TGT_READ_TO(left) - TGT_READ_FROM(left) + 1;
+    int size_left = _GET_TGT_SIZE(left); //TGT_READ_TO(left) - TGT_READ_FROM(left) + 1;
     max = size_left;
     if(max > 64) {
-      fprintf(stderr,"ERROR: operand too big (max 64 bits)\n");
+      fprintf(stderr,"ERROR: left operand too big (max 64 bits)\n");
       exit(1);
     }
   }
 
   if(!TGT_IS_INVALID(rite)) {
-    int size_rite = TGT_READ_TO(rite) - TGT_READ_FROM(rite) + 1;
+    int size_rite = _GET_TGT_SIZE(rite); //TGT_READ_TO(rite) - TGT_READ_FROM(rite) + 1;
     max = max < size_rite ? size_rite : max;
     if(size_rite > 64) {
-      fprintf(stderr,"ERROR: operand too big (max 64 bits)\n");
+      fprintf(stderr,"ERROR: rite operand too big (max 64 bits) "); tgt_print(rite); printf("\n");
       exit(1);
     }
   }
@@ -1290,7 +1283,7 @@ old_impl:
     TGT_WRITE_FROM(res,0);
     TGT_WRITE_TO(res,max-1);
   } else {
-    int size_res = TGT_READ_TO(res) - TGT_READ_FROM(res) + 1;
+    int size_res = _GET_TGT_SIZE(res); //TGT_READ_TO(res) - TGT_READ_FROM(res) + 1;
     if(size_res < max) {
       printf("1-"); tgt_print(res); printf("\n");
       printf("2-"); tgt_print(left); printf("\n");
