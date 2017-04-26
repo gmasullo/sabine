@@ -9,32 +9,103 @@
     hp = OP16
 *direct 0x6c  
     hp = @OP16
+*direct 0x60
+    SP  = SP + 1
+    OP1 = @SP_16
+    SP  =  SP + 1
+    OP2 = @SP_16
+    hp = OP16
 *opcode CMP
   %LOAD% OP1
   OP1 = A - OP1
   FLG_C = (OP1 ^ 9) < 256
   FLG_S = (OP1 & 0x80) != 0
   FLG_Z = OP1 == 0
+*opcode AND
+  %LOAD% OP1
+  A = A & OP1
+  %SET_SIGN% A 
+  %SET_ZERO% A 
+
+*opcode ORA
+  %LOAD% OP1
+  A = A | OP1
+  %SET_SIGN% A 
+  %SET_ZERO% A 
+
+*opcode INC
+  %LOAD% OP_TEMP
+  OP_TEMP = OP_TEMP + 1
+  %SET_SIGN% OP_TEMP 
+  %SET_ZERO% OP_TEMP 
+  FLG_C = (OP_TEMP == 0)
+  %STORE% OP_TEMP
+
+*opcode DEC
+  %LOAD% OP_TEMP
+  OP_TEMP = OP_TEMP - 1
+  %SET_SIGN% OP_TEMP 
+  %SET_ZERO% OP_TEMP 
+  FLG_C = (OP_TEMP == 0)
+  %STORE% OP_TEMP
+
 *opcode CPX
+  %LOAD% OP_TEMP
+  OP_TEMP_HI = 0
+  OP_TEMP_16 = (X ^ 16) - OP_TEMP_16
+  FLG_C = (OP_TEMP_16 < 0x100)
+  %SET_SIGN% OP_TEMP
+  %SET_ZERO% OP_TEMP
+
 *opcode CPY
+  %LOAD% OP_TEMP
+  OP_TEMP_HI = 0
+  OP_TEMP_16 = (Y ^ 16) - OP_TEMP_16
+  FLG_C = (OP_TEMP_16 < 0x100)
+  %SET_SIGN% OP_TEMP
+  %SET_ZERO% OP_TEMP
+
+*opcode PHA
+  @SP_16 = A
+  SP = SP - 1
+
+*opcode PHP
+  @SP_16 = STREG
+  SP = SP - 1
+
+*opcode NOP
+  A = A
+
+*opcode BRK
+  OP16 = hp + 1
+  @SP_16 = OP2
+  SP = SP - 1
+  @SP_16 = OP1
+  SP = SP - 1
+  FLG_B = 1
+  @SP_16 = STREG
+  SP = SP - 1
+  FLG_I = 1
+  OP1 = @ 0xFFFE
+  OP2 = @ 0xFFFF
+  hp = OP16
+
+*opcode SBC
+  %LOAD% OP_TEMP
+  OP_TEMP_16 = A - OP_TEMP - (FLG_C ^ 8)
+  FLG_S = ((OP_TEMP & 0x80) == 0)
+  FLG_Z = A == 0
+  FLG_V = ((A xor OP_TEMP) & 0x80) && ((A xor OP1) & 0x80)
+  A = OP_TEMP
+
 *opcode ADC
 *opcode ROR
-*opcode AND
 *opcode PLP
-*opcode PHA
-*opcode SBC
-*opcode BRK
 *opcode PLA
-*opcode NOP
-*opcode INC
-*opcode ORA
-*opcode PHP
 *opcode EOR
-*opcode DEC
 *opcode ROL
 *opcode RTI
 *opcode LSR
-*opcode RTS
 *opcode BIT
 *opcode ASL
 

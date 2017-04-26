@@ -10,6 +10,11 @@
 #include <lauxlib.h>
 #include <lualib.h>
 
+
+enum {
+  ERR_WRONG_OPERANDS_SIZE = -1,
+};
+
 typedef struct turing_machine_s turing_machine_t;
 typedef struct cond_node_s      cond_node_t;
 typedef struct symbol_s         symbol_t;
@@ -276,8 +281,8 @@ target_t    tm_add_operation_tree_node(turing_machine_t *, uint8_t op, target_t 
 void        tm_add_head_move(turing_machine_t * self, int op);
 void        tm_add_callback_execute(turing_machine_t * self, int id);
 
-void        tm_compile_operation_tree(turing_machine_t * self, int assign_operator,target_t assignee, target_t rite);
-void        tm_compile_operation_tree_result_from_stack(turing_machine_t * self, int start, target_t value);
+int         tm_compile_operation_tree(turing_machine_t * self, int assign_operator,target_t assignee, target_t rite);
+int         tm_compile_operation_tree_result_from_stack(turing_machine_t * self, int start, target_t value);
 target_t    tm_compile_operation_tree_and_get_result(turing_machine_t * self, target_t expr);
 
 int         tm_compile_operation_begin_switch(turing_machine_t * self, target_t var);

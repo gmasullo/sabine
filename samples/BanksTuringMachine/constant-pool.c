@@ -30,7 +30,7 @@ int cp_add_constant(constant_pool_t * self, uint64_t value, int size) {
   HASH_FIND( hh, self->hash, &value, sizeof(value), item );
 
   if(item) {
-    printf("Value %lld already created at index %d\n",value,item->idx);
+   // printf("Value %lld already created at index %d\n",value,item->idx);
     return item->idx;
   }
   int idx = self->used_constants ++;
@@ -38,6 +38,8 @@ int cp_add_constant(constant_pool_t * self, uint64_t value, int size) {
   self->store[idx].value = value;
   self->store[idx].size = size;
   self->store[idx].idx = idx;
+
+  //printf("Value %lld added at index %d\n",value,self->store[idx].idx);
 
 
   HASH_ADD( hh, self->hash, value, sizeof(value), &self->store[idx]);

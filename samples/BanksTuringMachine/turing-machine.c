@@ -10,6 +10,9 @@
 
 #include "c64ram.h"
 
+
+static char * current_error = 0;
+
 static int  __tm_pop_register(turing_machine_t * self);
 static void __tm_push_register(turing_machine_t * self, int reg);
 
@@ -43,8 +46,6 @@ static void __tm_push_register(turing_machine_t * self, int reg);
     }\
   } while(0)
 #endif
-
-
 
 #define _CHECK_IF_STATE_TARGET_IS_VALID(_tm,_tgt) (\
     (TGT_READ_KIND(_tgt) == TGT_VALUE_KIND_STA) &&\
@@ -1108,10 +1109,6 @@ generate(T) =
 static target_t _check_and_adjust_sizes(turing_machine_t * self,int op, target_t res, target_t left, target_t rite) {
   int max;
 
-  printf("OPER: '%s'", _get_oper_label(op));
-  printf("LEFT: "); tgt_print(left); 
-  printf("  RITE: "); tgt_print(rite);  
-  printf("  RES: "); tgt_print(res);  printf("\n");
   // TODO: reorganize this function to handle different 
   // combination of operand/sizes according to op.
   // the starting point is the below switch stmt.
@@ -1161,7 +1158,7 @@ static target_t _check_and_adjust_sizes(turing_machine_t * self,int op, target_t
             return res;
           } else {
             if(_GET_TGT_SIZE(res) != value_size) {
-              printf("ERROR: Illegal size of operands\n");
+              printf("ERROR: wqwwq Illegal size of operands\n");
               exit(1);
             }
             return res;
@@ -1190,14 +1187,12 @@ static target_t _check_and_adjust_sizes(turing_machine_t * self,int op, target_t
           assert(value <= 32);
           TGT_WRITE_FROM(res,0);
           TGT_WRITE_TO(res,value-1);
-          printf("SOKKOLO\n");
-          printf("<<<"); tgt_print(res); printf(",%lld>>>\n",value);
           return res;
         } else {
           uint64_t value = _extract_value_from_target(self,rite);
           uint64_t osize = _GET_TGT_SIZE(res);
           if(value != osize) {
-            printf("Illegal size of operands\n");
+            printf("iii Illegal size of operands\n");
             exit(1);
           }
           return res;
@@ -1216,7 +1211,7 @@ static target_t _check_and_adjust_sizes(turing_machine_t * self,int op, target_t
             TGT_WRITE_TO(res,left_size-1);
           } else {
             if(_GET_TGT_SIZE(res) != left_size) {
-              printf("Illegal size of operands\n");
+              printf("ooo Illegal size of operands\n");
               exit(1);
             }
           }
@@ -1239,7 +1234,7 @@ static target_t _check_and_adjust_sizes(turing_machine_t * self,int op, target_t
             TGT_WRITE_TO(res,left_size-1);
           } else {
             if(_GET_TGT_SIZE(res) != left_size) {
-              printf("Illegal size of operands\n");
+              printf("wqwq Illegal size of operands\n");
               exit(1);
             }
           }
@@ -1248,9 +1243,16 @@ static target_t _check_and_adjust_sizes(turing_machine_t * self,int op, target_t
 
       case tm_op_logical_and:
       case tm_op_xor: 
-        printf("--->%d\n",op);
-        assert(0);
-        break;
+        if(TGT_IS_REG(res)) {
+          TGT_WRITE_FROM(res,0);
+          TGT_WRITE_TO(res,0);
+        } else {
+          if(_GET_TGT_SIZE(res) != 1) {
+              printf("wqwqq Illegal size of operands\n");
+              exit(1);
+          }
+        }
+        return res;;
 
       default:
         goto old_impl;
@@ -1304,7 +1306,11 @@ static target_t _visit_op_node(turing_machine_t * self, target_t node, int level
 		if(n_regs_left >= n_regs_rite) {
       int reg_n;
       left = _visit_op_node(self,self->op_stack[oper_idx].left,level+1);
+      if(left == TGT_INVALID)
+        return left;
       rite = _visit_op_node(self,self->op_stack[oper_idx].rite,level+1);
+      if(rite == TGT_INVALID)
+        return rite;
       reg_n = tm_pop_register(self);
       TGT_INIT(res,TGT_VALUE_KIND_REG,reg_n,0,2);
       res = _check_and_adjust_sizes(self,self->op_stack[oper_idx].op,res,left,rite);
@@ -1313,7 +1319,11 @@ static target_t _visit_op_node(turing_machine_t * self, target_t node, int level
 		} else { //if(n_regs_left < n_regs_rite) {
       int reg_n;
       rite = _visit_op_node(self,self->op_stack[oper_idx].rite,level+1);
+      if(rite == TGT_INVALID)
+        return rite;
       left = _visit_op_node(self,self->op_stack[oper_idx].left,level+1);
+      if(left == TGT_INVALID)
+        return left;
       reg_n = tm_pop_register(self);
       TGT_INIT(res,TGT_VALUE_KIND_REG,reg_n,0,2);
       res = _check_and_adjust_sizes(self,self->op_stack[oper_idx].op,res,left,rite);
@@ -1352,9 +1362,13 @@ static void _dump_not_compiled_tree(turing_machine_t * self,target_t node,int le
   _slf->target_stack_ptr -= n;\
 } while(0)
 
-void tm_compile_operation_tree_result_from_stack(turing_machine_t * self, int start, target_t value) {
+int tm_compile_operation_tree_result_from_stack(turing_machine_t * self, int start, target_t value) {
   // COMPILE THE OP TREE
   target_t result = _visit_op_node(self,value,0);
+
+  if(result == TGT_INVALID) 
+    return ERR_WRONG_OPERANDS_SIZE;
+
   int end = self->target_stack_ptr;
   self->op_stack_ptr = 0;
 
@@ -1406,14 +1420,18 @@ void tm_compile_operation_tree_result_from_stack(turing_machine_t * self, int st
   FREE_ANY_REGISTER(self,result,TGT_INVALID);
   _POP_N_TGT(self,n_el);
   assert(self->alloc_reg_ptr == 20);
+  return 0;
 }
 
-void tm_compile_operation_tree(turing_machine_t * self, int assign_operator,target_t assignee, target_t rite)  {
+int tm_compile_operation_tree(turing_machine_t * self, int assign_operator,target_t assignee, target_t rite)  {
   target_t tgt = _visit_op_node(self,rite,0);
+  if(tgt == TGT_INVALID) 
+    return ERR_WRONG_OPERANDS_SIZE;
   self->op_stack_ptr = 0;
   assignee = _check_and_adjust_sizes(self,assign_operator,assignee,rite,TGT_INVALID);
   tm_add_operation(self,assign_operator,assignee,tgt,TGT_INVALID);
   FREE_ANY_REGISTER(self,tgt,TGT_INVALID);
+  return 0;
 }
 
 target_t tm_compile_operation_tree_and_get_result(turing_machine_t * self, target_t rite)  {

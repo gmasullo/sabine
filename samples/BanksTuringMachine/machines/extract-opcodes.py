@@ -442,10 +442,12 @@ def generate_cond_jump_clear(reg):
   return [
     "%s = 0 -> " % reg,
     "hp = hp + (OP1 ^! 16),",
-    "INT_STATE = IS_FETCH_DECODE_INSTR"
+    "%{ print(\"JUMP 22\") %},",
+    "INT_STATE = IS_FETCH_DECODE_INSTR",
     "-- n",
     "%s = 1 -> A = A," % reg,
-    "INT_STATE = IS_FETCH_DECODE_INSTR"
+    "%{ print(\"NOT JUMP\") %},",
+    "INT_STATE = IS_FETCH_DECODE_INSTR",
     "-- n",
   ]
 
@@ -453,10 +455,12 @@ def generate_cond_jump_set(reg):
   return [
     "%s = 1 -> " % reg,
     "hp = hp + (OP1 ^! 16),",
-    "INT_STATE = IS_FETCH_DECODE_INSTR"
+    "INT_STATE = IS_FETCH_DECODE_INSTR,",
+    "%{ print(\"JUMP 22\") %}",
     "-- n",
     "%s = 0 -> A = A," % reg,
-    "INT_STATE = IS_FETCH_DECODE_INSTR"
+    "INT_STATE = IS_FETCH_DECODE_INSTR,",
+    "%{ print(\"NOT JUMP\") %}"
     "-- n",
   ]
 
@@ -600,13 +604,14 @@ class OpcodeLines:
   def is_good(self):
     return len(self.lines) > 0
 
-  def generate(self,outf,label=None):
-    print "Generating: '%s'"%self.opcode
-    if  len(self.lines) == 0:
+  def generate(self,outf):
+    if len(self.lines) == 0:
       print "No code for this opcode"
       sys.exit(1)
     if self.direct:
-      print "lines:",self.lines
+      label = hexes[self.opcode][0]
+      addrm = hexes[self.opcode][1]
+      print "Generating: '%s' - %s [direct %02x]"%(label,addrm,self.opcode)
       outf.write("0x%02X -> /* %s */\n"%(self.opcode,label))
       lines = self.lines
       for l in lines:
@@ -614,10 +619,12 @@ class OpcodeLines:
       outf.write("  %%{ print(\"%s\") %%},\n"%label)
       outf.write("  INT_STATE = IS_FETCH_DECODE_INSTR\n-- n\n")
     else:
+      print "Generating: '%s'"%self.opcode
       addr_modes = opcodes[self.opcode]
       for cp in addr_modes:
         hx = cp[0]
         addrm = cp[1]
+        print "  - addrmode: '%s', hex: %02X"%(addrm,hx)
         outf.write("0x%02X -> /* %s %s */\n"%(hx,self.opcode,addrm))
         lines = parse_set_of_lines(self.lines,addrm)
         for l in lines:
@@ -633,7 +640,7 @@ class GroupLines:
     self.lines.append(line)
   def is_good(self):
     return len(self.lines) == 1
-  def generate(self,outf,label):
+  def generate(self,outf):
     addr_modes = opcodes[self.opcode]
     for cp in addr_modes:
       hx = cp[0]
@@ -683,21 +690,12 @@ def generate_machine(outf):
   outf.write("IS_EXECUTE {\nlookup INSTR_REG {\n")
   definitions = load_definitions()
   not_generated = { }
-  for opcode in opcodes:
-    for ent in opcodes[opcode]:
-      hx = ent[0]
-      addrm = ent[1]
-      if hx in definitions: # direct 
-        obj = definitions[hx]
-      elif opcode in definitions:
-        obj = definitions[opcode]
-      else:
-        print "Opcode '%s' not defined"%opcode
-        sys.exit(1)
-      if obj.is_good():
-        obj.generate(outf,label=opcode)
-      else:
-        not_generated[opcode] = "YES"
+
+
+  for opc in definitions:
+    obj = definitions[opc]
+    if obj.is_good():
+      obj.generate(outf)
   outf.write("}\n")
   outf.write("}\n")
   outf.write("}\n")
