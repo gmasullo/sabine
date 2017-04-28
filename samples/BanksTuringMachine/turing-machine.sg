@@ -54,6 +54,8 @@
 #include "turing-machine.h"
 #include "expr.h"
 
+#include "expression.h"
+
   static int get_number_of_bits(int n) {
     uint64_t pwr;
     int n_bits;

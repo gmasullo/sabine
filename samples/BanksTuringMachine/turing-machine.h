@@ -66,33 +66,6 @@ enum {
   trace_verbose
 };
 
-enum {
-  tm_op_callback_execute,
-  tm_op_assign,
-  tm_op_not,
-  tm_op_and,
-  tm_op_or,
-  tm_op_logical_or,
-  tm_op_logical_and,
-  tm_op_xor,
-  tm_op_plus,
-  tm_op_minus,
-  tm_op_move_left,
-  tm_op_move_rite,
-  tm_op_arith_sl,
-  tm_op_arith_sr,
-  tm_op_write_at,
-  tm_op_read_at,
-  tm_op_extend_signed,
-  tm_op_extend,
-  tm_op_compose,
-  tm_op_lt,
-  tm_op_lte,
-  tm_op_gt,
-  tm_op_gte,
-  tm_op_eq,
-  tm_op_not_eq,
-};
 
 struct turing_machine_s {
   const char *      name;
@@ -172,7 +145,6 @@ struct turing_machine_s {
     int * part_indices;
     int   parts;
     target_t var;
-
 
   } entries[MAX_ENTRIES];
   int used_entries;
