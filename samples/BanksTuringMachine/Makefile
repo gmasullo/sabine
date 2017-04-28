@@ -1,3 +1,4 @@
+# branch master - this is only a test
 sources= main.c turing-machine.c expr.c tape.c c64ram.c tape-device.c constant-pool.c 
 externals=lua-5.3.4/src/liblua.a
 platform=macosx
