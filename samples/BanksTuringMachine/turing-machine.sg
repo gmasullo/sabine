@@ -301,6 +301,7 @@ input_name <string>
   : IDENTIFIER
   ;
 
+
 table_definition
   : TABLE "{" table_elements "}"  %{
     int n_entries = $cxt->used_entries;
@@ -313,25 +314,14 @@ table_elements
   ;
 
 table_element
-  : cond_definition "->" stmts_definition  "--" direction_spec %{
-    if($5 == 1) 
-      tm_add_head_move($cxt, tm_op_move_rite);
-    else {if($5 == -1) 
-      tm_add_head_move($cxt, tm_op_move_left);
-    }
-    tm_table_close_entry($cxt,0);
-  %}
-  | cond_definition "{" %{ tm_push_entry($cxt); %} table_elements "}" %{
-    tm_pop_entry($cxt);
-  %}
+  : cond_definition "->" stmts_definition  "--" direction_spec 
+  | cond_definition "{" table_elements "}" 
   | switch_stmt
   ;
 
 
 switch_stmt 
-  : LOOKUP  op_lvalue %{ tm_compile_operation_begin_switch($cxt,$2); %} "{" switch_stmt_parts "}" %{
-      tm_compile_operation_end_switch($cxt);
-    %}
+  : LOOKUP  op_lvalue "{" switch_stmt_parts "}" 
   ;
 
 switch_stmt_parts
@@ -340,21 +330,8 @@ switch_stmt_parts
   ;
 
 switch_stmt_part
-  : const_value "{" table_elements "}" %{
-    if(tm_compile_operation_add_to_switch($cxt, $1)) {
-      printf("ERROR: invalid constant value for lookup at %d\n",$l_1);
-      exit(1);
-    }
-  %}
-  | const_value "->" stmts_definition  "--" direction_spec %{
-    if($5 == 1) 
-      tm_add_head_move($cxt, tm_op_move_rite);
-    else {if($5 == -1) 
-      tm_add_head_move($cxt, tm_op_move_left);
-    }
-    tm_table_close_entry($cxt,0);
-    tm_compile_operation_add_to_switch($cxt, $1);
-  %}
+  : const_value "{" table_elements "}"
+  | const_value "->" stmts_definition  "--" direction_spec 
   ;
 
 const_value <target>
@@ -395,15 +372,10 @@ const_value <target>
   ;
 
 cond_definition
-  : cond_definition  "," cond
+  : cond_definition "," cond
   | cond
   ;
 
-
-sub_condition
-  : "{" cond_definition "}"
-  ;
- 
 cond <target>
   : op_lvalue "=" expr  %{ 
     tm_add_condition($cxt,$1,$3,0);
@@ -474,34 +446,28 @@ op_lvalue_list <int_const>
   ;
 
 expr <target>
-  : expr "^!" expr  %{ $0=tm_add_operation_tree_node($cxt, tm_op_extend_signed, $1, $3); %}
-  | expr "^"  expr  %{ 
-    $0=tm_add_operation_tree_node($cxt, tm_op_extend, $1, $3);
-    %}
+  : expr "^!" expr    %{ $0=tm_add_operation_tree_node($cxt, tm_op_extend_signed, $1, $3); %}
+  | expr "^"  expr    %{ $0=tm_add_operation_tree_node($cxt, tm_op_extend, $1, $3); %}
   | expr "xor"  expr  %{ $0=tm_add_operation_tree_node($cxt, tm_op_xor, $1, $3); %}
-  | expr ":"  expr  %{ $0=tm_add_operation_tree_node($cxt, tm_op_compose, $1, $3); %}
-  | expr "&"  expr  %{ $0=tm_add_operation_tree_node($cxt, tm_op_and,   $1, $3); %}
-  | expr "|"  expr  %{ $0=tm_add_operation_tree_node($cxt, tm_op_or,    $1, $3); %}
-  | expr "&&"  expr  %{ $0=tm_add_operation_tree_node($cxt, tm_op_logical_and,    $1, $3); %}
-  | expr "||"  expr  %{ $0=tm_add_operation_tree_node($cxt, tm_op_logical_or,    $1, $3); %}
-  | expr "+"  expr  %{ $0=tm_add_operation_tree_node($cxt, tm_op_plus,  $1, $3); %}
-  | expr "-"  expr  %{ $0=tm_add_operation_tree_node($cxt, tm_op_minus, $1, $3); %}
-  | expr "<<" expr  %{ $0=tm_add_operation_tree_node($cxt, tm_op_arith_sl, $1, $3); %}
-  | expr ">>" expr  %{ $0=tm_add_operation_tree_node($cxt, tm_op_arith_sr, $1, $3); %}
-
-  | expr "<=" expr  %{ $0=tm_add_operation_tree_node($cxt, tm_op_lte, $1, $3); %}
-  | expr "<" expr  %{ $0=tm_add_operation_tree_node($cxt, tm_op_lt, $1, $3); %}
-  | expr ">=" expr  %{ $0=tm_add_operation_tree_node($cxt, tm_op_gte, $1, $3); %}
-  | expr ">" expr  %{ $0=tm_add_operation_tree_node($cxt, tm_op_gt, $1, $3); %}
-  | expr "==" expr  %{ 
-    $0=tm_add_operation_tree_node($cxt, tm_op_eq, $1, $3); 
-  %}
-  | expr "!=" expr  %{ $0=tm_add_operation_tree_node($cxt, tm_op_not_eq, $1, $3); %}
-
-  | "(" expr ")"    %{ $0 = $2; %}
+  | expr ":"  expr    %{ $0=tm_add_operation_tree_node($cxt, tm_op_compose, $1, $3); %}
+  | expr "&"  expr    %{ $0=tm_add_operation_tree_node($cxt, tm_op_and,   $1, $3); %}
+  | expr "|"  expr    %{ $0=tm_add_operation_tree_node($cxt, tm_op_or,    $1, $3); %}
+  | expr "&&"  expr   %{ $0=tm_add_operation_tree_node($cxt, tm_op_logical_and,    $1, $3); %}
+  | expr "||"  expr   %{ $0=tm_add_operation_tree_node($cxt, tm_op_logical_or,    $1, $3); %}
+  | expr "+"  expr    %{ $0=tm_add_operation_tree_node($cxt, tm_op_plus,  $1, $3); %}
+  | expr "-"  expr    %{ $0=tm_add_operation_tree_node($cxt, tm_op_minus, $1, $3); %}
+  | expr "<<" expr    %{ $0=tm_add_operation_tree_node($cxt, tm_op_arith_sl, $1, $3); %}
+  | expr ">>" expr    %{ $0=tm_add_operation_tree_node($cxt, tm_op_arith_sr, $1, $3); %}
+  | expr "<=" expr    %{ $0=tm_add_operation_tree_node($cxt, tm_op_lte, $1, $3); %}
+  | expr "<" expr     %{ $0=tm_add_operation_tree_node($cxt, tm_op_lt, $1, $3); %}
+  | expr ">=" expr    %{ $0=tm_add_operation_tree_node($cxt, tm_op_gte, $1, $3); %}
+  | expr ">" expr     %{ $0=tm_add_operation_tree_node($cxt, tm_op_gt, $1, $3); %}
+  | expr "==" expr    %{ $0=tm_add_operation_tree_node($cxt, tm_op_eq, $1, $3); %}
+  | expr "!=" expr    %{ $0=tm_add_operation_tree_node($cxt, tm_op_not_eq, $1, $3); %}
+  | "(" expr ")"      %{ $0 = $2; %}
   | op_lvalue_status 
   | op_lvalue_input
-  | "@" expr        %{ $0=tm_add_operation_tree_node($cxt, tm_op_read_at, $2, TGT_INVALID); %}
+  | "@" expr          %{ $0=tm_add_operation_tree_node($cxt, tm_op_read_at, $2, TGT_INVALID); %}
   | DEC_NUM %{
     uint16_t value = atoi($1);
     bitset_t * bs = bs_new_from_uint(value);
@@ -537,13 +503,12 @@ expr <target>
     }
   %}
   | HEAD_POSITION %{
-    /* expr is returing a "special" target: if it is a register the target 
+    /* expr is returning a "special" target: if it is a register the target 
        is intended to be a binary operation.
        so to refer to special registers, we are using this hack:
        instead of the register, in case a "STATE" with the index of
        special register is used.
        */
-    //TGT_REG_HEAD_POSITION($cxt,$0);
     TGT_INIT($0,TGT_VALUE_KIND_STA, REG_HEAD_POSITION,0,15);
   %}
   ;
@@ -600,12 +565,6 @@ op_lvalue_input <target>
   %}
   ;
 
-//value
-  //: "o" ":" input_name 
-  //| "m" ":" direction_spec 
-  //| "s" ":" state_name 
-  //;
-
 direction_spec <int_const>
   : DIR_LEFT %{ $0=-1; %} | DIR_RIGHT %{ $0=1; %}  | DIR_NOTHING %{ $0=2; %} ;
   
@@ -614,16 +573,6 @@ tape_size_spec
   : MAX_SIZE num
   | CELL_SIZE num
   ;
-
-tape_elements
-  : tape_elements tape_element
-  | tape_element
-  ;
-
-tape_element 
-  : MAP  STRING_LITERAL "@" num
-  ;
-  
 
 num <string> 
   : DEC_NUM  

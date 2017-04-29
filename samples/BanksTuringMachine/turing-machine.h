@@ -10,6 +10,8 @@
 #include <lauxlib.h>
 #include <lualib.h>
 
+#include "expression.h"
+
 
 enum {
   ERR_WRONG_OPERANDS_SIZE = -1,
@@ -114,7 +116,6 @@ struct turing_machine_s {
   */
   uint64_t    alloc_reg_stack[NUM_REGISTERS];
   uint64_t    alloc_reg_ptr;
-
   
 
   /* entry type */
@@ -172,6 +173,9 @@ struct turing_machine_s {
     target_t rite;
   } op_stack[MAX_OPERATIONS];
   int op_stack_ptr;
+
+
+  e_heap_t * entry_heap;
 
 
   tape_device_t * tape;

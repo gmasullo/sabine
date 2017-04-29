@@ -742,6 +742,8 @@ void tm_init(turing_machine_t * self) {
 	}
   _tm_init_lua(self);
 
+  self->entry_heap = expr_new_heap();
+
   //self->tape_device = c64ram_new(0x10000,8);
 }
 

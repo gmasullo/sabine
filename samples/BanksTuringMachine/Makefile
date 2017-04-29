@@ -33,7 +33,8 @@ parser_name=parser
 objs= $(parser_name).o $(sources:.c=.o) 
 dep_files=$(sources:.c=.d)
 
-all: turing examples
+all: turing 
+#examples
 
 examples:
 	@cd machines && make c64
@@ -43,7 +44,6 @@ turing: $(objs) $(externals)
 
 $(parser_name).c $(parser_name).h: $(grammar_file) ../../sabine/BanksGenerator.py $(banks_runtime)
 	$(call echo,SAB,$(grammar_file))
-#@python ../../sabine/BanksGenerator.py  $(grammar_file) -o $(parser_name)  -r NeuNetReducer.NeuNetReducer -d grammar.output
 	@python ../../sabine/BanksGenerator.py  $(grammar_file) -o $(parser_name)  -d grammar.output 
 
 lua-5.3.4/src/liblua.a:
