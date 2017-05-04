@@ -68,7 +68,6 @@ static void __tm_push_register(turing_machine_t * self, int reg);
 #define TGT_IS_SPECIAL_REG(_tgt)  ((TGT_READ_INDX(_tgt) >= REG_FIRST_SPECIAL_REG) && (TGT_READ_INDX(_tgt) <= REG_LAST_SPECIAL_REG))
 
 static int tm_add_operation(turing_machine_t * self, uint8_t op, target_t res, target_t left, target_t rite);
-static void _prepare_entry(turing_machine_t * self, int idx);
 
 
 
@@ -923,16 +922,6 @@ int tm_add_constant(turing_machine_t * self, bitset_t * value) {
       bs_extract_bits(value,0,value->size),value->size);
 }
 
-void tm_add_head_move(turing_machine_t * self, int op) {
-  tm_add_operation(self,op,TGT_INVALID,TGT_INVALID,TGT_INVALID);
-}
-
-void tm_add_callback_execute(turing_machine_t * self, int id) {
-  target_t tgt;
-  assert(id >= 0 && id < self->n_callbacks);
-  TGT_WRITE_INDX(tgt,id);
-  tm_add_operation(self,tm_op_callback_execute,tgt,TGT_INVALID,TGT_INVALID);
-}
 
 void tm_push_entry(turing_machine_t * self) {
   int ent_idx = ++self->used_entries;
@@ -1022,28 +1011,7 @@ static int tm_add_to_op_stack(turing_machine_t * self, uint8_t op, target_t res,
   return oper_idx;
 }
 
-target_t tm_add_operation_tree_node(turing_machine_t * self, uint8_t op, target_t left, target_t rite)  {
-  int oper_idx;
-  int n_registers;
-
-  int n_operations = 1;
-  if(TGT_IS_REG(left)) 
-    n_operations += TGT_READ_FROM(left);
-
-  if(TGT_IS_REG(rite)) 
-    n_operations += TGT_READ_FROM(rite);
-
-  oper_idx = tm_add_to_op_stack(self, op, 0, left, rite);
-
-  TGT_INIT(self->op_stack[oper_idx].result,
-    TGT_VALUE_KIND_REG,
-    oper_idx,
-    n_operations,0);
-
-  return self->op_stack[oper_idx].result;
-}
-
-static const char * _get_oper_label(int op) {
+const char * tm_get_oper_label(int op) {
   switch(op) {
     case tm_op_assign: return "assign";
     case tm_op_not:    return "not";
@@ -1364,85 +1332,6 @@ static void _dump_not_compiled_tree(turing_machine_t * self,target_t node,int le
   _slf->target_stack_ptr -= n;\
 } while(0)
 
-int tm_compile_operation_tree_result_from_stack(turing_machine_t * self, int start, target_t value) {
-  // COMPILE THE OP TREE
-  target_t result = _visit_op_node(self,value,0);
-
-  if(result == TGT_INVALID) 
-    return ERR_WRONG_OPERANDS_SIZE;
-
-  int end = self->target_stack_ptr;
-  self->op_stack_ptr = 0;
-
-
-  // CHECK TOTAL SIZE
-  int n_el = end - start;
-  int i;
-  int res_size = _GET_TGT_SIZE(result);
-  int tot_size;
-
-
-  for(i=start,tot_size=0;i<end;i++) {
-    tot_size += _GET_TGT_SIZE(self->target_stack[i]);
-  }
-
-  if(res_size < tot_size) {
-    switch(TGT_READ_KIND(result)) {
-      case TGT_VALUE_KIND_REG:
-      case TGT_VALUE_KIND_CON:
-        assert(TGT_READ_FROM(result) == 0);
-        TGT_WRITE_TO(result,tot_size-1);
-        res_size = _GET_TGT_SIZE(result);
-        break;
-      default:
-        printf("-------------------> RESULT "); tgt_print(result); printf("\n");
-        printf("%d %d\n",TGT_VALUE_KIND_CON,TGT_READ_KIND(result));
-        printf("%d\n",TGT_VALUE_KIND_CON==TGT_READ_KIND(result));
-        assert(0);
-    }
-  }
-
-  if(tot_size != res_size) {
-    printf("Invalid size in assignment:\n");
-    printf("Result size: %d\n",res_size);
-    printf("Total assigneed  size: %d\n",tot_size);
-  }
-  assert(tot_size == res_size); // TODO this must not be an assert
-  int from = TGT_READ_TO(result) + 1; 
-  int to;
-
-  for(i=start;i<end;i++) {
-    target_t assignee = self->target_stack[i];
-    target_t tgt = result;
-    to = from - 1;
-    from = to - _GET_TGT_SIZE(assignee) + 1;
-    TGT_WRITE_FROM(tgt,from); TGT_WRITE_TO(tgt,to);
-    tm_add_operation(self,tm_op_assign,assignee,tgt,TGT_INVALID);
-  }
-  FREE_ANY_REGISTER(self,result,TGT_INVALID);
-  _POP_N_TGT(self,n_el);
-  assert(self->alloc_reg_ptr == 20);
-  return 0;
-}
-
-int tm_compile_operation_tree(turing_machine_t * self, int assign_operator,target_t assignee, target_t rite)  {
-  target_t tgt = _visit_op_node(self,rite,0);
-  if(tgt == TGT_INVALID) 
-    return ERR_WRONG_OPERANDS_SIZE;
-  self->op_stack_ptr = 0;
-  assignee = _check_and_adjust_sizes(self,assign_operator,assignee,rite,TGT_INVALID);
-  tm_add_operation(self,assign_operator,assignee,tgt,TGT_INVALID);
-  FREE_ANY_REGISTER(self,tgt,TGT_INVALID);
-  return 0;
-}
-
-target_t tm_compile_operation_tree_and_get_result(turing_machine_t * self, target_t rite)  {
-  //_dump_not_compiled_tree(self,rite,0);
-  target_t tgt = _visit_op_node(self,rite,0);
-  self->op_stack_ptr = 0;
-  return tgt;
-}
-
 void tm_add_condition(turing_machine_t * self, target_t left, target_t rite, void * data) {
   int cond_idx =  self->entries[self->used_entries].cond_first_indx + 
     self->entries[self->used_entries].cond_number++;
@@ -1565,11 +1454,11 @@ void tm_print_operation(turing_machine_t * self, int i) {
 static const char * _get_entry_type_string(int i) {
   switch(i) {
     case et_normal:
-      return "normal";
+      return "simple";
     case et_macro:
-      return "macro";
+      return "compound";
     case et_switch:
-      return "switch";
+      return "lookup";
     case et_goto:
       return "goto";
     default:
@@ -1745,70 +1634,52 @@ int tm_run(turing_machine_t * self,uint64_t max_steps) {
   return self->n_steps;
 }
 
-#define SWITCH_ARRAY_PTR(ent) \
-  ((ent).part_indices)
+int tm_start_simple_entry(turing_machine_t * self, int n_conds) {
+  int idx = self->used_entries++;
+  assert(self->used_entries < MAX_ENTRIES);
 
-#define PUSH_SWITH_STMT(_slf,idx) \
-  (_slf)->switch_stmts[++_slf->switch_stmts_ptr] = idx
+  self->entries[idx].level = 0;
+  self->entries[idx].type = et_normal;
+  self->entries[idx].descr = 0;
+  self->entries[idx].cond_first_indx = self->used_conditions;
+  self->entries[idx].cond_number = n_conds;
+  self->entries[idx].oper_first_indx = self->used_operations;
+  self->entries[idx].oper_number = 0;
 
-#define TOP_SWITH_STMT(_slf) \
-  ((_slf)->switch_stmts[_slf->switch_stmts_ptr]) 
-
-#define POP_SWITH_STMT(_slf) \
-  ((_slf)->switch_stmts[_slf->switch_stmts_ptr--]) 
-
-int tm_compile_operation_begin_switch(turing_machine_t * self, target_t var)  {
-  int n_entries = 1 << (_GET_TGT_SIZE(var));
-  int idx = self->used_entries ++;
-  self->entries[idx].type = et_switch;
-  self->entries[idx].parts = n_entries;
-  self->entries[idx].var = var;
-  self->entries[idx].cond_first_indx = self->used_entries;
-  self->entries[idx].oper_first_indx = self->used_entries;
-  SWITCH_ARRAY_PTR(self->entries[idx]) = malloc(n_entries*sizeof(uint64_t));
-  memset(SWITCH_ARRAY_PTR(self->entries[idx]),0xff,n_entries*sizeof(uint64_t));
-
-  PUSH_SWITH_STMT(self,idx);
-  _prepare_entry(self, self->used_entries);
+  self->used_conditions += n_conds;
 
   return idx;
 }
 
-void tm_compile_operation_end_switch(turing_machine_t * self) {
-  int idx = POP_SWITH_STMT(self);
-  int i;
-  for(i=self->entries[idx].cond_first_indx; i < self->entries[idx].oper_first_indx; i++) {
-    if(self->entries[i].type == et_goto && 
-      self->entries[i].oper_first_indx == idx) 
-      self->entries[i].oper_first_indx = self->entries[idx].oper_first_indx;
-  }
+int tm_add_condition_to_entry(turing_machine_t * self, int entry_idx, int cond_idx, target_t left, target_t rite) {
+  assert(entry_idx < self->used_entries);
+  assert(cond_idx < self->entries[entry_idx].cond_number);
+
+  cond_idx += self->entries[entry_idx].cond_first_indx;
+
+  self->conditions[cond_idx].left = left;
+  self->conditions[cond_idx].rite = rite;
+
+  return cond_idx;
 }
 
-int tm_compile_operation_add_to_switch(turing_machine_t * self, target_t _const) {
-  int idx = TOP_SWITH_STMT(self);
-  assert(TGT_IS_CON(_const));
-  uint64_t value = _extract_value_from_target(self,_const);
-  if(value > self->entries[idx].parts) {
-    return -1;
-  }
-  self->entries[idx].part_indices[value] = self->entries[idx].oper_first_indx;
-  self->entries[idx].oper_first_indx = self->used_entries + 1;
+int tm_add_operation_to_entry(turing_machine_t * self, 
+                              int entry_idx, 
+                              int op_type, 
+                              target_t result, target_t left, target_t rite) {
+  assert(entry_idx == self->used_entries-1); // this is to guarantee that operations are added only to latest added entry
 
-  // goto entry
-  int goto_idx = self->used_entries++;
-  self->entries[goto_idx].type = et_goto;
-  self->entries[goto_idx].oper_first_indx = idx;
+  int op_idx = self->entries[entry_idx].oper_first_indx + 
+    self->entries[entry_idx].oper_number;
+  self->entries[entry_idx].oper_number++;
+  self->used_operations++;
 
-  // preprare next entry
-  _prepare_entry(self, self->used_entries);
-  return 0;
-}
+  assert( self->used_operations  == self->entries[entry_idx].oper_number + self->entries[entry_idx].oper_first_indx );
 
-static void _prepare_entry(turing_machine_t * self, int idx) {
-  self->entries[idx].level = self->entry_stck_ptr;
-  self->entries[idx].oper_first_indx = self->used_operations;
-  self->entries[idx].oper_number = 0;
+  self->operations[op_idx].op = op_type;
+  self->operations[op_idx].result = result;
+  self->operations[op_idx].left = left;
+  self->operations[op_idx].rite = rite;
 
-  self->entries[idx].cond_first_indx = self->used_conditions;
-  self->entries[idx].cond_number = 0;
+  return op_idx;
 }

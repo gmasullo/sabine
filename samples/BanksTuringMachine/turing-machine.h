@@ -12,6 +12,8 @@
 
 #include "expression.h"
 
+typedef struct entry_heap_s      e_heap_t;
+
 
 enum {
   ERR_WRONG_OPERANDS_SIZE = -1,
@@ -146,7 +148,6 @@ struct turing_machine_s {
     int * part_indices;
     int   parts;
     target_t var;
-
   } entries[MAX_ENTRIES];
   int used_entries;
   int entry_stck_ptr;
@@ -233,7 +234,6 @@ int         tm_add_constant(turing_machine_t *, bitset_t *);
 bitset_t *  tm_get_constant(turing_machine_t *, int idx);
 
 void        tm_dump_machine(turing_machine_t *);
-//int         tm_execute_step(turing_machine_t * self);
 int         tm_run(turing_machine_t * self,uint64_t max_steps);
 
 /* debug output functions */
@@ -248,23 +248,12 @@ void        tm_print_condition(turing_machine_t * self, int i);
 int         tm_alloc_register(turing_machine_t *);
 void        tm_free_register(turing_machine_t *, int n);
 
-void        tm_table_close_entry(turing_machine_t *, const char * descr);
-void        tm_push_entry(turing_machine_t *);
-void        tm_pop_entry(turing_machine_t *);
-void        tm_add_condition(turing_machine_t *, target_t left, target_t rite, void *);
+/* construct a simple entry */
+int         tm_start_simple_entry(turing_machine_t *, int n_conds);
+int         tm_add_condition_to_entry(turing_machine_t * self, int entry_idx, int cond_idx, target_t left, target_t rite);
+int         tm_add_operation_to_entry(turing_machine_t * self, int entry_idx, int op_type, target_t result, target_t left, target_t rite);
 
-target_t    tm_add_operation_tree_node(turing_machine_t *, uint8_t op, target_t left, target_t rite);
-void        tm_add_head_move(turing_machine_t * self, int op);
-void        tm_add_callback_execute(turing_machine_t * self, int id);
-
-int         tm_compile_operation_tree(turing_machine_t * self, int assign_operator,target_t assignee, target_t rite);
-int         tm_compile_operation_tree_result_from_stack(turing_machine_t * self, int start, target_t value);
-target_t    tm_compile_operation_tree_and_get_result(turing_machine_t * self, target_t expr);
-
-int         tm_compile_operation_begin_switch(turing_machine_t * self, target_t var);
-void        tm_compile_operation_end_switch(turing_machine_t * self);
-int         tm_compile_operation_add_to_switch(turing_machine_t * self, target_t _const);
-
+const char * tm_get_oper_label(int op);
 
 
 #endif
