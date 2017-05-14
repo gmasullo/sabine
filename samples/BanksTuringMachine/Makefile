@@ -8,7 +8,9 @@ examples=c64.turing
 #gcc_defines += -DGET_CONSTANT_AS_FUNCTION
 #gcc_defines += -DNDEBUG
 
-compile_flags=$(gcc_defines) $(includes)
+#other_flags += -Wall
+
+compile_flags=$(gcc_defines) $(includes) $(other_flags)
 
 define echo
 	@GREEN='\033[0;31m';NC='\033[0m';printf "[$${GREEN}%-3s$${NC}] %s\n" "$(1)" "$(2)"

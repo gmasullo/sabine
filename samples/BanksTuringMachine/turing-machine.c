@@ -147,7 +147,6 @@ static void _assign_value_to_target(turing_machine_t * self, target_t tgt, uint6
   switch(TGT_READ_KIND(tgt)) {
     case TGT_VALUE_KIND_REG: 
     {
-      bitset_t * bs;
       if(idx >= NUM_REGISTERS) {
         _assign_value_to_special_registers(self, idx, value);
       } else {
@@ -192,6 +191,7 @@ static void _assign_value_to_target(turing_machine_t * self, target_t tgt, uint6
       assert(0 && "INTERNAL ERROR: Invalid target type");
   }
 }
+
 
 
 static uint64_t _extract_value_from_target(turing_machine_t * self, target_t tgt) {
@@ -242,6 +242,11 @@ static uint64_t _extract_value_from_target(turing_machine_t * self, target_t tgt
       assert(0 && "Invalid target type");
   }
   return 0;
+}
+
+uint64_t tm_get_constant_from_target(turing_machine_t * self, target_t tgt) {
+  // TODO: should we put a check if the target is actually a constant????
+  return _extract_value_from_target(self, tgt);
 }
 
 static  int _check_condition(turing_machine_t * self, target_t left, target_t rite) {
@@ -631,7 +636,7 @@ static int _lua_cb_get_state(lua_State * lua) {
   assert(lua == self->lua);
 
   if(n_args == 2) {
-    target_t tgt;
+    target_t tgt = 0;
     uint64_t value;
 
     int from = luaL_checkinteger(lua, 1); 
@@ -651,7 +656,7 @@ static int _lua_cb_get_state(lua_State * lua) {
     return 1;
 
   } else if(n_args == 0) {
-    target_t tgt;
+    target_t tgt = 0;
     int max;
     uint64_t value;
     TGT_WRITE_KIND(tgt,TGT_VALUE_KIND_STA);
@@ -672,7 +677,7 @@ static int _lua_cb_get_tape(lua_State * lua) {
   turing_machine_t *  self = (turing_machine_t*)lua_touserdata(lua, lua_upvalueindex(1));
   assert(lua == self->lua);
   if(n_args == 2) {
-    target_t tgt;
+    target_t tgt = 0;
     uint64_t value;
 
     int from = luaL_checkinteger(lua, 1); 
@@ -690,7 +695,7 @@ static int _lua_cb_get_tape(lua_State * lua) {
     lua_pushinteger(lua,value);
     return 1;
   } else if(n_args == 0) {
-    target_t tgt;
+    target_t tgt = 0;
     uint64_t value;
 
     int from = 0;
@@ -747,7 +752,6 @@ void tm_init(turing_machine_t * self) {
 }
 
 void tm_dump_constants(turing_machine_t * self) {
-  int i;
   cp_dump(&self->constant_pool);
 #if 0
   for(i=0;i<self->used_constants;i++) {
@@ -842,7 +846,7 @@ int tm_add_alias(turing_machine_t * self, const char * name, target_t tgt) {
 }
 
 int tm_add_state_label(turing_machine_t * self, const char * state_label) {
-  struct symbol_s * state, * tmp;
+  struct symbol_s * state;
 
   symbol_t * symbol = 0;
   HASH_FIND_STR( self->states, state_label, symbol);
@@ -1096,9 +1100,6 @@ static target_t _check_and_adjust_sizes(turing_machine_t * self,int op, target_t
       case tm_op_eq:
       case tm_op_not_eq:
         {
-
-          int left_size = _GET_TGT_SIZE(left);
-          int rite_size = _GET_TGT_SIZE(rite);
           if(TGT_IS_REG(res)) {
             TGT_WRITE_FROM(res,0);
             TGT_WRITE_TO(res,0);
@@ -1284,7 +1285,7 @@ static target_t _visit_op_node(turing_machine_t * self, target_t node, int level
       reg_n = tm_pop_register(self);
       TGT_INIT(res,TGT_VALUE_KIND_REG,reg_n,0,2);
       res = _check_and_adjust_sizes(self,self->op_stack[oper_idx].op,res,left,rite);
-      int o =  tm_add_operation(self, self->op_stack[oper_idx].op, res,left,rite );
+      tm_add_operation(self, self->op_stack[oper_idx].op, res,left,rite );
       FREE_ANY_REGISTER(self,left,rite);
 		} else { //if(n_regs_left < n_regs_rite) {
       int reg_n;
@@ -1634,11 +1635,53 @@ int tm_run(turing_machine_t * self,uint64_t max_steps) {
   return self->n_steps;
 }
 
-int tm_start_simple_entry(turing_machine_t * self, int n_conds) {
+#if 0
+int tm_start_lookup_entry(turing_machine_t * self, int n_subentries, int level) {
   int idx = self->used_entries++;
   assert(self->used_entries < MAX_ENTRIES);
 
-  self->entries[idx].level = 0;
+  self->entries[idx].level = level;
+  self->entries[idx].type = et_macro;
+  self->entries[idx].descr = 0;
+  self->entries[idx].cond_first_indx = self->used_conditions;
+  self->entries[idx].cond_number = n_conds;
+  self->entries[idx].oper_first_indx = self->used_operations;
+  self->entries[idx].oper_number = 0;
+
+  self->used_conditions += n_conds;
+
+  return idx;
+}
+#endif
+
+int tm_start_compound_entry(turing_machine_t * self, int n_conds, int level) {
+  int idx = self->used_entries++;
+  assert(self->used_entries < MAX_ENTRIES);
+
+  self->entries[idx].level = level;
+  self->entries[idx].type = et_macro;
+  self->entries[idx].descr = 0;
+  self->entries[idx].cond_first_indx = self->used_conditions;
+  self->entries[idx].cond_number = n_conds;
+  self->entries[idx].oper_first_indx = self->used_operations;
+  self->entries[idx].oper_number = 0;
+
+  self->used_conditions += n_conds;
+
+  return idx;
+}
+
+void tm_set_total_sub_entries_for_compound(turing_machine_t * self, int entry_idx, int total_sub_entries) {
+  assert(entry_idx < self->used_entries);
+  self->entries[entry_idx].oper_first_indx = 
+    entry_idx + total_sub_entries + 1;
+}
+
+int tm_start_simple_entry(turing_machine_t * self, int n_conds, int level) {
+  int idx = self->used_entries++;
+  assert(self->used_entries < MAX_ENTRIES);
+
+  self->entries[idx].level = level;
   self->entries[idx].type = et_normal;
   self->entries[idx].descr = 0;
   self->entries[idx].cond_first_indx = self->used_conditions;

@@ -297,6 +297,8 @@ class PDA:
     if symbol == None:
       for item in items:
         follow_set = grammar.nonterminals[item.prod.LH].follow_set
+        if verbose:
+          print "    follow set: ",follow_set
         for symb in follow_set:
           reduce = state.add_reduce(symb,item.idx,len(item.prod.RH),item.prod.LH,item,item.prod.data)
           if verbose:
@@ -445,10 +447,11 @@ class PDA:
       n = state.get_next_symbols()
       if trace_creation:
         state.describe(describe_closure=True)
+        print "    next possible symbols:", n
 
       for symb in  n:
         if trace_creation:
-          print "  symb: ",symb
+          print "  checking symbol '%s'"%symb
         items = n[symb]
         self.__handle_symbol(state,symb,items,visited,grammar,trace_creation)
       idx = idx + 1
