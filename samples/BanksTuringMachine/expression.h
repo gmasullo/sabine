@@ -43,6 +43,7 @@ entry_t * expr_new_compound_entry(e_heap_t* self,cond_list_t*,entry_t*);
 entry_t * expr_new_list_entry(e_heap_t* self);
 entry_t * expr_new_lookup_entry(e_heap_t* self, target_t selector, int n_sub_entries);
 entry_t * expr_new_lookup_entry_case(e_heap_t* self, int value, entry_t * child);
+entry_t * expr_new_lookup_entry_case_simple(e_heap_t* self, int value, op_list_t * op_list);
 
 void      expr_add_operation(e_heap_t*,op_t*);
 entry_t * expr_add_entry(e_heap_t* self,entry_t * father, entry_t * ent);

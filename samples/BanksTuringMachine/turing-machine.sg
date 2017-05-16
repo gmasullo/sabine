@@ -321,20 +321,24 @@ table_entry <entry>
   ;
 
 simple_entry <entry>
-  : cond_definition "->" stmts_definition  "--" direction_spec %{
-    op_t * op;
-
-    // TODO: move the following in the 'direction_spec' reduce action
-    if($5 == 1) {
-      op = expr_new_binary_op($cxt->entry_heap, tm_op_move_rite, 0 , 0); 
-      expr_add_operation($cxt->entry_heap,op);
-    } else if($5 == -1) {
-      op = expr_new_binary_op($cxt->entry_heap, tm_op_move_left, 0 , 0);
-      expr_add_operation($cxt->entry_heap,op);
-    }
+  //: cond_definition "->" stmts_definition  "--" direction_spec %{
+  : cond_definition "->" stmt_block  %{
     $0 =  expr_new_simple_entry($cxt->entry_heap,$1,$3);
   %}
   ;
+
+stmt_block <op_list>
+  : stmts_definition "--" direction_spec %{
+    if($3 == 1) {
+      op_t * op = expr_new_binary_op($cxt->entry_heap, tm_op_move_rite, 0 , 0); 
+      expr_append_op($1,op);
+    } else if($3 == -1) {
+      op_t * op = expr_new_binary_op($cxt->entry_heap, tm_op_move_left, 0 , 0);
+      expr_append_op($1,op);
+    }
+    $0 = $1;
+ %}
+ ;
 
 compound_entry <entry>
   : cond_definition "{" table_entry_list "}"  %{ $0 = expr_new_compound_entry($cxt->entry_heap,$1,$3); %}
@@ -355,7 +359,9 @@ switch_case <entry>
       uint64_t value = tm_get_constant_from_target($cxt, $1);
       $0 = expr_new_lookup_entry_case($cxt->entry_heap, value, $3);
   %}
-  | const_value "->" stmts_definition  "--" direction_spec  %{
+  | const_value "->" stmt_block %{
+      uint64_t value = tm_get_constant_from_target($cxt, $1);
+      $0 = expr_new_lookup_entry_case_simple($cxt->entry_heap, value, $3);
   %}
   ;
 
