@@ -105,6 +105,8 @@ shift:
     ++stack_pointer;
     sem_stack[stack_pointer].idx = lookahead.idx;
     sem_stack[stack_pointer].sem_value = lookahead.sem_value;
+    sem_stack[stack_pointer].start_loc = lookahead.start_loc;
+    sem_stack[stack_pointer].end_loc = lookahead.end_loc;
     sta_stack[stack_pointer] = sab_n;
     sab_midrule(context,sab_n,sem_stack+stack_pointer);
     lookahead.idx = -2;
@@ -144,7 +146,10 @@ reduce: // sab_n contains the rule to reduced
     stack_pointer -= sab_rules_rh_size[sab_n];
 
     if(sab_reduce(&ret, context, sab_n, sab_rules_rh_size[sab_n], &(sem_stack[stack_pointer]))) {
+      int n_elements = sab_rules_rh_size[sab_n];
       sem_stack[stack_pointer+1].sem_value = ret.sem_value;
+      sem_stack[stack_pointer+1].start_loc = sem_stack[stack_pointer+2].start_loc;
+      sem_stack[stack_pointer+1].end_loc = sem_stack[stack_pointer+n_elements].end_loc;
     } 
 
 #ifdef SAB_TRACE
