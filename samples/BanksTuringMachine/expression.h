@@ -41,13 +41,12 @@ void            expr_append_condition(e_heap_t*, cond_list_t *, cond_t*);
 entry_t * expr_new_simple_entry(e_heap_t*,cond_list_t*,op_list_t*);
 entry_t * expr_new_compound_entry(e_heap_t* self,cond_list_t*,entry_t*);
 entry_t * expr_new_list_entry(e_heap_t* self);
-entry_t * expr_new_lookup_entry(e_heap_t* self, target_t selector, int n_sub_entries);
+entry_t * expr_new_lookup_entry(e_heap_t* self, target_t selector, int n_sub_entries, entry_t * children);
 entry_t * expr_new_lookup_entry_case(e_heap_t* self, int value, entry_t * child);
 entry_t * expr_new_lookup_entry_case_simple(e_heap_t* self, int value, op_list_t * op_list);
 
 void      expr_add_operation(e_heap_t*,op_t*);
 entry_t * expr_add_entry(e_heap_t* self,entry_t * father, entry_t * ent);
-int       expr_add_entry_to_lookup(e_heap_t*,entry_t * father, uint64_t lookup_value,entry_t *);
 
 
 void      expr_compile_table(e_heap_t * self, entry_t * ent, turing_machine_t * tm);

@@ -61,7 +61,6 @@ enum {
 };
 
 typedef struct entry_list_s {
-  entry_t * father;
   entry_t * children;
 } entry_list_t;
 
@@ -71,7 +70,6 @@ typedef struct entry_simple_s {
 } entry_simple_t;
 
 typedef struct entry_compound_s {
-  entry_t *     father;
   cond_list_t * cond_list;
   entry_t *     children;;
 } entry_compund_t;
@@ -79,7 +77,7 @@ typedef struct entry_compound_s {
 typedef struct entry_lookup_s {
   target_t  selector;
   int       n_entries;
-  entry_t * father;
+  entry_t * children;
   entry_t **entry_array;
 } entry_lookup_t;
 
@@ -127,6 +125,7 @@ struct entry_heap_s {
   /* ~*~ ~*~ ~*~ ~*~ ~*~ ~*~ ~*~ */
 };
 
+
 static void _list_entry_add_child(entry_t * self, entry_t * child) {
   assert(self->kind == ek_list);
   DL_APPEND(self->list.children,child);
@@ -135,6 +134,7 @@ static void _list_entry_add_child(entry_t * self, entry_t * child) {
 entry_t * expr_add_entry(e_heap_t* self,entry_t * father, entry_t * ent) {
   assert(father->kind == ek_list);
   _list_entry_add_child(father,ent);
+  printf("adding %p to %p\n",ent,father);
   return father;
 }
 
@@ -212,14 +212,12 @@ cond_t * expr_new_cond(e_heap_t* self,target_t left,op_t * rite) {
 
 entry_t * expr_new_list_entry(e_heap_t* self) {
   entry_t * entry = _allocate_entry(self);
-
   entry->kind = ek_list;
-  entry->list.father = 0;
   entry->list.children = 0;
-
   return entry;
 }
 
+#if 0
 int expr_add_entry_to_lookup(e_heap_t* self,entry_t * father,uint64_t lookup_value,entry_t * ent)  {
   assert(father->kind == ek_lookup);
 
@@ -229,15 +227,18 @@ int expr_add_entry_to_lookup(e_heap_t* self,entry_t * father,uint64_t lookup_val
   }
   return -1;
 }
+#endif
 
 
-entry_t * expr_new_lookup_entry(e_heap_t* self, target_t selector, int n_sub_entries) {
+entry_t * expr_new_lookup_entry(e_heap_t* self, target_t selector, int n_sub_entries,entry_t * children) {
   entry_t * entry = _allocate_entry(self);
 
   entry->kind = ek_lookup;
   entry->lookup.selector = selector;
   entry->lookup.n_entries = n_sub_entries;
   entry->lookup.entry_array = calloc(n_sub_entries,sizeof(entry_t*));
+  entry->lookup.children = children;
+  printf("CHILD:%p\n",children);
 
   return entry;
 }
@@ -246,13 +247,15 @@ entry_t * expr_new_lookup_entry_case(e_heap_t* self, int value, entry_t * child)
   entry_t * entry = _allocate_entry(self);
   entry->kind = ek_lookup_case;
   entry->lookup_case.child = child;
+  entry->lookup_case.value = value;
   return entry;
 }
 
 entry_t * expr_new_lookup_entry_case_simple(e_heap_t* self, int value, op_list_t * op_list) {
   entry_t * entry = _allocate_entry(self);
-  entry->kind = ek_lookup_case;
+  entry->kind = ek_lookup_case_simple;
   entry->lookup_case_simple.op_list = op_list;
+  entry->lookup_case_simple.value = value;
   return entry;
 }
 
@@ -315,8 +318,68 @@ static void _populate_conditions(turing_machine_t * tm, int ent_idx, cond_t * he
   }
 }
 
+static int _dump_entry(e_heap_t * self, entry_t * ent, int depth) {
+  entry_t * sub_ent;
+  if(depth > 20)  {
+    exit(1);
+  }
+  int spaces = (depth + 1) * 2;
+  switch(ent->kind) {
+    case ek_simple:
+      {
+        printf("%*c simple entry at %p\n",spaces,' ',ent);
+      }
+      break;
+    case ek_compound:
+      {
+        entry_t * head;
+        printf("%*c compound entry at %p\n",spaces,' ',ent);
+        DL_FOREACH(ent->compound.children,sub_ent) {
+          _dump_entry(self,sub_ent,depth+1);
+        }
+      }
+      break;
+    case ek_lookup:
+      {
+        printf("%*c lookup wth %d entry at %p [CHILD=%p]\n",spaces,' ',ent->lookup.n_entries,ent,ent->lookup.children);
+        assert(ent->lookup.children->kind == ek_list);
+        entry_t * head = ent->lookup.children->list.children;
+        DL_FOREACH(head,sub_ent) {
+          _dump_entry(self,sub_ent,depth+1);
+        }
+      }
+      break;
+    case ek_list:
+      {
+        printf("%*c list entry at %p\n",spaces,' ',ent);
+        DL_FOREACH(ent->list.children,sub_ent) {
+          _dump_entry(self,sub_ent,depth+1);
+        }
+      }
+      break;
+    case ek_lookup_case:
+        printf("%*c lookup case entry at %p [VALUE: %d] child:%p\n",spaces,' ',ent,ent->lookup_case.value,
+            ent->lookup_case.child);
+        assert(ent->lookup_case.child->kind == ek_list);
+        entry_t * head = ent->lookup_case.child->list.children;
+        DL_FOREACH(ent->lookup_case.child->list.children,sub_ent) {
+          _dump_entry(self,sub_ent,depth+1);
+        }
+        break;
+    case ek_lookup_case_simple:
+        printf("%*c lookup case simple entry at %p [VALUE: %d]\n",spaces,' ',ent,ent->lookup_case_simple.value);
+        break;
+    default:
+      printf("INTERNAL ERROR: unable to compile entry of type %d\n",ent->kind);
+      assert(0);
+  }
+  return 0;
+}
+
 static int _compile_entry(e_heap_t * self, entry_t * ent, turing_machine_t * tm, int depth) {
   op_t * op;
+  _dump_entry(self, ent, 0);
+  exit(1);
   switch(ent->kind) {
     case ek_simple:
       {
@@ -347,6 +410,23 @@ static int _compile_entry(e_heap_t * self, entry_t * ent, turing_machine_t * tm,
             ent->lookup.n_entries);
         int i;
         int sub_entries_n = 1;
+
+        assert(ent->lookup.children->kind == ek_list);
+        DL_FOREACH(ent->lookup.children->list.children,subentry) {
+          switch(subentry->kind) {
+            case ek_lookup_case_simple:
+              printf("ADDING SIMPLE ENTRY AT INDEX %d\n",
+                  subentry->lookup_case_simple.value);
+              break;
+            case ek_lookup_case:
+              printf("ADDING LIST ENTRY AT INDEX %d\n",
+                  subentry->lookup_case.value);
+              break;
+            default:
+              printf("Internal inconsistency, for sub entry of kind %d\n",subentry->kind);
+              assert(0 && "Internal inconsistency");
+          }
+        }
 
         for(i=0; i<ent->lookup.n_entries; i++) {
           subentry = ent->lookup.entry_array[i];
