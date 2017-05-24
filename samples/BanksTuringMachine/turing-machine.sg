@@ -21,14 +21,21 @@
 
 %semcontext "turing_machine_t *"
 
+// terminal symbol types
 %type string         %target-type "char *"  %field string          %conv-func sem_to_string
 %type string_literal %target-type "char *"  %field string_literal  %conv-func sem_to_string_literal
 %type float_const    %target-type "double"  %field float_const     %conv-func sem_to_double
 %type int_const      %target-type "int"     %field int_const       %conv-func sem_to_int
 %type long_string    %target-type "char *"  %field long_string     %conv-func sem_long_string
 
+// non terminal symbol types
 %type symbol         %target-type "struct symbol_s *"     %field symbol 
 %type target         %target-type "unsigned"              %field target 
+%type operation      %target-type "struct op_s *"         %field operation 
+%type condition      %target-type "struct cond_s *"       %field condition 
+%type entry          %target-type "struct entry_s *"      %field entry 
+%type cond_list      %target-type "struct cond_list_s *"  %field cond_list 
+%type op_list        %target-type "struct op_list_s *"    %field op_list 
 
 
 %left ":"
@@ -90,12 +97,14 @@ static char * sem_long_string(const char * in) {
 #define _PUSH_TGT(_slf,_tgt) \
   (_slf->target_stack[_slf->target_stack_ptr++] = _tgt)
 
+#define _POP_TGT(_slf) \
+  (_slf->target_stack[--_slf->target_stack_ptr])
+
 %}
 
 input 
   : MACHINE name "{" machine_header_parts table_definition ? tape_definition ? "}"  %{
     $cxt->name = $2;
-    printf("MACHINE AT %d\n",$l_1);
   %}
   ;
 
@@ -227,22 +236,6 @@ alias
   %}
   ;
 
-const_expr  <target>
-  : DEC_NUM %{
-    uint16_t value = atoi($1);
-    bitset_t * bs = bs_new_from_uint(value);
-    int const_id =  tm_add_constant($cxt, bs);
-    TGT_INIT($0, TGT_VALUE_KIND_CON,const_id,0,bs->size-1);
-  %}
-  | HEX_NUM %{
-    uint64_t value = strtoll($1,0,16);
-    int n_bits = (strlen($1)-2) * 4;
-    bitset_t * bs = bs_new(n_bits);
-    bs_set_from_value(bs, value, 0, n_bits-1);
-    int const_id =  tm_add_constant($cxt, bs);
-    TGT_INIT($0, TGT_VALUE_KIND_CON,const_id,0,bs->size-1);
-  %}
-  ;
 
 ///
 //   States 
@@ -251,7 +244,6 @@ const_expr  <target>
 states_definition
   : STATES "{" list_of_states "}" %{
     $cxt->sta_bit_size = get_number_of_bits($cxt->n_states);
-    printf("STATES %d, bits %d\n",$cxt->n_states,$cxt->sta_bit_size);
   %}
   | STATES ":" DEC_NUM "{" list_of_states "}" %{
     $cxt->sta_bit_size = atoi($3);
@@ -301,59 +293,85 @@ input_name <string>
   : IDENTIFIER
   ;
 
+
 table_definition
-  : TABLE "{" table_elements "}"  %{
+  : TABLE "{" table_entry_list "}"  %{
     int n_entries = $cxt->used_entries;
+    expr_compile_table($cxt->entry_heap,$3,$cxt);
   %}
   ;
 
-table_elements
-  : table_elements table_element
-  | table_element
+table_entry_list <entry>
+  : table_entry_list table_entry %{ 
+    $0 = $1; 
+    expr_add_entry($cxt->entry_heap,$0,$2);
+    //printf("ENTRY %p at line %d\n",$2,$l_2);
+  %} 
+  | table_entry %{ 
+    $0 = expr_new_list_entry($cxt->entry_heap);
+    expr_add_entry($cxt->entry_heap,$0,$1);
+    //printf("ENTRY %p at line %d\n",$1,$l_1);
+  %}
   ;
 
-table_element
-  : cond_definition "->" stmts_definition  "--" direction_spec %{
-    if($5 == 1) 
-      tm_add_head_move($cxt, tm_op_move_rite);
-    else {if($5 == -1) 
-      tm_add_head_move($cxt, tm_op_move_left);
+table_entry <entry>
+  : simple_entry
+  | compound_entry
+  | lookup_entry 
+  ;
+
+simple_entry <entry>
+  //: cond_definition "->" stmts_definition  "--" direction_spec %{
+  : cond_definition "->" stmt_block  %{
+    $0 =  expr_new_simple_entry($cxt->entry_heap,$1,$3);
+  %}
+  ;
+
+stmt_block <op_list>
+  : stmts_definition "--" direction_spec %{
+    if($3 == 1) {
+      op_t * op = expr_new_binary_op($cxt->entry_heap, tm_op_move_rite, 0 , 0); 
+      expr_append_op($1,op);
+    } else if($3 == -1) {
+      op_t * op = expr_new_binary_op($cxt->entry_heap, tm_op_move_left, 0 , 0);
+      expr_append_op($1,op);
     }
-    tm_table_close_entry($cxt,0);
-  %}
-  | cond_definition "{" %{ tm_push_entry($cxt); %} table_elements "}" %{
-    tm_pop_entry($cxt);
-  %}
-  | switch_stmt
+    $0 = $1;
+ %}
+ ;
+
+compound_entry <entry>
+  : cond_definition "{" table_entry_list "}"  %{ $0 = expr_new_compound_entry($cxt->entry_heap,$1,$3); %}
   ;
 
-
-switch_stmt 
-  : LOOKUP  op_lvalue %{ tm_compile_operation_begin_switch($cxt,$2); %} "{" switch_stmt_parts "}" %{
-      tm_compile_operation_end_switch($cxt);
-    %}
+lookup_entry <entry>
+  : LOOKUP op_lvalue  "{" lookup_case_list "}"  %{
+      int n_sub_entries = 1 << (TGT_READ_TO($2) - TGT_READ_FROM($2) + 1);
+      $0 = expr_new_lookup_entry($cxt->entry_heap, $2, n_sub_entries, $4);
+   %}
   ;
 
-switch_stmt_parts
-  : switch_stmt_parts switch_stmt_part
-  | switch_stmt_part
-  ;
-
-switch_stmt_part
-  : const_value "{" table_elements "}" %{
-    if(tm_compile_operation_add_to_switch($cxt, $1)) {
-      printf("ERROR: invalid constant value for lookup at %d\n",$l_1);
-      exit(1);
-    }
+lookup_case_list <entry>
+  : lookup_case_list lookup_case %{
+    $0 = $1;
+    expr_add_entry($cxt->entry_heap,$0,$2);
   %}
-  | const_value "->" stmts_definition  "--" direction_spec %{
-    if($5 == 1) 
-      tm_add_head_move($cxt, tm_op_move_rite);
-    else {if($5 == -1) 
-      tm_add_head_move($cxt, tm_op_move_left);
-    }
-    tm_table_close_entry($cxt,0);
-    tm_compile_operation_add_to_switch($cxt, $1);
+  | lookup_case   %{
+    $0 = expr_new_list_entry($cxt->entry_heap);
+    expr_add_entry($cxt->entry_heap,$0,$1);
+  %}
+  ;
+
+lookup_case <entry>
+  : const_value "{" table_entry_list "}" 
+  %{
+      uint64_t value = tm_get_constant_from_target($cxt, $1);
+      $0 = expr_new_lookup_entry_case($cxt->entry_heap, value, $3);
+  %}
+  | const_value "->" stmt_block 
+  %{
+      uint64_t value = tm_get_constant_from_target($cxt, $1);
+      $0 = expr_new_lookup_entry_case_simple($cxt->entry_heap, value, $3);
   %}
   ;
 
@@ -394,71 +412,64 @@ const_value <target>
   %}
   ;
 
-cond_definition
-  : cond_definition  "," cond
-  | cond
-  ;
-
-
-sub_condition
-  : "{" cond_definition "}"
-  ;
- 
-cond <target>
-  : op_lvalue "=" expr  %{ 
-    tm_add_condition($cxt,$1,$3,0);
+cond_definition <cond_list>
+  : cond_definition "," cond %{ 
+    $0 = $1;
+    expr_append_condition($cxt->entry_heap,$0,$3); 
+  %}
+  | cond %{ 
+    $0 = expr_new_cond_list($cxt->entry_heap);
+    expr_append_condition($cxt->entry_heap,$0,$1); 
   %}
   ;
 
-stmts_definition
-  : stmts_definition "," stmt
-  | stmt
+cond <condition>
+  : op_lvalue "=" expr  %{ $0 = expr_new_cond($cxt->entry_heap,$1,$3); %}
   ;
 
-stmt
+stmts_definition <op_list>
+  : stmts_definition "," stmt %{ $0 = $1; expr_append_op($0,$3); %}
+  | stmt                      %{ $0 = expr_new_op_list($cxt->entry_heap); expr_append_op($0,$1); %}
+  ;
+
+stmt <operation>
   : stmt_assign
   //* special statemnets, not strictly "turing machine" 
   | stmt_call_lua
   | stmt_write_at_address
   ;
 
-stmt_write_at_address
-  : "@" expr '=' %{ 
-       $2 = tm_compile_operation_tree_and_get_result($cxt,  $2); 
-    %}
-    expr %{ 
-      if(tm_compile_operation_tree($cxt, tm_op_write_at, $2, $4) != 0) {
-        printf("ERROR at %d\n",$l_4);
-      }
-  %}
+stmt_write_at_address <operation>
+  : "@" expr '=' expr %{ $0=expr_new_binary_op($cxt->entry_heap, tm_op_write_at, $2, $4); %}
   ;
 
-stmt_call_lua
+stmt_call_lua <operation>
   : EXEC IDENTIFIER %{
     int id = tm_find_callback($cxt,$2);
     if(id < 0) {
       printf("Callback '%s' not defined\n",$2);
       exit(1);
     }
-    tm_add_callback_execute($cxt,id);
+    target_t tgt;
+    TGT_WRITE_INDX(tgt,id);
+    op_t * clb = expr_new_target($cxt->entry_heap,tgt);
+    $0 = expr_new_binary_op($cxt->entry_heap,tm_op_callback_execute,clb,0);
   %}
   | long_string_stop %{
     int id = tm_add_callback($cxt,0,$1);
-    tm_add_callback_execute($cxt,id);
+    target_t tgt;
+    TGT_WRITE_INDX(tgt,id);
+    op_t * clb = expr_new_target($cxt->entry_heap,tgt);
+    $0 = expr_new_binary_op($cxt->entry_heap,tm_op_callback_execute,clb,0);
   %}
   ;
 
-stmt_assign 
-  //: op_lvalue (":="|"=") expr %{
+stmt_assign  <operation>
   : op_lvalue_list (":="|"=") expr %{
-    /* 
-       expression on the right side of assignment
-       has been built as a parse tree.
-       now the generation of code is possible
-       according to 'Sethi-Ullman' algorithm.
-       https://en.wikipedia.org/wiki/Sethi%E2%80%93Ullman_algorithm
-    */
-    tm_compile_operation_tree_result_from_stack($cxt, $1, $3);
+    assert($cxt->target_stack_ptr == 1 && "Not implemented");
+    target_t tgt = _POP_TGT($cxt);
+    op_t * left = expr_new_target($cxt->entry_heap,tgt);
+    $0=expr_new_binary_op($cxt->entry_heap, tm_op_assign,left, $3); 
   %}
   ;
 
@@ -473,36 +484,55 @@ op_lvalue_list <int_const>
   %}
   ;
 
-expr <target>
-  : expr "^!" expr  %{ $0=tm_add_operation_tree_node($cxt, tm_op_extend_signed, $1, $3); %}
-  | expr "^"  expr  %{ 
-    $0=tm_add_operation_tree_node($cxt, tm_op_extend, $1, $3);
-    %}
-  | expr "xor"  expr  %{ $0=tm_add_operation_tree_node($cxt, tm_op_xor, $1, $3); %}
-  | expr ":"  expr  %{ $0=tm_add_operation_tree_node($cxt, tm_op_compose, $1, $3); %}
-  | expr "&"  expr  %{ $0=tm_add_operation_tree_node($cxt, tm_op_and,   $1, $3); %}
-  | expr "|"  expr  %{ $0=tm_add_operation_tree_node($cxt, tm_op_or,    $1, $3); %}
-  | expr "&&"  expr  %{ $0=tm_add_operation_tree_node($cxt, tm_op_logical_and,    $1, $3); %}
-  | expr "||"  expr  %{ $0=tm_add_operation_tree_node($cxt, tm_op_logical_or,    $1, $3); %}
-  | expr "+"  expr  %{ $0=tm_add_operation_tree_node($cxt, tm_op_plus,  $1, $3); %}
-  | expr "-"  expr  %{ $0=tm_add_operation_tree_node($cxt, tm_op_minus, $1, $3); %}
-  | expr "<<" expr  %{ $0=tm_add_operation_tree_node($cxt, tm_op_arith_sl, $1, $3); %}
-  | expr ">>" expr  %{ $0=tm_add_operation_tree_node($cxt, tm_op_arith_sr, $1, $3); %}
-
-  | expr "<=" expr  %{ $0=tm_add_operation_tree_node($cxt, tm_op_lte, $1, $3); %}
-  | expr "<" expr  %{ $0=tm_add_operation_tree_node($cxt, tm_op_lt, $1, $3); %}
-  | expr ">=" expr  %{ $0=tm_add_operation_tree_node($cxt, tm_op_gte, $1, $3); %}
-  | expr ">" expr  %{ $0=tm_add_operation_tree_node($cxt, tm_op_gt, $1, $3); %}
-  | expr "==" expr  %{ 
-    $0=tm_add_operation_tree_node($cxt, tm_op_eq, $1, $3); 
+expr <operation>
+  : expr "^!" expr    %{ $0=expr_new_binary_op($cxt->entry_heap, tm_op_extend_signed, $1, $3); %}
+  | expr "^"  expr    %{ $0=expr_new_binary_op($cxt->entry_heap, tm_op_extend, $1, $3); %}
+  | expr "xor"  expr  %{ $0=expr_new_binary_op($cxt->entry_heap, tm_op_xor, $1, $3); %}
+  | expr ":"  expr    %{ $0=expr_new_binary_op($cxt->entry_heap, tm_op_compose, $1, $3); %}
+  | expr "&"  expr    %{ $0=expr_new_binary_op($cxt->entry_heap, tm_op_and, $1, $3); %}
+  | expr "|"  expr    %{ $0=expr_new_binary_op($cxt->entry_heap, tm_op_or, $1, $3); %}
+  | expr "&&"  expr   %{ $0=expr_new_binary_op($cxt->entry_heap, tm_op_logical_and, $1, $3); %}
+  | expr "||"  expr   %{ $0=expr_new_binary_op($cxt->entry_heap, tm_op_logical_or, $1, $3); %}
+  | expr "+"  expr    %{ $0=expr_new_binary_op($cxt->entry_heap, tm_op_plus, $1, $3); %}
+  | expr "-"  expr    %{ $0=expr_new_binary_op($cxt->entry_heap, tm_op_minus, $1, $3); %}
+  | expr "<<" expr    %{ $0=expr_new_binary_op($cxt->entry_heap, tm_op_arith_sl, $1, $3); %}
+  | expr ">>" expr    %{ $0=expr_new_binary_op($cxt->entry_heap, tm_op_arith_sr, $1, $3); %}
+  | expr "<=" expr    %{ $0=expr_new_binary_op($cxt->entry_heap, tm_op_lte, $1, $3); %}
+  | expr "<" expr     %{ $0=expr_new_binary_op($cxt->entry_heap, tm_op_lt, $1, $3); %}
+  | expr ">=" expr    %{ $0=expr_new_binary_op($cxt->entry_heap, tm_op_gte, $1, $3); %}
+  | expr ">" expr     %{ $0=expr_new_binary_op($cxt->entry_heap, tm_op_gt, $1, $3); %}
+  | expr "==" expr    %{ $0=expr_new_binary_op($cxt->entry_heap, tm_op_eq, $1, $3); %}
+  | expr "!=" expr    %{ $0=expr_new_binary_op($cxt->entry_heap, tm_op_not_eq, $1, $3); %}
+  | "@" expr          %{ $0=expr_new_binary_op($cxt->entry_heap, tm_op_read_at, $2, 0); %}
+  | "(" expr ")"      %{ $0 = $2; %}
+  | const_expr        %{ $0 = expr_new_target($cxt->entry_heap,$1); %}
+  | op_lvalue_status  %{ $0 = expr_new_target($cxt->entry_heap,$1); %}
+  | op_lvalue_input   %{ $0 = expr_new_target($cxt->entry_heap,$1); %}
+  | IDENTIFIER %{
+    target_t tgt;
+    tgt = tm_get_alias($cxt,$1);
+    if(tgt != TGT_INVALID && !(TGT_IS_REG(tgt) || TGT_IS_INP(tgt))) {
+      $0 = expr_new_target($cxt->entry_heap,tgt);
+    } else {
+      int const_id = tm_get_symbol($cxt,$1);
+      if(const_id < 0) {
+        printf("Error: symbol '%s' not defined\n",$1);
+        exit(1);
+      }
+      int size = cp_get_constant_size(&$cxt->constant_pool,const_id);
+      TGT_INIT(tgt, TGT_VALUE_KIND_CON,const_id,0,size-1);
+      $0 = expr_new_target($cxt->entry_heap,tgt);
+    }
   %}
-  | expr "!=" expr  %{ $0=tm_add_operation_tree_node($cxt, tm_op_not_eq, $1, $3); %}
+  | HEAD_POSITION %{
+    target_t tgt;
+    TGT_INIT(tgt,TGT_VALUE_KIND_REG, REG_HEAD_POSITION,0,15);
+    $0 = expr_new_target($cxt->entry_heap,tgt);
+  %}
+  ;
 
-  | "(" expr ")"    %{ $0 = $2; %}
-  | op_lvalue_status 
-  | op_lvalue_input
-  | "@" expr        %{ $0=tm_add_operation_tree_node($cxt, tm_op_read_at, $2, TGT_INVALID); %}
-  | DEC_NUM %{
+const_expr  <target>
+  : DEC_NUM %{
     uint16_t value = atoi($1);
     bitset_t * bs = bs_new_from_uint(value);
     int const_id =  tm_add_constant($cxt, bs);
@@ -521,35 +551,12 @@ expr <target>
     int const_id =  tm_add_constant($cxt, bs);
     TGT_INIT($0, TGT_VALUE_KIND_CON,const_id,0,bs->size-1);
   %}
-  | IDENTIFIER %{
-    target_t tgt;
-    tgt = tm_get_alias($cxt,$1);
-    if(tgt != TGT_INVALID && !(TGT_IS_REG(tgt) || TGT_IS_INP(tgt))) {
-      $0 = tgt;
-    } else {
-      int const_id = tm_get_symbol($cxt,$1);
-      if(const_id < 0) {
-        printf("Error: symbol '%s' not defined\n",$1);
-        exit(1);
-      }
-      int size = cp_get_constant_size(&$cxt->constant_pool,const_id);
-      TGT_INIT($0, TGT_VALUE_KIND_CON,const_id,0,size-1);
-    }
-  %}
-  | HEAD_POSITION %{
-    /* expr is returing a "special" target: if it is a register the target 
-       is intended to be a binary operation.
-       so to refer to special registers, we are using this hack:
-       instead of the register, in case a "STATE" with the index of
-       special register is used.
-       */
-    //TGT_REG_HEAD_POSITION($cxt,$0);
-    TGT_INIT($0,TGT_VALUE_KIND_STA, REG_HEAD_POSITION,0,15);
-  %}
   ;
 
 op_lvalue <target>
-  : op_lvalue_status 
+  : op_lvalue_status %{
+    $0 = $1;
+  %}
   | op_lvalue_input
   | IDENTIFIER %{
     target_t tgt;
@@ -600,12 +607,6 @@ op_lvalue_input <target>
   %}
   ;
 
-//value
-  //: "o" ":" input_name 
-  //| "m" ":" direction_spec 
-  //| "s" ":" state_name 
-  //;
-
 direction_spec <int_const>
   : DIR_LEFT %{ $0=-1; %} | DIR_RIGHT %{ $0=1; %}  | DIR_NOTHING %{ $0=2; %} ;
   
@@ -614,16 +615,6 @@ tape_size_spec
   : MAX_SIZE num
   | CELL_SIZE num
   ;
-
-tape_elements
-  : tape_elements tape_element
-  | tape_element
-  ;
-
-tape_element 
-  : MAP  STRING_LITERAL "@" num
-  ;
-  
 
 num <string> 
   : DEC_NUM  
@@ -637,7 +628,7 @@ name <string>
 
 // main tokenizer tokens
 MACHINE         := "machine"
-LOOKUP         := "lookup"
+LOOKUP          := "lookup"
 TAPE            := "tape"
 STATES          := "states"
 ALIASES         := "aliases"
