@@ -105,7 +105,6 @@ static char * sem_long_string(const char * in) {
 input 
   : MACHINE name "{" machine_header_parts table_definition ? tape_definition ? "}"  %{
     $cxt->name = $2;
-    printf("MACHINE AT %d\n",$l_1);
   %}
   ;
 
@@ -245,7 +244,6 @@ alias
 states_definition
   : STATES "{" list_of_states "}" %{
     $cxt->sta_bit_size = get_number_of_bits($cxt->n_states);
-    printf("STATES %d, bits %d\n",$cxt->n_states,$cxt->sta_bit_size);
   %}
   | STATES ":" DEC_NUM "{" list_of_states "}" %{
     $cxt->sta_bit_size = atoi($3);
@@ -349,7 +347,6 @@ compound_entry <entry>
 lookup_entry <entry>
   : LOOKUP op_lvalue  "{" lookup_case_list "}"  %{
       int n_sub_entries = 1 << (TGT_READ_TO($2) - TGT_READ_FROM($2) + 1);
-      printf("ECCOLO: %p line: %d\n",$4,$l_3);
       $0 = expr_new_lookup_entry($cxt->entry_heap, $2, n_sub_entries, $4);
    %}
   ;
@@ -370,7 +367,6 @@ lookup_case <entry>
   %{
       uint64_t value = tm_get_constant_from_target($cxt, $1);
       $0 = expr_new_lookup_entry_case($cxt->entry_heap, value, $3);
-      printf("ECCOLO %p child %p\n",$0,$3);
   %}
   | const_value "->" stmt_block 
   %{

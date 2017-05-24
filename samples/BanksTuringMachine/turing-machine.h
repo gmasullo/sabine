@@ -256,12 +256,18 @@ int         tm_start_simple_entry(turing_machine_t *, int n_conds, int depth);
 int         tm_start_compound_entry(turing_machine_t *, int n_conds, int depth);
 void        tm_set_total_sub_entries_for_compound(turing_machine_t *, int entry_idx, int total_sub_entries);
 
-int         tm_start_lookup_entry(turing_machine_t *, int n_subentries, int level);
+int         tm_start_lookup_entry(turing_machine_t * self, target_t var, int n_subentries, int level);
+void        tm_add_entry_to_lookup(turing_machine_t * self, int ent_idx, int sub_ent_idx, int idx);
+void        tm_add_next_to_lookup(turing_machine_t * self, int ent_idx, int next_entry);
+
+int         tm_start_goto_entry(turing_machine_t * self, int level);
+void        tm_set_goto_target_(turing_machine_t * self, int ent_idx, int target);
 
 int         tm_add_condition_to_entry(turing_machine_t * self, int entry_idx, int cond_idx, target_t left, target_t rite);
 int         tm_add_operation_to_entry(turing_machine_t * self, int entry_idx, int op_type, target_t result, target_t left, target_t rite);
 
 uint64_t    tm_get_constant_from_target(turing_machine_t * self, target_t tgt);
+int         tm_get_n_entries(turing_machine_t * self);
 
 
 

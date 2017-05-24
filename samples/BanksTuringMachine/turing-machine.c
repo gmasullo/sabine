@@ -548,7 +548,7 @@ int tm_execute_step(turing_machine_t * self,struct callbacks * callbacks) {
           if(self->entries[i].part_indices[value] != -1) 
             i = self->entries[i].part_indices[value];
           else
-            i=self->entries[i].oper_first_indx;
+            i = self->entries[i].oper_first_indx;
         }
         break;
       default:
@@ -1484,17 +1484,18 @@ void  tm_dump_machine(turing_machine_t * self) {
   for(i=0;i<self->used_entries;i++) {
     int level = self->entries[i].level;
     indent(level);
-    printf("[%02d] level: %d, # conds: %d, # opers: %d, type:  %s",
+    printf("[%02d] level: %d, # conds: %d, # opers: %d, type: '%s'",
         i,self->entries[i].level,
         self->entries[i].cond_number,
         self->entries[i].oper_number,
         _get_entry_type_string(self->entries[i].type));
-    if(self->entries[i].type == et_macro) 
+    if(self->entries[i].type == et_macro) {
       printf(", next is %d\n",self->entries[i].oper_first_indx);
-    else if(self->entries[i].type == et_goto) {
+    } else if(self->entries[i].type == et_goto) {
       printf(", next is %d\n",self->entries[i].oper_first_indx);
     } else if(self->entries[i].type == et_switch) {
-      printf(" n entries: %d",
+
+      printf(", n entries: %d",
           self->entries[i].parts);
       printf(", next is %d, first is %d\n",
           self->entries[i].oper_first_indx,
@@ -1635,24 +1636,67 @@ int tm_run(turing_machine_t * self,uint64_t max_steps) {
   return self->n_steps;
 }
 
-#if 0
-int tm_start_lookup_entry(turing_machine_t * self, int n_subentries, int level) {
+int  tm_get_n_entries(turing_machine_t * self) {
+  return self->used_entries;
+}
+
+void tm_add_next_to_lookup(turing_machine_t * self, int ent_idx, int next_entry) {
+  assert(ent_idx < self->used_entries);
+  assert(self->entries[ent_idx].type == et_switch); 
+  self->entries[ent_idx].oper_first_indx = next_entry;
+}
+
+void tm_add_entry_to_lookup(turing_machine_t * self, int ent_idx, int sub_ent_idx, int idx) {
+  assert(ent_idx < self->used_entries);
+  assert(self->entries[ent_idx].type == et_switch); 
+  self->entries[ent_idx].part_indices[sub_ent_idx] = idx;
+}
+
+int tm_start_goto_entry(turing_machine_t * self, int level) {
   int idx = self->used_entries++;
   assert(self->used_entries < MAX_ENTRIES);
 
   self->entries[idx].level = level;
-  self->entries[idx].type = et_macro;
+  self->entries[idx].type = et_goto;
+
   self->entries[idx].descr = 0;
-  self->entries[idx].cond_first_indx = self->used_conditions;
-  self->entries[idx].cond_number = n_conds;
+  self->entries[idx].cond_first_indx = 0;
+  self->entries[idx].cond_number = 0;
   self->entries[idx].oper_first_indx = self->used_operations;
   self->entries[idx].oper_number = 0;
 
-  self->used_conditions += n_conds;
+  return idx;
+}
+
+void tm_set_goto_target_(turing_machine_t * self, int ent_idx, int target) {
+  assert(ent_idx < self->used_entries);
+  assert(self->entries[ent_idx].type == et_goto); 
+  self->entries[ent_idx].oper_first_indx = target;
+}
+
+int tm_start_lookup_entry(turing_machine_t * self, target_t var, int n_subentries, int level) {
+  int idx = self->used_entries++;
+  assert(self->used_entries < MAX_ENTRIES);
+
+  self->entries[idx].level = level;
+  self->entries[idx].type = et_switch;
+
+  self->entries[idx].parts = n_subentries;
+
+  self->entries[idx].part_indices = calloc(n_subentries,sizeof(int*));
+  int i;
+  for(i=0; i<n_subentries; i++)
+    self->entries[idx].part_indices[i] = -1;
+  self->entries[idx].var = var;
+
+  self->entries[idx].descr = 0;
+  self->entries[idx].cond_first_indx = 0;
+  self->entries[idx].cond_number = 0;
+  self->entries[idx].oper_first_indx = self->used_operations;
+  self->entries[idx].oper_number = 0;
 
   return idx;
 }
-#endif
 
 int tm_start_compound_entry(turing_machine_t * self, int n_conds, int level) {
   int idx = self->used_entries++;
