@@ -68,6 +68,9 @@ enum {
 #define TGT_IS_STA(tgt) (TGT_READ_KIND(tgt) == TGT_VALUE_KIND_STA)
 #define TGT_IS_INP(tgt) (TGT_READ_KIND(tgt) == TGT_VALUE_KIND_INP)
 
+#define TGT_GET_TGT(_tgt) \
+  (TGT_READ_TO(_tgt) - TGT_READ_FROM(_tgt) + 1)
+
 #define TGT_READ(vle,msk,shft)       (((vle)&(msk))>>(shft))
 #define TGT_WRITE(dst,src,msk,shft) ((dst)=(((dst)&~(msk))|(((src)<<(shft))&(msk))))
 

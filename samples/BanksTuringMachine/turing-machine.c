@@ -1035,6 +1035,10 @@ const char * tm_get_oper_label(int op) {
     case tm_op_extend: return "extend";
     case tm_op_lt: return "less_than";
     case tm_op_gt: return "greater_than";
+    case tm_op_callback_execute: return "execute_callback";
+    case tm_op_xor: return "xor";
+    case tm_op_lte: return "<=";
+    case tm_op_gte: return ">=";
     default:  printf("<<<%d>>>\n",op);         assert(0);
   }
   return 0;

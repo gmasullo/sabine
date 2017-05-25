@@ -40,12 +40,25 @@ struct op_list_s {
   int      count;
 };
 
-#if 0
-static void _print_op(op_t * op) {
-  if(op->op == op_target) {
+#if 1
+static void _print_op(op_t * op, int root) {
+  if(op->op == op_target) 
     tgt_print(op->tgt);
-  } else {
-    printf("<N/A>");
+  else {
+    const char * op_str;
+    root = 0;
+    switch(op->op) {
+      case tm_op_assign: op_str = "<-"; break;
+      case tm_op_plus: op_str = "+"; break;
+      default: op_str = "???"; break;
+    }
+    if(!root) 
+      printf("("); 
+     _print_op(op->left,root); 
+     printf(" %s ",op_str); 
+     _print_op(op->rite,root); 
+    if(!root) 
+      printf(")"); 
   }
 }
 #endif
@@ -275,26 +288,122 @@ entry_t * expr_new_simple_entry(e_heap_t* self, cond_list_t * cond_list, op_list
 }
 
 
-static int _compile_expression(op_t * op, turing_machine_t * tm, int entry_idx) {
-  target_t left, rite;
+// ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+enum { MAX_REGS = 20 };
+typedef struct register_allocator_s {
+  int regs[MAX_REGS];
+  int ptr;
+} regalloc_t;
+
+static void _regalloc_init(regalloc_t * regalloc) {
+  int i;
+  for(i=0; i<MAX_REGS; i++) 
+    regalloc->regs[i] = MAX_REGS - i - 1;
+  regalloc->ptr = MAX_REGS-1;
+}
+static target_t _regalloc_pop_reg(regalloc_t * regalloc, int size) {
+  assert(regalloc->ptr>0);
+  target_t res;
+  TGT_INIT(res,TGT_VALUE_KIND_REG,regalloc->regs[regalloc->ptr--],0,size-1);
+  return res;
+}
+static void _regalloc_push_reg(regalloc_t * regalloc, target_t reg) {
+  assert(regalloc->ptr<MAX_REGS-1);
+  if(TGT_IS_REG(reg)) 
+    regalloc->regs[++regalloc->ptr] = TGT_READ_INDX(reg);
+}
+
+// ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+
+#define compexpr_error(_op,str,...) do {\
+  fprintf(stderr,str,## __VA_ARGS__);\
+  exit(1);\
+} while(0)
+
+static target_t _compile_expression(op_t * op, turing_machine_t * tm, int entry_idx, regalloc_t * regalloc) {
+  target_t left, rite, res;
+  int sleft,srite;
   if(op->op == op_target) {
     return op->tgt;
   } else {
     const char * label = tm_get_oper_label(op->op);
     switch(op->op) {
       case tm_op_assign:
-        assert(op->rite->op == op_target);
-        assert(op->left->op == op_target);
-        left = _compile_expression(op->left,tm,entry_idx);
-        rite = _compile_expression(op->rite,tm,entry_idx);
+        _print_op(op,1); printf("\n");
+
+        // should check that left is an "lvalue"...
+        left = _compile_expression(op->left,tm,entry_idx,regalloc);
+        rite = _compile_expression(op->rite,tm,entry_idx,regalloc);
         tm_add_operation_to_entry(tm, entry_idx, op->op, left, rite, TGT_INVALID);
         break;
+      // binary expressions that need same size of left and rite (and result)
+      case tm_op_and:
+      case tm_op_or:
+      case tm_op_xor:
+      case tm_op_plus:
+      case tm_op_minus:
+        left = _compile_expression(op->left,tm,entry_idx,regalloc);
+        rite = _compile_expression(op->rite,tm,entry_idx,regalloc);
+        sleft = TGT_GET_TGT(left);
+        srite = TGT_GET_TGT(rite);
+        if(sleft != srite) 
+          compexpr_error(op,"Operand size mismatch left:%d, rite:%d, op: %s",sleft,srite,label);
+        res = _regalloc_pop_reg(regalloc,sleft);
+        tm_add_operation_to_entry(tm, entry_idx, op->op, res,left, rite);
+        _regalloc_push_reg(regalloc,left);
+        _regalloc_push_reg(regalloc,rite);
+        return res;
       case tm_op_move_left:
       case tm_op_move_rite:
         assert(op->rite == 0);
         assert(op->left == 0);
         tm_add_operation_to_entry(tm, entry_idx, op->op, TGT_INVALID, TGT_INVALID, TGT_INVALID);
         break;
+
+      case tm_op_callback_execute:
+        tm_add_operation_to_entry(tm, entry_idx, op->op, left, TGT_INVALID, TGT_INVALID);
+        break;
+
+      case tm_op_logical_or:
+      case tm_op_logical_and:
+        // don't need to check size here
+        left = _compile_expression(op->left,tm,entry_idx,regalloc);
+        rite = _compile_expression(op->rite,tm,entry_idx,regalloc);
+        res = _regalloc_pop_reg(regalloc,1);
+        tm_add_operation_to_entry(tm, entry_idx, op->op, res,left, rite);
+        _regalloc_push_reg(regalloc,left);
+        _regalloc_push_reg(regalloc,rite);
+        break;
+
+      case tm_op_lt:
+      case tm_op_lte:
+      case tm_op_gt:
+      case tm_op_gte:
+      case tm_op_eq:
+      case tm_op_not_eq:
+        left = _compile_expression(op->left,tm,entry_idx,regalloc);
+        rite = _compile_expression(op->rite,tm,entry_idx,regalloc);
+        sleft = TGT_GET_TGT(left);
+        srite = TGT_GET_TGT(rite);
+        if(sleft != srite) 
+          compexpr_error(op,"Operand size mismatch left:%d, rite:%d, op: %s",sleft,srite,label);
+        res = _regalloc_pop_reg(regalloc,1);
+        tm_add_operation_to_entry(tm, entry_idx, op->op, res,left, rite);
+        _regalloc_push_reg(regalloc,left);
+        _regalloc_push_reg(regalloc,rite);
+        return res;
+
+      // not yet implemented
+      case tm_op_arith_sl:
+      case tm_op_arith_sr:
+      case tm_op_write_at:
+      case tm_op_read_at:
+      case tm_op_extend_signed:
+      case tm_op_extend:
+      case tm_op_compose:
+      case tm_op_not:
+
       default:
         printf("COMPILING EXPRESSION: '%s'\n",label);
         assert(0);
@@ -378,23 +487,25 @@ static int _dump_entry(e_heap_t * self, entry_t * ent, int depth) {
 
 static int _compile_entry(e_heap_t * self, entry_t * ent, turing_machine_t * tm, int depth) {
   op_t * op;
-  //_dump_entry(self, ent, 0);
   depth = 0;
+  regalloc_t regalloc;
   switch(ent->kind) {
     case ek_simple:
       {
         int ent_idx = tm_start_simple_entry(tm, ent->simple.cond_list->count,depth);
+        _regalloc_init(&regalloc);
         _populate_conditions(tm, ent_idx, ent->simple.cond_list->head);
         DL_FOREACH(ent->simple.op_list->head,op) {
-          _compile_expression(op,tm,ent_idx);
+          _compile_expression(op,tm,ent_idx,&regalloc);
         }
         return 1;
       }
     case ek_lookup_case_simple:
       {
         int ent_idx = tm_start_simple_entry(tm, 0,depth);
+        _regalloc_init(&regalloc);
         DL_FOREACH(ent->simple.op_list->head,op) {
-          _compile_expression(op,tm,ent_idx);
+          _compile_expression(op,tm,ent_idx,&regalloc);
         }
         return 1;
       }
