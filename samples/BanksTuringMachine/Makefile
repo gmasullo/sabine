@@ -9,6 +9,7 @@ examples=c64.turing
 #gcc_defines += -DNDEBUG
 
 #other_flags += -Wall
+other_flags += -g
 
 compile_flags=$(gcc_defines) $(includes) $(other_flags)
 

@@ -20,7 +20,7 @@ void       expr_destroy_heap(e_heap_t*);
 
 /* creating operations */
 op_t *     expr_new_target(e_heap_t*,target_t);
-op_t *     expr_new_binary_op(e_heap_t*,int op, op_t*,op_t*);
+op_t *     expr_new_binary_op(e_heap_t*,int op, op_t*,op_t*,int,int);
 
 op_list_t * expr_new_op_list(e_heap_t*);
 void        expr_append_op(op_list_t*,op_t*);

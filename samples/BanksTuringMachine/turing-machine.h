@@ -268,6 +268,7 @@ int         tm_add_operation_to_entry(turing_machine_t * self, int entry_idx, in
 
 uint64_t    tm_get_constant_from_target(turing_machine_t * self, target_t tgt);
 int         tm_get_n_entries(turing_machine_t * self);
+int         tm_get_input_size(turing_machine_t * self);
 
 
 

@@ -16,6 +16,7 @@
    new_object = PA_ALLOC(pool_object)
 
 */
+#include <assert.h>
 
 #ifndef PA_MAX_OBJECTS
   #define PA_MAX_OBJECTS 1024
@@ -34,7 +35,7 @@
 
 #define PA_ALLOC(_pool_obj) ((_pool_obj).used < PA_ALLOCATED(_pool_obj) ? \
   & (_pool_obj).pool[ (_pool_obj).used ++ ] :\
-  0)
+  (assert(0),(void*)0))
   
 
 #endif

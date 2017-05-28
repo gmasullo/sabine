@@ -1644,6 +1644,10 @@ int  tm_get_n_entries(turing_machine_t * self) {
   return self->used_entries;
 }
 
+int tm_get_input_size(turing_machine_t * self) {
+  return self->inp_bit_size;
+}
+
 void tm_add_next_to_lookup(turing_machine_t * self, int ent_idx, int next_entry) {
   assert(ent_idx < self->used_entries);
   assert(self->entries[ent_idx].type == et_switch); 

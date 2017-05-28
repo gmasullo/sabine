@@ -3,6 +3,7 @@
 #include <assert.h>
 #include "expression.h"
 #include "utlist.h"
+#define PA_MAX_OBJECTS 2048
 #include "pool_allocator.h"
 
 
@@ -26,6 +27,8 @@ struct op_s {
       // this is 'leaf' ops, i.e. target values
       target_t tgt;
     };
+    int    line;
+    int    col;
     op_t * next;
     op_t * prev;
 };  
@@ -42,6 +45,8 @@ struct op_list_s {
 
 #if 1
 static void _print_op(op_t * op, int root) {
+  if(!op)
+    return;
   if(op->op == op_target) 
     tgt_print(op->tgt);
   else {
@@ -197,7 +202,7 @@ op_t * expr_new_target(e_heap_t* self,target_t tgt) {
   return op;
 }
 
-op_t * expr_new_binary_op(e_heap_t* self,int _op, op_t* left,op_t* rite) {
+op_t * expr_new_binary_op(e_heap_t* self,int _op, op_t* left,op_t* rite, int line,int col) {
   op_t * op;
 
   op = PA_ALLOC(self->op_pool);
@@ -208,6 +213,8 @@ op_t * expr_new_binary_op(e_heap_t* self,int _op, op_t* left,op_t* rite) {
   op->op = _op;
   op->left = left;
   op->rite = rite;
+  op->line = line;
+  op->col = col;
 
   return op;
 }
@@ -317,7 +324,9 @@ static void _regalloc_push_reg(regalloc_t * regalloc, target_t reg) {
 
 
 #define compexpr_error(_op,str,...) do {\
+  fprintf(stderr,"ERROR:%d:%d - ",_op->line,_op->col);\
   fprintf(stderr,str,## __VA_ARGS__);\
+  fprintf(stderr,"\n");\
   exit(1);\
 } while(0)
 
@@ -330,7 +339,8 @@ static target_t _compile_expression(op_t * op, turing_machine_t * tm, int entry_
     const char * label = tm_get_oper_label(op->op);
     switch(op->op) {
       case tm_op_assign:
-        _print_op(op,1); printf("\n");
+        assert(op);
+        //_print_op(op,1); printf("\n");
 
         // should check that left is an "lvalue"...
         left = _compile_expression(op->left,tm,entry_idx,regalloc);
@@ -347,6 +357,16 @@ static target_t _compile_expression(op_t * op, turing_machine_t * tm, int entry_
         rite = _compile_expression(op->rite,tm,entry_idx,regalloc);
         sleft = TGT_GET_TGT(left);
         srite = TGT_GET_TGT(rite);
+        /* adjust size if one of the operands is a constant */
+        if(TGT_IS_CON(rite)) {
+          TGT_WRITE_FROM(rite,0);
+          TGT_WRITE_TO(rite,sleft-1);
+          srite = TGT_GET_TGT(rite);
+        } else if(TGT_IS_CON(left)) {
+          TGT_WRITE_FROM(left,0);
+          TGT_WRITE_TO(left,srite-1);
+          sleft = TGT_GET_TGT(left);
+        }
         if(sleft != srite) 
           compexpr_error(op,"Operand size mismatch left:%d, rite:%d, op: %s",sleft,srite,label);
         res = _regalloc_pop_reg(regalloc,sleft);
@@ -386,6 +406,16 @@ static target_t _compile_expression(op_t * op, turing_machine_t * tm, int entry_
         rite = _compile_expression(op->rite,tm,entry_idx,regalloc);
         sleft = TGT_GET_TGT(left);
         srite = TGT_GET_TGT(rite);
+        /* adjust size if one of the operands is a constant */
+        if(TGT_IS_CON(rite)) {
+          TGT_WRITE_FROM(rite,0);
+          TGT_WRITE_TO(rite,sleft-1);
+          srite = TGT_GET_TGT(rite);
+        } else if(TGT_IS_CON(left)) {
+          TGT_WRITE_FROM(left,0);
+          TGT_WRITE_TO(left,srite-1);
+          sleft = TGT_GET_TGT(left);
+        }
         if(sleft != srite) 
           compexpr_error(op,"Operand size mismatch left:%d, rite:%d, op: %s",sleft,srite,label);
         res = _regalloc_pop_reg(regalloc,1);
@@ -394,15 +424,48 @@ static target_t _compile_expression(op_t * op, turing_machine_t * tm, int entry_
         _regalloc_push_reg(regalloc,rite);
         return res;
 
+      case tm_op_read_at:
+        left = _compile_expression(op->left,tm,entry_idx,regalloc);
+        res = _regalloc_pop_reg(regalloc, tm_get_input_size(tm));
+        tm_add_operation_to_entry(tm, entry_idx, op->op, res,left, TGT_INVALID);
+        _regalloc_push_reg(regalloc,left);
+        return res;
+
+      case tm_op_write_at:
+        left = _compile_expression(op->left,tm,entry_idx,regalloc);
+        rite = _compile_expression(op->rite,tm,entry_idx,regalloc);
+        res = _regalloc_pop_reg(regalloc,1);
+        tm_add_operation_to_entry(tm, entry_idx, op->op, res,left, rite);
+        _regalloc_push_reg(regalloc,left);
+        _regalloc_push_reg(regalloc,rite);
+        return res;
+
+      case tm_op_extend_signed:
+      case tm_op_extend:
+        left = _compile_expression(op->left,tm,entry_idx,regalloc);
+        rite = _compile_expression(op->rite,tm,entry_idx,regalloc);
+        if(!TGT_IS_CON(rite)) {
+          compexpr_error(op,"Extending require a constant number as rite operand");
+          exit(1);
+        }
+        int size = tm_get_constant_from_target(tm, rite);
+        res = _regalloc_pop_reg(regalloc,size);
+        tm_add_operation_to_entry(tm, entry_idx, op->op, res,left, rite);
+        _regalloc_push_reg(regalloc,left);
+        _regalloc_push_reg(regalloc,rite);
+        return res;
+
+
       // not yet implemented
       case tm_op_arith_sl:
       case tm_op_arith_sr:
-      case tm_op_write_at:
-      case tm_op_read_at:
-      case tm_op_extend_signed:
-      case tm_op_extend:
+        compexpr_error(op,"Compilation of shift is not yet implemented");
+        exit(1);
+        return res;
+
       case tm_op_compose:
       case tm_op_not:
+
 
       default:
         printf("COMPILING EXPRESSION: '%s'\n",label);
@@ -626,6 +689,7 @@ op_list_t * expr_new_op_list(e_heap_t* self) {
 }
 
 void expr_append_op(op_list_t* op_list,op_t* op) {
+  assert(op);
   DL_APPEND(op_list->head,op);
   op_list->count ++;
 }
