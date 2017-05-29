@@ -446,7 +446,6 @@ static target_t _compile_expression(op_t * op, turing_machine_t * tm, int entry_
         rite = _compile_expression(op->rite,tm,entry_idx,regalloc);
         if(!TGT_IS_CON(rite)) {
           compexpr_error(op,"Extending require a constant number as rite operand");
-          exit(1);
         }
         int size = tm_get_constant_from_target(tm, rite);
         res = _regalloc_pop_reg(regalloc,size);
@@ -459,8 +458,14 @@ static target_t _compile_expression(op_t * op, turing_machine_t * tm, int entry_
       // not yet implemented
       case tm_op_arith_sl:
       case tm_op_arith_sr:
-        compexpr_error(op,"Compilation of shift is not yet implemented");
-        exit(1);
+        left = _compile_expression(op->left,tm,entry_idx,regalloc);
+        rite = _compile_expression(op->rite,tm,entry_idx,regalloc);
+        if(!TGT_IS_CON(rite)) 
+          compexpr_error(op,"Right/Left shift rite operand is not constant");
+        res = _regalloc_pop_reg(regalloc, tm_get_constant_from_target(tm, left));
+        tm_add_operation_to_entry(tm, entry_idx, op->op, res,left, rite);
+        _regalloc_push_reg(regalloc,left);
+        _regalloc_push_reg(regalloc,rite);
         return res;
 
       case tm_op_compose:

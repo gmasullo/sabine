@@ -441,6 +441,15 @@ static void _execute_operation(turing_machine_t * self, int i_oper) {
             printf("      %lld == %lld -> %d\n",left,rite,left==rite ? 1 : 0);
           break;
         }
+       case tm_op_xor:
+        {
+          uint64_t left = _extract_value_from_target(self,self->operations[i_oper].left);
+          uint64_t rite = _extract_value_from_target(self,self->operations[i_oper].rite);
+          _assign_value_to_target(self, self->operations[i_oper].result, left ^ rite);
+          if(self->trace_level >= trace_normal)
+            printf("      %llx ^ %llx -> %llx\n",left,rite,left & rite);
+          break;
+        }
        case tm_op_and:
         {
           uint64_t left = _extract_value_from_target(self,self->operations[i_oper].left);
