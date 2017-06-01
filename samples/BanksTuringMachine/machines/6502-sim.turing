@@ -652,7 +652,7 @@ machine _6502 {
               OP_TEMP = @OP1,
               OP1 = OP1 + 1,
               OP_TEMP_HI = @OP1,
-              OP_TEMP_16 = OP_TEMP_16 + Y,
+              OP_TEMP_16 = OP_TEMP_16 + (Y ^ 16),
               @OP_TEMP_16 = A,
               INT_STATE = IS_FETCH_DECODE_INSTR
                 -- n
@@ -662,7 +662,7 @@ machine _6502 {
               OP_TEMP = @OP1,
               OP1 = OP1 + 1,
               OP_TEMP_HI = @OP1,
-              OP_TEMP_16 = OP_TEMP_16 + Y,
+              OP_TEMP_16 = OP_TEMP_16 + (Y ^ 16),
 
               OP1 = A - @OP_TEMP_16,
 

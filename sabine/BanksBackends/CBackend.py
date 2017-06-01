@@ -144,14 +144,14 @@ class CBackend:
   def generate_midrule_function(self,output_stream,context,states,rules,symbols_type,types_definition):
     output_stream.write("""
 static int sab_midrule(
-        %s context,
+        SAB_CONTEXT_TYPE context,
         int state,
         sab_stack_element_t * sem_values) {
     int return_value;
     return_value = 1;
    //printf("@@@@@@ reducing rule %%d of size %%d\\n",reduced_rule,reduced_rule_size);
    switch(state) {
-"""%context)
+""")
     for state in states:
      if len(state.data_lst):
        # check that there is only a rule in the core 
@@ -309,6 +309,10 @@ static int sab_reduce(sab_stack_element_t * res,
          output_stream.write("\n%s\n"%pcode)
       if banks_data.semcontext is not None and banks_data.semcontext != "":
         output_stream.write("#define SAB_CONTEXT_TYPE %s\n"% banks_data.semcontext)
+      else:
+        output_stream.write("""#ifndef SAB_CONTEXT_TYPE
+#define SAB_CONTEXT_TYPE void *
+#endif\n""")
       self.generate_semanthic_type(output_stream,all_types,banks_data.types_definition)
       filename = os.path.join(banks_data.runtime_path,"definitions.h")
       output_stream.insert_file(filename)
