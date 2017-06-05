@@ -359,17 +359,21 @@ class __Reducer:
       assert(len(prod) == 2 or len(prod) == 3)
       LH = prod[0]
       RH = prod[1]
+
       if type(RH) == type([]):
         for ridx in range(len(RH)):
+          if trace_cooking:
+            print "\nElement '%s'"%RH[ridx],
           if type(RH[ridx]) != type(""): 
             if type(RH[ridx]) == type([]):
               symb = RH[ridx]
+              if trace_cooking:
+                print " is a vector"
               assert(len(symb) == 2)
               if type(symb[0]) != type(""):
                 obj = symb[0]
                 new_symb = self.__get_auto_rule_symbol(obj)
                 symb[0] = new_symb
-#print "  - Adding prod:",[new_symb, obj]
                 self.productions.append([new_symb, obj])
             else:
               obj = RH[ridx]
@@ -383,10 +387,11 @@ class __Reducer:
             is_new = "YES"
           else:
             is_new = "NO"
-          print "\n[%02d] [NEW?:%s] FROM RULE:\n "%(idx,is_new),[ LH, RH ]
+          print "\n[%02d] [NEW?:%s] FROM RULE: "%(idx,is_new),[ LH, RH ]
+
         v = RH.handle(LH)
         if trace_cooking:
-          print "%s is returning"%(RH.get_name())
+          print "   %s is returning"%(RH.get_name())
           for p in v:
             print "  ",
             pretty_printer.pprint(p)
@@ -395,8 +400,6 @@ class __Reducer:
       idx = idx + 1
 
     self.productions = new_productions
-#for f in new_productions:
-#      print "  -- ",f
 
   def __append_symb_prod(self,lst):
     LH = lst[0]

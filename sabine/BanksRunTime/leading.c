@@ -42,6 +42,21 @@ sab_file_stream_t * sab_file_stream_new(const char * filename) {
   return self;
 }
 
+sab_file_stream_t * sab_stdin_stream_new() {
+  sab_file_stream_t * self = calloc(1,sizeof(sab_file_stream_t));
+
+  self->super.get_char = sab_file_stream_get_char;
+  self->super.is_eof = sab_file_stream_is_eof;
+  self->super.close =  sab_file_stream_close;
+  self->super.rewind = sab_file_stream_rewind;
+  self->super.unget_char = sab_file_stream_unget_char;
+
+  printf("OPENING STADARD INPUT\n");
+  self->f = stdin;
+
+  return self;
+}
+
 
 
 

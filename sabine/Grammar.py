@@ -259,6 +259,7 @@ class PDA:
       return goto
 
     def describe(self,describe_closure=False,output_stream=None,describe_action=True):
+      describe_closure = True
       if output_stream == None:
         output_stream = sys.stdout
         
@@ -1030,13 +1031,19 @@ class Grammar:
         if len(prod.RH) == 0:
           continue
         lsymb = prod.LH
-        rsymb = prod.RH[0]
-        if lsymb == rsymb:
-          continue
-        r_first_set = self.symbols[rsymb].first_set
-        need_to_iterate = need_to_iterate or \
-          self.symbols[lsymb].add_symbols_to_first_set(r_first_set)
-
+        again = True
+        idx = 0
+        while again and idx < len(prod.RH):
+          again = False
+          rsymb = prod.RH[idx]
+          if lsymb == rsymb:
+            continue
+          r_first_set = self.symbols[rsymb].first_set
+          need_to_iterate = need_to_iterate or \
+            self.symbols[lsymb].add_symbols_to_first_set(r_first_set)
+          if self.symbols[rsymb].nullable:
+            idx = idx + 1
+            again = True
 
     # follow set
     need_to_iterate = True
