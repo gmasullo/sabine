@@ -18,7 +18,7 @@ static void _print_sem_stack(
   int size) {
   int i;
   printf("SEM STACK [");
-  for(i=0; i<size; i++) {
+  for(i=1; i<size; i++) {
     printf(" %d:%d[%s] ",i,sem_stack[i].idx,
           sab_symbols[sem_stack[i].idx].label);
   }
@@ -110,6 +110,10 @@ shift:
     sta_stack[stack_pointer] = sab_n;
     sab_midrule(context,sab_n,sem_stack+stack_pointer);
     lookahead.idx = -2;
+
+#ifdef SAB_TRACE
+    _print_sem_stack(sem_stack,stack_pointer+1);
+#endif
     continue;
 
 error:
