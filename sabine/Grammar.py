@@ -406,7 +406,7 @@ class PDA:
     return actions
 
       
-  def __init__(self,grammar,max_number_of_states=500,trace_creation=False):
+  def __init__(self,grammar,max_number_of_states=2000,trace_creation=False):
     self.states = [ ]
     self.conflicts = [ ]
 

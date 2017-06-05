@@ -10,7 +10,8 @@ hello := "hello"
 world := "world"
 
 
-input : hello ? world ? ;
-
+input : hello ? world ? 
+      ;
 
 BLANKS := [ ' ' '\t' '\r' '\n' ]+ %ignore
+

@@ -1,5 +1,5 @@
 
-grammars=optional
+grammars=optional complex-tokens
 
 
 grammar_files=$(addsuffix .sg,$(grammars))
@@ -12,6 +12,7 @@ all: $(grammars)
 optional.c optional.h: optional.sg  
 	echo $(grammar_files)
 	@python ../../sabine/BanksGenerator.py  optional.sg  -o optional  -d grammar.output 
+
 
 
 clean:
