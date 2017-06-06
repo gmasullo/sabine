@@ -1,26 +1,37 @@
 
-grammars=optional recursive
+grammars=optional recursive complex-tokens
 
 
 grammar_files=$(addsuffix .sg,$(grammars))
 source_files=$(addsuffix .c,$(grammars))
 header_files=$(addsuffix .h,$(grammars))
 
+#gcc_defines += -DSAB_TRACE
+
+#other_flags += -Wall
+#other_flags += -g
+
+compile_flags=$(gcc_defines) $(includes) $(other_flags)
+
+% : %.c
+	@echo Building $@ from  $< 
+	@gcc -o $@  $< $(compile_flags)
+
 
 all: $(grammars)
 
 optional.c optional.h: optional.sg  
-	echo $(grammar_files)
 	@python ../../sabine/BanksGenerator.py  optional.sg  -o optional  -d grammar.output 
 
 recursive.c recursive.h: recursive.sg  
-	echo $(grammar_files)
 	@python ../../sabine/BanksGenerator.py  recursive.sg  -o recursive  -d grammar.output 
+
+complex-tokens.c complex-tokens.h: complex-tokens.sg  
+	@python ../../sabine/BanksGenerator.py  complex-tokens.sg  -o complex-tokens  -d grammar.output 
 
 
 
 clean:
-	rm -f optional.c optional.h
-	rm -f recursive.c recursive.h
+	rm -f $(source_files) $(header_files)
 	rm -f grammar.output
 	rm -f $(grammars)

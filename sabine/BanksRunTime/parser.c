@@ -109,7 +109,7 @@ shift:
     sem_stack[stack_pointer].end_loc = lookahead.end_loc;
     sta_stack[stack_pointer] = sab_n;
     sab_midrule(context,sab_n,sem_stack+stack_pointer);
-    lookahead.idx = -2;
+    tk = tokenizer->next_token(tokenizer,&lookahead);
 
 #ifdef SAB_TRACE
     _print_sem_stack(sem_stack,stack_pointer+1);
@@ -201,7 +201,7 @@ accept:
       printf("Input accepted\n");
     } else {
       error = 1;
-      printf("Input accepted (not all input consumed)\n");
+      printf("Input accepted (not all input consumed, stil have '%s')\n",lookahead.string);
     }
     break;
   }
