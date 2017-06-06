@@ -8,10 +8,20 @@
 
 hello := "hello"
 world := "world"
+sort  := "sort"
 
 
 input : hello ? world ? 
+      | elements
       ;
+
+elements
+      : elements element
+      | element
+      ;
+
+element : sort ;
+
 
 BLANKS := [ ' ' '\t' '\r' '\n' ]+ %ignore
 

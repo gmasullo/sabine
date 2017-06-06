@@ -116,7 +116,7 @@ reduce: // sab_n contains the rule to reduced
     sta_stack[stack_pointer] = sab_n;
     continue;
 accept:
-    printf("Input accepted\n");
+    printf("ooo Input accepted\n");
     break;
 #if 0
 endme:

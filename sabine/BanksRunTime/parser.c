@@ -121,7 +121,7 @@ error:
         lookahead.end_loc.line,
         lookahead.end_loc.col,
         lookahead.string);
-    error = 1;
+    error = 2;
     break;
 
 def_reduce:
@@ -196,7 +196,13 @@ reduce: // sab_n contains the rule to reduced
     sab_midrule(context,sab_n,sem_stack+stack_pointer);
     continue;
 accept:
-    printf("Input accepted\n");
+    if(lookahead.idx == sab_eof) {
+      error = 0;
+      printf("Input accepted\n");
+    } else {
+      error = 1;
+      printf("Input accepted (not all input consumed)\n");
+    }
     break;
   }
   return error;
