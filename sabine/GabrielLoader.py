@@ -443,6 +443,11 @@ class __Reducer:
       else:
         self.tokens.append(token_def)
 
+
+
+  def reduce_token_definition_context(self,symbol,values):
+    assert(False)
+
   def reduce_token_definition(self,symbol,values):
     if len(values) == 4 and values[0] == None:
       frag_name = values[1]
@@ -669,8 +674,20 @@ class __Reducer:
   def reduce_prec_ident(self,symbol,values):
      return  [ values[0] ]
 
-  def reduce_list_specifier(self,symbol,value):
+  def reduce_list_specifier(self,symbol,values):
     print "List:",values[1],values[3]
+
+  def reduce_label_list(self,symbol,values):
+    if len(values) == 1:
+      return [ values[0] ]
+    elif len(values) == 3: 
+      value[2].append(values[0])
+      return value[2]
+    else:
+      assert(False)
+
+  def reduce_context_dep(self,symbol,values):
+    assert(False)
 
   def start_tokenizer_def(self,values):
     tokenizer_name = values[1]
@@ -776,11 +793,16 @@ __grammar = [
 
         # rules for token ##############################################################
         [ "token_def",            [ "ident", "tk_is", "alternative", "sem_type" ],  "reduce_token_definition"],
+        [ "token_def",            [ "ident", "tk_is", "alternative", "context_dep", "sem_type" ],  "reduce_token_definition_context"],
         [ "token_def",            [ "ident", "tk_is", "alternative", "tk_ignore" ], "reduce_token_definition"],
         [ "token_def",            [ "ident", "tk_is", "alternative", "tk_moreinput" ], "reduce_token_definition_more_input"],
         [ "token_def",            [ "ident", "tk_is", "alternative"  ],             "reduce_token_definition"],
         [ "token_def",            [ 'tk_fragment', "ident", "tk_is", "alternative"  ],             "reduce_token_definition"],
 
+        [ "context_dep",          [ 'tk_context', "(", "label_list", ")", "tk_open_action", "tk_close_action" ], "reduce_context_dep" ],
+
+        [ "label_list",           [ "ident", ",", "label_list" ], "reduce_label_list" ] ,
+        [ "label_list",           [ "label_list" ], "reduce_label_list" ] ,
 
         [ "sem_type", [ "<", "ident", ">" ], "reduce_sem_type" ],
 
@@ -824,6 +846,7 @@ __grammar = [
 
 __tokens = [
         ["tk_token",      NFA.s("%token"),          None ],
+        ["tk_context",      NFA.s("%context"),          None ],
         ["tk_moreinput",      NFA.s("%moreinput"),          None ],
         ["tk_token_action",      NFA.s("%tokenact"),          None ],
         ["tk_tokenizer",      NFA.s("%tokenizer"),          None ],
