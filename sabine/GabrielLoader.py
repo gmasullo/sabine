@@ -22,7 +22,7 @@ from copy import deepcopy
 from nfa import NFA
 from HacketGenerator import HacketGenerator
 from SemanticValuesManager import SemanticValuesManager
-from Ignore import Ignore,ActionLiteral,MoreInput
+from Ignore import Ignore,ActionLiteral,MoreInput,ContextDepToken
 
 
 class SyntaxOperator(object):
@@ -446,6 +446,7 @@ class __Reducer:
 
 
   def reduce_token_definition_context(self,symbol,values):
+    print values
     assert(False)
 
   def reduce_token_definition(self,symbol,values):
@@ -565,12 +566,23 @@ class __Reducer:
       raise AssertionError("Something gone wrong with this grammar")
     return lst
 
+
   def reduce_list(self,symbol,values):
     if len(values) == 1:
        lst = [values[0]]
     elif len(values) == 2:
        lst = values[0]
        lst.append(values[1])
+    else:
+      raise AssertionError("Something gone wrong with this grammar")
+    return lst
+
+  def reduce_sep_list(self,symbol,values):
+    if len(values) == 1:
+       lst = [values[0]]
+    elif len(values) == 3:
+       lst = values[0]
+       lst.append(values[2])
     else:
       raise AssertionError("Something gone wrong with this grammar")
     return lst
@@ -604,6 +616,13 @@ class __Reducer:
 
   def reduce_prod_string(self,symbol,values):
     return self.__add_automatic_token(values[0])
+
+  def reduce_token_with_type(self,symbol,values):
+    if len(values) == 1:
+      return [ values[0], None ]
+    else:
+      assert(len(values)==3)
+      return [ values[0], values[1] ]
 
   def reduce_prod_ident(self,symbol,values):
     return values[0]
@@ -677,17 +696,19 @@ class __Reducer:
   def reduce_list_specifier(self,symbol,values):
     print "List:",values[1],values[3]
 
-  def reduce_label_list(self,symbol,values):
-    if len(values) == 1:
-      return [ values[0] ]
-    elif len(values) == 3: 
-      value[2].append(values[0])
-      return value[2]
-    else:
-      assert(False)
+#  def reduce_label_list(self,symbol,values):
+#    if len(values) == 1:
+#      return [ values[0] ]
+#    elif len(values) == 3: 
+#      print values
+#      values[2].append(values[0])
+#      return values[2]
+#    else:
+#      assert(False)
 
   def reduce_context_dep(self,symbol,values):
-    assert(False)
+    print values[2]
+    return ContextDepToken(values[2])
 
   def start_tokenizer_def(self,values):
     tokenizer_name = values[1]
@@ -793,16 +814,21 @@ __grammar = [
 
         # rules for token ##############################################################
         [ "token_def",            [ "ident", "tk_is", "alternative", "sem_type" ],  "reduce_token_definition"],
-        [ "token_def",            [ "ident", "tk_is", "alternative", "context_dep", "sem_type" ],  "reduce_token_definition_context"],
+        [ "token_def",            [ "ident", "tk_is", "alternative", "context_dep" ],  "reduce_token_definition_context"],
         [ "token_def",            [ "ident", "tk_is", "alternative", "tk_ignore" ], "reduce_token_definition"],
         [ "token_def",            [ "ident", "tk_is", "alternative", "tk_moreinput" ], "reduce_token_definition_more_input"],
         [ "token_def",            [ "ident", "tk_is", "alternative"  ],             "reduce_token_definition"],
         [ "token_def",            [ 'tk_fragment', "ident", "tk_is", "alternative"  ],             "reduce_token_definition"],
 
-        [ "context_dep",          [ 'tk_context', "(", "label_list", ")", "tk_open_action", "tk_close_action" ], "reduce_context_dep" ],
+        [ "context_dep",          [ 'tk_context', "(", "tokens_with_type", ")", "tk_open_action", "tk_close_action" ], "reduce_context_dep" ],
 
-        [ "label_list",           [ "ident", ",", "label_list" ], "reduce_label_list" ] ,
-        [ "label_list",           [ "label_list" ], "reduce_label_list" ] ,
+        [ "tokens_with_type",           [ "tokens_with_type", ",", "token_with_type" ], "reduce_sep_list" ] ,
+        [ "tokens_with_type",           [ "token_with_type" ],                          "reduce_sep_list" ] ,
+
+        [ "token_with_type",           [ "ident", ":", "ident" ], "reduce_token_with_type" ] ,
+        [ "token_with_type",           [ "ident" ],               "reduce_token_with_type" ] ,
+
+
 
         [ "sem_type", [ "<", "ident", ">" ], "reduce_sem_type" ],
 

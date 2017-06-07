@@ -1,5 +1,5 @@
 
-grammars=optional recursive complex-tokens
+grammars=optional recursive complex-tokens context-dep
 
 
 grammar_files=$(addsuffix .sg,$(grammars))
@@ -28,6 +28,10 @@ recursive.c recursive.h: recursive.sg
 
 complex-tokens.c complex-tokens.h: complex-tokens.sg  
 	@python ../../sabine/BanksGenerator.py  complex-tokens.sg  -o complex-tokens  -d grammar.output 
+
+context-dep.c context-dep.h: context-dep.sg  
+	@python ../../sabine/BanksGenerator.py  context-dep.sg  -o context-dep  -d grammar.output 
+
 
 
 
