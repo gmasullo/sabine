@@ -1,0 +1,21 @@
+
+%postcode %{
+#include <stdio.h>
+  int main(int ac, char ** av) {
+      return parse_stdin(0);
+  }
+%}
+
+element := "hello"
+
+
+
+input : elements ;
+
+
+elements 
+  : element elements
+  | element
+  ;
+
+BLANKS := [ ' ' '\t' '\r' '\n' ]+ %ignore

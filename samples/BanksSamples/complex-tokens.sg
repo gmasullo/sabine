@@ -1,0 +1,33 @@
+
+%postcode %{
+#include <stdio.h>
+  int main(int ac, char ** av) {
+      parse_stdin(0);
+  }
+%}
+
+input :
+    token input
+  | token
+    ;
+
+    token
+      : char_const
+      ;
+
+%fragment oct_digit := ['0'..'7']
+%fragment hex_digit := ['0'..'9' 'a'..'f' 'A'..'F']
+%fragment simple_escape_sequence := '\\' ['\'' '"' '?' 'a' 'b' 'f' 'n' 'r' 't' 'v' '\\']
+%fragment hex_escape_sequence :=   '\\' 'x' @hex_digit+
+%fragment octal_escape_sequence :=   ('\\' @oct_digit) | ('\\' @oct_digit @oct_digit) | ('\\' @oct_digit @oct_digit @oct_digit) 
+%fragment escape_sequence :=   @simple_escape_sequence |   @octal_escape_sequence |   @hex_escape_sequence 
+%fragment c_char :=   ~['\\' '\r' '\n' '\''] |   @escape_sequence 
+%fragment char_sequence := @c_char+
+
+char_const  
+    := ('\'' @char_sequence '\'')
+    |  ( "L\'" @char_sequence '\'')
+    |  ( "u\'" @char_sequence '\'')
+    |  ( "U\'" @char_sequence '\'')
+
+BLANKS := [ ' ' '\t' '\r' '\n' ]+ %ignore

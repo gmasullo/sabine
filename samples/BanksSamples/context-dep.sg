@@ -1,0 +1,28 @@
+
+%postcode %{
+#include <stdio.h>
+  int main(int ac, char ** av) {
+      parse_stdin(0);
+  }
+%}
+
+hello := "hello"
+world := "world"
+sort  := "sort" %context (sort_1,sort_2:int) %{
+%}
+
+
+input : hello ? world ? 
+      | elements
+      ;
+
+elements
+      : elements element
+      | element
+      ;
+
+element : sort ;
+
+
+BLANKS := [ ' ' '\t' '\r' '\n' ]+ %ignore
+
