@@ -1,5 +1,5 @@
 
-grammars=optional recursive complex-tokens context-dep
+grammars=context-dep optional recursive complex-tokens 
 
 
 grammar_files=$(addsuffix .sg,$(grammars))

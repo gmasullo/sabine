@@ -26,6 +26,7 @@ from nfa import NFA
 from dfa import DFA
 from Ignore import Ignore
 from Ignore import MoreInput
+from Ignore import ContextDepToken
 
 #from BanksBackends.CBackend import CBackend
 import BanksBackends
@@ -211,11 +212,14 @@ class BanksGenerator:
       for i in range(len(pda.states)):
         t_state = pda.states[i]
         state =  [-1] * len(inputs_trans)
+        print "@@ state: %d, len %d"%(i,len(state))
         if t_state.is_accepting:
           if t_state.data.token_type == Ignore:
             state.append(self.IgnoreId)
           elif t_state.data.token_type == MoreInput:
             state.append(self.MoreInputId)
+          elif isinstance(t_state.data.token_type, ContextDepToken):
+            state.append(self.NoTypeId) ### TODO: to be checked
           elif t_state.data.token_type == None:
             state.append(self.NoTypeId)
           else:
@@ -229,6 +233,7 @@ class BanksGenerator:
           trans_inp = inputs_trans[direct_inp]
           assert(trans_inp < len(inputs_trans))
           state[trans_inp] = dest_state
+        print "@@ state: %d, len %d"%(i,len(state))
         states.append(state)
         if t_state.is_accepting:
           idx = terminals_idx[t_state.data.label]
@@ -349,7 +354,7 @@ class BanksGenerator:
 
   class OutputFile:
     """
-      This is a wrapper aroud a file open in "write" mode, intended to be used
+      This is a wrapper around a file open in "write" mode, intended to be used
       when the generator is generating output files.
       It is implementing:
         - write function (with same interface as original file write)
@@ -435,7 +440,7 @@ class BanksGenerator:
       nfa = token[1]
       ttype = token[2]
 
-      if label not in grammar_terminals and ttype != Ignore and ttype != MoreInput:
+      if label not in grammar_terminals and ttype != Ignore and ttype != MoreInput and not isinstance(ttype,ContextDepToken):
         self.tokenizers_not_used_symbols.append(label)
         continue
 
@@ -454,12 +459,20 @@ class BanksGenerator:
       if type(label) != type(""):
         raise ValueError("Token label must be a string")
 
+      # in case of token having a "None" as nfa
+      # we need to add it to the list of possible
+      # tokens but not on the list of tokens
+      # for the token recognizer
+      if nfa is None:
+        continue
+
       if not isinstance(nfa,NFA):
         raise ValueError("Token nfa must be an NFA (is a '%s')"%nfa)
 
       if label[0] == "$":
         raise ValueError("Token '%s' is starting with '$', this is not allowed")
 
+      print "APPENDING ",label,nfa,ttype
       token_data = TokenData(idx = _id, label = label, token_type = ttype)
       lst.append(NFA.clone(nfa,token_data))
     nfa = NFA.alternative(lst)

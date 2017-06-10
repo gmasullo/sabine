@@ -1,6 +1,6 @@
 import os,operator,sys
 
-from Ignore import Ignore,MoreInput
+from Ignore import Ignore,MoreInput,ContextDepToken
 from nfa import NFA
 from dfa import DFA
 from copy import copy
@@ -33,6 +33,7 @@ class CBackend:
   CXT = 4
   LINE = 5
   COL = 6
+  TYPE = 7
   rule_translator_dfa = DFA(NFA.alternative([ 
         NFA.sequence([
           NFA.i("$"),
@@ -49,6 +50,7 @@ class CBackend:
         NFAlib.dot(CHAR),
       ]))
   def __init__(self):
+    self.context_tokens = { }
     pass
 
   def __translate_rule(self,text,output_stream,rule_size,rule,symbols_type,type_descriptors):
@@ -225,7 +227,7 @@ static int sab_reduce(sab_stack_element_t * res,
        return "sab_token_%d"%ord(tok_name)
     return "sab_token_%s"%tok_name
 
-  def __generate_token_actions(self,output_stream,tokenizers,tokens_idx,tknzr_idx):
+  def __generate_token_actions(self,output_stream,tokenizers,tokens_idx,tknzr_idx,types_definition):
     output_stream.write("""static void do_token_action(
       sab_tokenizer_t * tknzr,
       int tknzr_idx,
@@ -239,10 +241,11 @@ static int sab_reduce(sab_stack_element_t * res,
       for tok_name in tok.token_actions:
         if tok_name not in tokens_idx:
           continue
+        output_stream.write("  // ---> %s\n"%tok_name)
         data = tok.token_actions[tok_name]
         tk_idx = tokens_idx[tok_name]
         output_stream.write("       case %d: // %s action: %s\n"%(tk_idx,tok_name,data))
-        self.generate_token_action(self,output_stream,tok_idx,tok_name,data,tknzr_idx)
+        self.generate_token_action(self,output_stream,tok_idx,tok_name,data,tknzr_idx,tokens_idx,types_definition)
         output_stream.write("       break;\n");
       output_stream.write("      }\n")
       output_stream.write("    break;\n");
@@ -250,30 +253,64 @@ static int sab_reduce(sab_stack_element_t * res,
 
     output_stream.write("}")
 
-  def generate_token_action(self,banks,output_stream,tok_idx,tok_name,data,tknzr_idx):
+  def generate_token_action(self,banks,output_stream,tok_idx,tok_name,data,tknzr_idx,tokens_idx,types_definition):
     if type(data) == type(""):
       data = [ data ]
-    if type(data) != type([]):
-      raise ValueError("Wrong action for token '%s' (idx:%d) is not an array"%(tok_name,tok_idx))
 
-    cmd = data[0]
+    if type(data) == type([]):
+      cmd = data[0]
+       
+      if cmd == 'pushtknr':
+        tname = data[1]
+        tkzr = tknzr_idx[tname]
+        output_stream.write("       // PUSHING\n")
+        output_stream.write("#ifdef SAB_TRACE\n")
+        output_stream.write("       printf(\"Pushing tokenizer: %s, %d\\n\");\n"%(tname,tkzr));
+        output_stream.write("#endif\n")
+        output_stream.write("       tknzr->tknzr_stack[++(tknzr->tknzr_stack_ptr)] = %d;\n"%tkzr)
+      elif cmd == 'poptknr':
+        output_stream.write("       // POPPIN\n")
+        output_stream.write("       (tknzr->tknzr_stack_ptr)--;\n");
+        output_stream.write("#ifdef SAB_TRACE\n")
+        output_stream.write("       printf(\"Popped toknizer: %d\\n\",tknzr->tknzr_stack[tknzr->tknzr_stack_ptr]);\n")
+        output_stream.write("#endif\n")
+      else:
+        raise ValueError("Wrong action for token '%s' (idx:%d) is not handled  '%s'"%(tok_name,tok_idx,cmd))
+    elif isinstance(data, ContextDepToken):
+      lst = [ ]
 
-    if cmd == 'pushtknr':
-      tname = data[1]
-      tkzr = tknzr_idx[tname]
-      output_stream.write("       // PUSHING\n")
-      output_stream.write("#ifdef SAB_TRACE\n")
-      output_stream.write("       printf(\"Pushing tokenizer: %s, %d\\n\");\n"%(tname,tkzr));
-      output_stream.write("#endif\n")
-      output_stream.write("       tknzr->tknzr_stack[++(tknzr->tknzr_stack_ptr)] = %d;\n"%tkzr)
-    elif cmd == 'poptknr':
-      output_stream.write("       // POPPIN\n")
-      output_stream.write("       (tknzr->tknzr_stack_ptr)--;\n");
-      output_stream.write("#ifdef SAB_TRACE\n")
-      output_stream.write("       printf(\"Popped toknizer: %d\\n\",tknzr->tknzr_stack[tknzr->tknzr_stack_ptr]);\n")
-      output_stream.write("#endif\n")
+      for tok in data.tokens:
+        assert(tok[0] in tokens_idx)
+        lst.append(NFA.s("$"+tok[0],tok))
+      lst.append(NFA.s('$$',self.TYPE))
+      lst.append(NFA.s('\n',self.CHAR))
+      lst.append(NFAlib.dot(self.CHAR))
+      translator = DFA(NFA.alternative(lst))
+      text = data.action
+      start_idx = 0
+      llen = len(text)
+      while start_idx < llen:
+        ret = translator.run(text,consume_all_input=False,start_idx=start_idx)
+        if not ret[0]:
+          raise ValueError("Invalid dollar argument '%s'"%(ret[3]))
+        code = ret[1][0]
+        s = ret[3]
+        if code == self.CHAR:
+          output_stream.write(s)
+        elif code == self.TYPE:
+          output_stream.write("lookahead->string")
+        else:
+          tok_name = code[0]
+          tok_type = code[1]
+          assert(tok_name in tokens_idx)
+          if tok_type is None:
+            t = "token_type_no_type"
+          else:
+            t = str(types_definition[tok_type])
+          output_stream.write("(lookahead->idx = %d, lookahead->type = %s)"%(tokens_idx[tok_name],t))
+        start_idx = start_idx + len(s)
     else:
-      raise ValueError("Wrong action for token '%s' (idx:%d) is not handled  '%s'"%(tok_name,tok_idx,cmd))
+      raise ValueError("Action for token '%s' (idx:%d) is not handled by this backend"%(tok_name,tok_idx))
 
   def generate(self,banks_data):
     all_types = copy(banks_data.used_types)
@@ -387,7 +424,7 @@ static int sab_reduce(sab_stack_element_t * res,
       self.generate_reduce_function( output_stream,banks_data.semcontext,banks_data.parser.states,banks_data.parser.rules,banks_data.symbols_types,banks_data.types_definition)
       self.generate_midrule_function(output_stream,banks_data.semcontext,banks_data.parser.states,banks_data.parser.rules,banks_data.symbols_types,banks_data.types_definition)
 
-      self.__generate_token_actions(output_stream,banks_data.tokenizers,banks_data.terminals_idx,banks_data.tknzr_idx)
+      self.__generate_token_actions(output_stream,banks_data.tokenizers,banks_data.terminals_idx,banks_data.tknzr_idx,all_types)
       filename = os.path.join(banks_data.runtime_path,"tokenizer.c")
       output_stream.insert_file(filename)
       filename = os.path.join(banks_data.runtime_path,"parser.c")
@@ -398,7 +435,7 @@ static int sab_reduce(sab_stack_element_t * res,
   def generate_semanthic_type(self,output_stream,used_type,type_descriptors):
     output_stream.write("union sem_type {\n")
     for ty in used_type:
-      if ty == None or ty == Ignore or ty == MoreInput:
+      if ty == None or ty == Ignore or ty == MoreInput or isinstance(ty, ContextDepToken):
         continue
       if ty not in type_descriptors:
          raise ValueError("Token type '%s' not handled by this tokenizer"%ty)
@@ -410,7 +447,7 @@ static int sab_reduce(sab_stack_element_t * res,
 
   def generate_semanthic_type_calls(self,output_stream,used_type,type_descriptors):
     for ty in used_type:
-      if ty == None or ty == Ignore or ty == MoreInput:
+      if ty == None or ty == Ignore or ty == MoreInput or isinstance(ty, ContextDepToken):
         continue
       if ty not in type_descriptors:
          raise ValueError("Token type '%s' not handled by this tokenizer"%ty)
@@ -421,10 +458,10 @@ static int sab_reduce(sab_stack_element_t * res,
     output_stream.write("static void sab_semanthic_switch(struct sab_stack_element_s * lookahead) {\n")
     output_stream.write("switch(lookahead->type) {\n")
     for ty in used_type:
-      if ty == None or ty == Ignore or ty == MoreInput:
+      if ty == None or ty == Ignore or ty == MoreInput or isinstance(ty,ContextDepToken):
         continue
       if ty not in type_descriptors:
-         raise ValueError("Token type '%s' not handled by this tokenizer"%ty)
+         raise ValueError("Token type '%s' not handled by this tokenizer op"%ty)
       d = type_descriptors[ty]
       target_member = d[1]
       target_function = d[2]

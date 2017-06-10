@@ -20,8 +20,9 @@ class ActionLiteral(Action):
     pass
 
 class ContextDepToken(Action):
-  def __init__(self,tokens):
+  def __init__(self,tokens,action):
     self.tokens = tokens
+    self.action = action
 
 
 

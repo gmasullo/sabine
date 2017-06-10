@@ -1,28 +1,36 @@
 
 %postcode %{
 #include <stdio.h>
+#include <string.h>
   int main(int ac, char ** av) {
       parse_stdin(0);
   }
 %}
 
+
+%type int         %target-type "int"  %field v_int          %conv-func sem_to_int
+
 hello := "hello"
 world := "world"
-sort  := "sort" %context (sort_1,sort_2:int) %{
+sort  := "a" | "b"  %context(tok_a,tok_b) %{
+  if($$[0] == 'a') {
+    $tok_a;
+  } else if($$[0] == 'b') 
+    $tok_b;
 %}
 
 
-input : hello ? world ? 
+input : rare_thing
       | elements
       ;
 
+
+rare_thing := "rare" 
+
 elements
-      : elements element
-      | element
-      ;
-
-element : sort ;
-
+  : tok_a "aa"
+  | tok_b "bb"
+  ;
 
 BLANKS := [ ' ' '\t' '\r' '\n' ]+ %ignore
 

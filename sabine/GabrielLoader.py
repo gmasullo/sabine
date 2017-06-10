@@ -444,10 +444,39 @@ class __Reducer:
         self.tokens.append(token_def)
 
 
+  def add_token(self,token_def):
+      if self.current_tokenizer != None:
+        self.current_tokenizer.append(token_def)
+      else:
+        self.tokens.append(token_def)
+
+  def add_token_action(self,token_name,action):
+
+    tknzr_name = "$default"
+    if self.current_tokenizer != None:
+      tknzr_name = self.current_tokenizer_name
+
+    if not self.token_actions.has_key(tknzr_name):
+      self.token_actions[tknzr_name] = { }
+
+    self.token_actions[tknzr_name][token_name] = action
+
 
   def reduce_token_definition_context(self,symbol,values):
-    print values
-    assert(False)
+    assert(len(values)==4)
+    tok_name = values[0]
+    tok_nfa = values[2]
+    context_obj = values[3]
+    token_def = [ tok_name, tok_nfa, context_obj ]
+    self.add_token(token_def)
+    self.add_token_action(tok_name,context_obj)
+    for obj in context_obj.tokens:
+      assert(len(obj)==2)
+      if obj[1] == None:
+        token_def = [ obj[0], None, Ignore ]
+      else:
+        token_def = [ obj[0], None, obj[1] ]
+      self.add_token(token_def)
 
   def reduce_token_definition(self,symbol,values):
     if len(values) == 4 and values[0] == None:
@@ -462,10 +491,11 @@ class __Reducer:
       else:
         sem_type = None
       token_def = [ values[0], values[2], sem_type ]
-      if self.current_tokenizer != None:
-        self.current_tokenizer.append(token_def)
-      else:
-        self.tokens.append(token_def)
+      self.add_token(token_def)
+#      if self.current_tokenizer != None:
+#        self.current_tokenizer.append(token_def)
+#      else:
+#        self.tokens.append(token_def)
 
   def reduce_token_action(self,symbol,values):
     tknzr_name = "$default"
@@ -622,7 +652,7 @@ class __Reducer:
       return [ values[0], None ]
     else:
       assert(len(values)==3)
-      return [ values[0], values[1] ]
+      return [ values[0], values[2] ]
 
   def reduce_prod_ident(self,symbol,values):
     return values[0]
@@ -707,8 +737,8 @@ class __Reducer:
 #      assert(False)
 
   def reduce_context_dep(self,symbol,values):
-    print values[2]
-    return ContextDepToken(values[2])
+    assert(len(values)==6)
+    return ContextDepToken(values[2],values[5][:-2])
 
   def start_tokenizer_def(self,values):
     tokenizer_name = values[1]
