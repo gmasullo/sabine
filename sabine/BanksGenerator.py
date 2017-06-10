@@ -212,7 +212,6 @@ class BanksGenerator:
       for i in range(len(pda.states)):
         t_state = pda.states[i]
         state =  [-1] * len(inputs_trans)
-        print "@@ state: %d, len %d"%(i,len(state))
         if t_state.is_accepting:
           if t_state.data.token_type == Ignore:
             state.append(self.IgnoreId)
@@ -233,7 +232,6 @@ class BanksGenerator:
           trans_inp = inputs_trans[direct_inp]
           assert(trans_inp < len(inputs_trans))
           state[trans_inp] = dest_state
-        print "@@ state: %d, len %d"%(i,len(state))
         states.append(state)
         if t_state.is_accepting:
           idx = terminals_idx[t_state.data.label]
@@ -472,7 +470,6 @@ class BanksGenerator:
       if label[0] == "$":
         raise ValueError("Token '%s' is starting with '$', this is not allowed")
 
-      print "APPENDING ",label,nfa,ttype
       token_data = TokenData(idx = _id, label = label, token_type = ttype)
       lst.append(NFA.clone(nfa,token_data))
     nfa = NFA.alternative(lst)
