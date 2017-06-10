@@ -17,7 +17,7 @@ class ActionLiteral(Action):
   def __init__(self,text):
     self.text = text
   def get_text(self):
-    pass
+    return self.text
 
 class ContextDepToken(Action):
   def __init__(self,tokens,action):
