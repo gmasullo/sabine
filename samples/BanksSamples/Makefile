@@ -1,5 +1,5 @@
 
-grammars=context-dep optional recursive complex-tokens 
+grammars=context-dep optional recursive complex-tokens  token-type
 
 
 grammar_files=$(addsuffix .sg,$(grammars))
@@ -22,6 +22,9 @@ all: $(grammars)
 
 optional.c optional.h: optional.sg  
 	@python ../../sabine/BanksGenerator.py  optional.sg  -o optional  -d grammar.output 
+
+token-type.c token-type.h: token-type.sg  
+	@python ../../sabine/BanksGenerator.py  token-type.sg  -o token-type  -d grammar.output 
 
 recursive.c recursive.h: recursive.sg  
 	@python ../../sabine/BanksGenerator.py  recursive.sg  -o recursive  -d grammar.output 

@@ -34,6 +34,7 @@ int sab_tokenizer_next_token(sab_tokenizer_t * self,
   sab_loc_t start_loc; 
   struct sab_tknzr_tables * tables;
   int tknzr_idx;
+  int skip_type;
 
 reset_buffer:
   buf_ptr = 0;
@@ -83,19 +84,21 @@ get_more_input:
   return sab_eof;
 
 handle_post_actions:
-  do_token_action(self,tknzr_idx,lookahead);
+  skip_type = do_token_action(self,tknzr_idx,lookahead);
 
-  switch(lookahead->type) {
-    case token_type_more_input:
-      goto get_more_input;
-    case token_type_ignore:
-      goto reset_buffer;
-    case token_type_no_type:
-      break;
-    default:
-      // should do conversion
-      sab_semanthic_switch(lookahead);
-      break;
+  if(!skip_type) {
+    switch(lookahead->type) {
+      case token_type_more_input:
+        goto get_more_input;
+      case token_type_ignore:
+        goto reset_buffer;
+      case token_type_no_type:
+        break;
+      default:
+        // should do conversion
+        sab_semanthic_switch(lookahead);
+        break;
+    }
   }
   return lookahead->idx;
 }

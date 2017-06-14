@@ -1,6 +1,5 @@
 
-#main_target: show_targets
-main_target: turing
+main_target: show_targets
 
 grammar:
 	@python sabine/HacketGenerator.py

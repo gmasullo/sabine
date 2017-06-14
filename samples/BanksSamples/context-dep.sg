@@ -1,22 +1,18 @@
 
-%postcode %{
-#include <stdio.h>
-#include <string.h>
-  int main(int ac, char ** av) {
-      parse_stdin(0);
-  }
-%}
 
-
-%type int         %target-type "int"  %field v_int          %conv-func sem_to_int
+%type int %target-type "int"  %field v_int %conv-func sem_to_int
+%type string %target-type "char *"  %field v_char %conv-func sem_to_string
 
 hello := "hello"
 world := "world"
-sort  := "a" | "b"  %context(tok_a,tok_b) %{
+sort  := "a" | "b"  %context(tok_a:string,tok_b:int) %{
   if($$[0] == 'a') {
-    $tok_a;
-  } else if($$[0] == 'b') 
-    $tok_b;
+    @tok_a;
+    $tok_a = "hello";
+  } else if($$[0] == 'b')  {
+    @tok_b;
+    $tok_b = 12;
+  }
 %}
 
 
@@ -34,3 +30,12 @@ elements
 
 BLANKS := [ ' ' '\t' '\r' '\n' ]+ %ignore
 
+
+
+%postcode %{
+#include <stdio.h>
+#include <string.h>
+  int main(int ac, char ** av) {
+      parse_stdin(0);
+  }
+%}

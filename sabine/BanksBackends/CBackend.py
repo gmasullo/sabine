@@ -1,3 +1,6 @@
+#
+#  THIS CODE ABSOLUTELY NEED A SEVERE REFACTORING (like all the sabine code)
+#
 import os,operator,sys
 
 from Ignore import Ignore,MoreInput,ContextDepToken
@@ -34,6 +37,7 @@ class CBackend:
   LINE = 5
   COL = 6
   TYPE = 7
+  TOKEN_TYPE = 8
   rule_translator_dfa = DFA(NFA.alternative([ 
         NFA.sequence([
           NFA.i("$"),
@@ -44,6 +48,12 @@ class CBackend:
         NFA.sequence([
           NFA.s("$l_"),
           NFA.plus(NFA.chars_set([["0","9"]]))], LINE),
+        NFA.sequence([
+          NFA.s("$t_"),
+          NFA.plus(NFA.chars_set([["0","9"]]))], TYPE),
+        NFA.sequence([
+          NFA.i("@"),
+          NFAlib.c_identifier()],TOKEN_TYPE),
         NFA.s("$size",SIZE),
         NFA.s("$cxt",CXT),
         NFA.s('\n',CHAR),
@@ -51,7 +61,7 @@ class CBackend:
       ]))
   def __init__(self):
     self.context_tokens = { }
-    pass
+    self.symbols_idx = { }
 
   def __translate_rule(self,text,output_stream,rule_size,rule,symbols_type,type_descriptors):
     start_idx = 0
@@ -70,13 +80,28 @@ class CBackend:
           raise ValueError("Accessing line number outside rule boundaries (used:%d, max allowed:%d) on rule:\n\t%s"%(num,rule_size,rule))
         el = "sem_values[%d].end_loc.col"%num
         output_stream.write(el)
+      elif code == self.TOKEN_TYPE:
+        t_name = s[1:]
+        if t_name not in self.symbols_idx:
+          raise ValueError("Symbol '%s' not defined"%t_name)
+        el = "%d /* %s */"%(self.symbols_idx[t_name],t_name)
+        output_stream.write(el)
       elif code == self.LINE:
         num =  int(s[3:])
         if num > rule_size or num <= 0:
           raise ValueError("Accessing line number outside rule boundaries (used:%d, max allowed:%d) on rule:\n\t%s"%(num,rule_size,rule))
         el = "sem_values[%d].end_loc.line"%num
-        
         output_stream.write(el)
+
+      elif code == self.TYPE:
+        num =  int(s[3:])
+        if num > rule_size:
+          raise ValueError("Accessing semathic value outside rule boundaries (used:%d, max allowed:%d) on rule:\n\t%s"%(num,rule_size,rule))
+        if num == 0:
+          raise ValueError("Cannot take type of reduced symbol\n")
+        el = "sem_values[%d].idx"%num
+        output_stream.write(el)
+
       elif code == self.NUMBER:
         num =  int(s[1:])
         if num > rule_size:
@@ -227,13 +252,13 @@ static int sab_reduce(sab_stack_element_t * res,
        return "sab_token_%d"%ord(tok_name)
     return "sab_token_%s"%tok_name
 
-  def __generate_token_actions(self,output_stream,tokenizers,tokens_idx,tknzr_idx,types_definition):
-    output_stream.write("""static void do_token_action(
+  def __generate_token_actions(self,output_stream,tokenizers,tokens_idx,tknzr_idx,types_definition,type_descriptors):
+    output_stream.write("""static int do_token_action(
       sab_tokenizer_t * tknzr,
       int tknzr_idx,
       sab_stack_element_t * lookahead) {\n""")
 
-    output_stream.write("  switch(tknzr_idx) {\n")
+    output_stream.write("  int skip_type = 0;\n switch(tknzr_idx) {\n")
     for tok_idx in range(len(tokenizers)):
       tok = tokenizers[tok_idx]
       output_stream.write("    case %d: // %s\n"%(tok_idx,tok.name))
@@ -245,15 +270,19 @@ static int sab_reduce(sab_stack_element_t * res,
         data = tok.token_actions[tok_name]
         tk_idx = tokens_idx[tok_name]
         output_stream.write("       case %d: // %s action: %s\n"%(tk_idx,tok_name,data))
-        self.generate_token_action(self,output_stream,tok_idx,tok_name,data,tknzr_idx,tokens_idx,types_definition)
-        output_stream.write("       break;\n");
+        if not self.generate_token_action(output_stream,tok_idx,tok_name,data,tknzr_idx,tokens_idx,types_definition,type_descriptors):
+          output_stream.write("       skip_type = 1; break;\n");
+        else:
+          output_stream.write("       break;\n");
       output_stream.write("      }\n")
       output_stream.write("    break;\n");
     output_stream.write("  }")
 
-    output_stream.write("}")
+    output_stream.write("return skip_type; }")
 
-  def generate_token_action(self,banks,output_stream,tok_idx,tok_name,data,tknzr_idx,tokens_idx,types_definition):
+  def generate_token_action(self,output_stream,tok_idx,tok_name,data,tknzr_idx,tokens_idx,types_definition,type_descriptors):
+
+    tokens_idx
     if type(data) == type(""):
       data = [ data ]
 
@@ -281,7 +310,8 @@ static int sab_reduce(sab_stack_element_t * res,
 
       for tok in data.tokens:
         assert(tok[0] in tokens_idx)
-        lst.append(NFA.s("$"+tok[0],tok))
+        lst.append(NFA.s("@"+tok[0],tok))
+        lst.append(NFA.s("$"+tok[0],tok[1]))
       lst.append(NFA.s('$$',self.TYPE))
       lst.append(NFA.s('\n',self.CHAR))
       lst.append(NFAlib.dot(self.CHAR))
@@ -299,7 +329,7 @@ static int sab_reduce(sab_stack_element_t * res,
           output_stream.write(s)
         elif code == self.TYPE:
           output_stream.write("lookahead->string")
-        else:
+        elif type(code) == type([]) and len(code) == 2:
           tok_name = code[0]
           tok_type = code[1]
           assert(tok_name in tokens_idx)
@@ -308,9 +338,32 @@ static int sab_reduce(sab_stack_element_t * res,
           else:
             t = str(types_definition[tok_type])
           output_stream.write("(lookahead->idx = %d, lookahead->type = %s)"%(tokens_idx[tok_name],t))
+        elif type(code) == type(""):
+          assert(code in type_descriptors)
+          output_stream.write("lookahead->sem_value.%s" % type_descriptors[code][1])
+        else:
+          assert(False)
+
         start_idx = start_idx + len(s)
+      return False
     else:
-      raise ValueError("Action for token '%s' (idx:%d) is not handled by this backend"%(tok_name,tok_idx))
+      raise ValueError("Action for token '%s' (idx:%s) is not handled by this backend"%(tok_name,tok_idx))
+
+    return True
+
+  def __generate_symbols_index(self,banks_data):
+    terminals = banks_data.terminals_idx
+    nonterminals = banks_data.nonterminals_idx
+
+    idx = 0
+    for t in sorted(terminals.items(), key=operator.itemgetter(1)):
+      label = t[0]
+      self.symbols_idx[label] = idx
+      idx = idx + 1
+    for t in sorted(nonterminals.items(), key=operator.itemgetter(1)):
+      label = t[0]
+      self.symbols_idx[label] = idx
+      idx = idx + 1
 
   def generate(self,banks_data):
     all_types = copy(banks_data.used_types)
@@ -319,7 +372,9 @@ static int sab_reduce(sab_stack_element_t * res,
       if ty not in all_types:
         _id = len(all_types)
         all_types[ty] = _id
-        
+
+    self.__generate_symbols_index(banks_data)
+
     with banks_data.OutputFile(banks_data.output_file_name + ".h") as output_stream:
       output_stream.write("#ifndef HELLO_H\n#define HELLO_H\n")
       self.generate_semanthic_type(output_stream,all_types,banks_data.types_definition)
@@ -424,7 +479,7 @@ static int sab_reduce(sab_stack_element_t * res,
       self.generate_reduce_function( output_stream,banks_data.semcontext,banks_data.parser.states,banks_data.parser.rules,banks_data.symbols_types,banks_data.types_definition)
       self.generate_midrule_function(output_stream,banks_data.semcontext,banks_data.parser.states,banks_data.parser.rules,banks_data.symbols_types,banks_data.types_definition)
 
-      self.__generate_token_actions(output_stream,banks_data.tokenizers,banks_data.terminals_idx,banks_data.tknzr_idx,all_types)
+      self.__generate_token_actions(output_stream,banks_data.tokenizers,banks_data.terminals_idx,banks_data.tknzr_idx,all_types, banks_data.types_definition)
       filename = os.path.join(banks_data.runtime_path,"tokenizer.c")
       output_stream.insert_file(filename)
       filename = os.path.join(banks_data.runtime_path,"parser.c")
