@@ -70,7 +70,7 @@ start:
 
 read_lookahead:
     if(lookahead.idx == -2) {
-      tk = tokenizer->next_token(tokenizer,&lookahead);
+      tk = tokenizer->next_token(tokenizer,context,&lookahead);
 #ifdef SAB_TRACE
     if(lookahead.idx >= 0) 
       printf("lookahead is now %d '%s' at line %d and state is %d\n",
@@ -109,7 +109,7 @@ shift:
     sem_stack[stack_pointer].end_loc = lookahead.end_loc;
     sta_stack[stack_pointer] = sab_n;
     sab_midrule(context,sab_n,sem_stack+stack_pointer);
-    tk = tokenizer->next_token(tokenizer,&lookahead);
+    tk = tokenizer->next_token(tokenizer,context,&lookahead);
 
 #ifdef SAB_TRACE
     _print_sem_stack(sem_stack,stack_pointer+1);

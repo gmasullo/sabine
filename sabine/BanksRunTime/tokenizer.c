@@ -26,6 +26,7 @@ sab_tokenizer_t * sab_tokenizer_new(sab_stream_t * stream) {
 #define TRACK_ME printf("HERE %s:%d\n",__FILE__,__LINE__)
 
 int sab_tokenizer_next_token(sab_tokenizer_t * self, 
+    SAB_CONTEXT_TYPE context,
     sab_stack_element_t * lookahead) {
   sab_stream_t * stream = self->stream;
   int * state_pntr;
@@ -84,7 +85,7 @@ get_more_input:
   return sab_eof;
 
 handle_post_actions:
-  skip_type = do_token_action(self,tknzr_idx,lookahead);
+  skip_type = do_token_action(self,context,tknzr_idx,lookahead);
 
   if(!skip_type) {
     switch(lookahead->type) {

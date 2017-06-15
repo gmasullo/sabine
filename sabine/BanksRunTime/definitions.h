@@ -62,7 +62,7 @@ typedef struct {
 #define MAX_DEPTH 10
 
 struct sab_tokenizer_s {
-  int (*next_token)(sab_tokenizer_t * self, sab_stack_element_t * lookahead);
+  int (*next_token)(sab_tokenizer_t * self, SAB_CONTEXT_TYPE, sab_stack_element_t * lookahead);
 
   int            status;
   sab_stream_t * stream;
@@ -74,7 +74,7 @@ struct sab_tokenizer_s {
 };
 
 int sab_tokenizer_next_token(sab_tokenizer_t * self, 
-    sab_stack_element_t * lookahead);
+    SAB_CONTEXT_TYPE ,sab_stack_element_t * lookahead);
 
 sab_file_stream_t * sab_file_stream_new(const char * filename);
 sab_tokenizer_t *   sab_tokenizer_new(sab_stream_t * stream);

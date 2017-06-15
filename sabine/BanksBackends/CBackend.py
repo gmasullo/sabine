@@ -255,6 +255,7 @@ static int sab_reduce(sab_stack_element_t * res,
   def __generate_token_actions(self,output_stream,tokenizers,tokens_idx,tknzr_idx,types_definition,type_descriptors):
     output_stream.write("""static int do_token_action(
       sab_tokenizer_t * tknzr,
+      SAB_CONTEXT_TYPE context,
       int tknzr_idx,
       sab_stack_element_t * lookahead) {\n""")
 
@@ -269,11 +270,11 @@ static int sab_reduce(sab_stack_element_t * res,
         output_stream.write("  // ---> %s\n"%tok_name)
         data = tok.token_actions[tok_name]
         tk_idx = tokens_idx[tok_name]
-        output_stream.write("       case %d: // %s action: %s\n"%(tk_idx,tok_name,data))
+        output_stream.write("       case %d: {// %s action: %s\n"%(tk_idx,tok_name,data))
         if not self.generate_token_action(output_stream,tok_idx,tok_name,data,tknzr_idx,tokens_idx,types_definition,type_descriptors):
-          output_stream.write("       skip_type = 1; break;\n");
+          output_stream.write("       } skip_type = 1; break;\n");
         else:
-          output_stream.write("       break;\n");
+          output_stream.write("       } break;\n");
       output_stream.write("      }\n")
       output_stream.write("    break;\n");
     output_stream.write("  }")
@@ -313,6 +314,7 @@ static int sab_reduce(sab_stack_element_t * res,
         lst.append(NFA.s("@"+tok[0],tok))
         lst.append(NFA.s("$"+tok[0],tok[1]))
       lst.append(NFA.s('$$',self.TYPE))
+      lst.append(NFA.s('$cxt',self.CXT))
       lst.append(NFA.s('\n',self.CHAR))
       lst.append(NFAlib.dot(self.CHAR))
       translator = DFA(NFA.alternative(lst))
@@ -327,6 +329,8 @@ static int sab_reduce(sab_stack_element_t * res,
         s = ret[3]
         if code == self.CHAR:
           output_stream.write(s)
+        elif code == self.CXT:
+          output_stream.write("context")
         elif code == self.TYPE:
           output_stream.write("lookahead->string")
         elif type(code) == type([]) and len(code) == 2:
@@ -377,6 +381,12 @@ static int sab_reduce(sab_stack_element_t * res,
 
     with banks_data.OutputFile(banks_data.output_file_name + ".h") as output_stream:
       output_stream.write("#ifndef HELLO_H\n#define HELLO_H\n")
+      if banks_data.semcontext is not None and banks_data.semcontext != "":
+        output_stream.write("#define SAB_CONTEXT_TYPE %s\n"% banks_data.semcontext)
+      else:
+        output_stream.write("""#ifndef SAB_CONTEXT_TYPE
+#define SAB_CONTEXT_TYPE void *
+#endif\n""")
       self.generate_semanthic_type(output_stream,all_types,banks_data.types_definition)
       filename = os.path.join(banks_data.runtime_path,"definitions.h")
       output_stream.insert_file(filename)
