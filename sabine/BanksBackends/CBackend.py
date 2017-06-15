@@ -519,6 +519,8 @@ static int sab_reduce(sab_stack_element_t * res,
       d = type_descriptors[ty]
       target_type = d[0]
       target_func = d[2]
+      if target_func == None:
+          continue
       output_stream.write("%s %s(const char *);\n"%(target_type,target_func))
     output_stream.write("static void sab_semanthic_switch(struct sab_stack_element_s * lookahead) {\n")
     output_stream.write("switch(lookahead->type) {\n")
