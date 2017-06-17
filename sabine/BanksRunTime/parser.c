@@ -82,8 +82,6 @@ read_lookahead:
 #endif
     }
 
-
-
     sab_n += lookahead.idx;
     if(sab_n < 0 || sab_n >= sab_table_size || sab_check[sab_n] != state)
       goto def_reduce;
@@ -95,6 +93,8 @@ read_lookahead:
       sab_n = -sab_n;
       goto reduce;
     }
+
+
 
 shift:
 #ifdef SAB_TRACE
