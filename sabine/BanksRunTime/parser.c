@@ -64,9 +64,8 @@ start:
     _print_state_stack(sta_stack,stack_pointer+1);
 #endif
 
-    if(sab_n == sab_neg_inf) {
+    if(sab_n == sab_neg_inf) 
       goto def_reduce;
-    }
 
 read_lookahead:
     if(lookahead.idx == -2) {
@@ -83,8 +82,9 @@ read_lookahead:
 #endif
     }
 
+
+
     sab_n += lookahead.idx;
-    //if(sab_n < 0 || sab_n >= sab_table_size || sab_check[sab_n] != lookahead.idx) 
     if(sab_n < 0 || sab_n >= sab_table_size || sab_check[sab_n] != state)
       goto def_reduce;
 
@@ -109,7 +109,8 @@ shift:
     sem_stack[stack_pointer].end_loc = lookahead.end_loc;
     sta_stack[stack_pointer] = sab_n;
     sab_midrule(context,sab_n,sem_stack+stack_pointer);
-    tk = tokenizer->next_token(tokenizer,context,&lookahead);
+    //tk = tokenizer->next_token(tokenizer,context,&lookahead);
+    lookahead.idx = -2;
 
 #ifdef SAB_TRACE
     _print_sem_stack(sem_stack,stack_pointer+1);
@@ -196,12 +197,28 @@ reduce: // sab_n contains the rule to reduced
     sab_midrule(context,sab_n,sem_stack+stack_pointer);
     continue;
 accept:
+    if(lookahead.idx == -2) {
+      tk = tokenizer->next_token(tokenizer,context,&lookahead);
+#ifdef SAB_TRACE
+    if(lookahead.idx >= 0) 
+      printf("lookahead is now %d '%s' at line %d and state is %d\n",
+          lookahead.idx,
+          sab_symbols[lookahead.idx].label,
+          lookahead.end_loc.line,state);
+    else
+      printf("lookahead is invalid (read '%s')\n",
+          lookahead.string);
+#endif
+    }
+
+
     if(lookahead.idx == sab_eof) {
       error = 0;
       printf("Input accepted\n");
     } else {
       error = 1;
-      printf("Input accepted (not all input consumed, stil have '%s')\n",lookahead.string);
+      printf("Input accepted (not all input consumed, stil have '%s' at line %d)\n",lookahead.string,
+          lookahead.end_loc.line);
     }
     break;
   }

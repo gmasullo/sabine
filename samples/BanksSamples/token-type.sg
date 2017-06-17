@@ -1,0 +1,46 @@
+
+%postcode %{
+#include <assert.h>
+#include <stdio.h>
+  int main(int ac, char ** av) {
+      parse_stdin(0);
+  }
+%}
+
+hello := "hello"
+world := "world"
+
+
+input : element input %{
+        /* RALLO */
+        if($t_1 == @hello) {
+          printf(" it is an hello\n");
+        } else if($t_1 == @world) {
+          printf(" it is an wolrd\n");
+        } else {
+          // this cannot happen
+          assert(0);
+        }
+      %}
+      | element %{
+        printf("the first "); 
+        if($t_1 == @hello) {
+          printf(" it is an hello\n");
+        } else if($t_1 == @world) {
+          printf(" it is an wolrd\n");
+        } else {
+          // this cannot happen
+          assert(0);
+        }
+      %}
+      ;
+
+element
+      : hello
+      | world
+      ;
+
+
+
+BLANKS := [ ' ' '\t' '\r' '\n' ]+ %ignore
+

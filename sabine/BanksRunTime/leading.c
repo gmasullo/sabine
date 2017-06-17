@@ -1,5 +1,6 @@
 #include <stdio.h>
 #include <stdlib.h>
+#include <assert.h>
 
 struct token_description {
   const char * name;
@@ -38,6 +39,8 @@ sab_file_stream_t * sab_file_stream_new(const char * filename) {
 
   printf("OPENING '%s'\n",filename);
   self->f = fopen(filename,"r");
+
+  assert(self->f);
 
   return self;
 }
