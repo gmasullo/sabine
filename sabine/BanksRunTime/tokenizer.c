@@ -90,8 +90,16 @@ handle_post_actions:
   if(!skip_type) {
     switch(lookahead->type) {
       case token_type_more_input:
+#ifdef SAB_TRACE_TOKENIZER
+    printf("Tokenizer - status is %d, more input for token %d ('%s')\n",
+        state,lookahead->idx,lookahead->string);
+#endif
         goto get_more_input;
       case token_type_ignore:
+#ifdef SAB_TRACE_TOKENIZER
+    printf("Tokenizer - status is %d, ignoring token %d ('%s')\n",
+        state,lookahead->idx,lookahead->string);
+#endif
         goto reset_buffer;
       case token_type_no_type:
         break;
@@ -101,6 +109,10 @@ handle_post_actions:
         break;
     }
   }
+#ifdef SAB_TRACE_TOKENIZER
+    printf("Tokenizer - status is %d, returning token %d ('%s')\n",
+        state,lookahead->idx,lookahead->string);
+#endif
   return lookahead->idx;
 }
 
