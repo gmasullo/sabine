@@ -294,15 +294,15 @@ static int sab_reduce(sab_stack_element_t * res,
         tname = data[1]
         tkzr = tknzr_idx[tname]
         output_stream.write("       // PUSHING\n")
-        output_stream.write("#ifdef SAB_TRACE\n")
-        output_stream.write("       printf(\"Pushing tokenizer: %s, %d\\n\");\n"%(tname,tkzr));
+        output_stream.write("#ifdef SAB_TRACE_TOKENIZER\n")
+        output_stream.write("       printf(\"Tokenizer - Pushing tokenizer: %s, %d\\n\");\n"%(tname,tkzr));
         output_stream.write("#endif\n")
         output_stream.write("       tknzr->tknzr_stack[++(tknzr->tknzr_stack_ptr)] = %d;\n"%tkzr)
       elif cmd == 'poptknr':
         output_stream.write("       // POPPIN\n")
         output_stream.write("       (tknzr->tknzr_stack_ptr)--;\n");
-        output_stream.write("#ifdef SAB_TRACE\n")
-        output_stream.write("       printf(\"Popped toknizer: %d\\n\",tknzr->tknzr_stack[tknzr->tknzr_stack_ptr]);\n")
+        output_stream.write("#ifdef SAB_TRACE_TOKENIZER\n")
+        output_stream.write("       printf(\"Tokenizer - Popped toknizer: %d\\n\",tknzr->tknzr_stack[tknzr->tknzr_stack_ptr]);\n")
         output_stream.write("#endif\n")
       else:
         raise ValueError("Wrong action for token '%s' (idx:%d) is not handled  '%s'"%(tok_name,tok_idx,cmd))
