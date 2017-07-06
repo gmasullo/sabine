@@ -38,6 +38,8 @@ class CBackend:
   COL = 6
   TYPE = 7
   TOKEN_TYPE = 8
+  PUSH_TOKENIZER = 9
+  POP_TOKENIZER = 10
   rule_translator_dfa = DFA(NFA.alternative([ 
         NFA.sequence([
           NFA.i("$"),
@@ -54,6 +56,10 @@ class CBackend:
         NFA.sequence([
           NFA.i("@"),
           NFAlib.c_identifier()],TOKEN_TYPE),
+        NFA.sequence([
+          NFA.s("$phtknz_"),
+          NFAlib.c_identifier()],PUSH_TOKENIZER),
+        NFA.s("$potknz",POP_TOKENIZER),
         NFA.s("$size",SIZE),
         NFA.s("$cxt",CXT),
         NFA.s('\n',CHAR),
@@ -63,7 +69,7 @@ class CBackend:
     self.context_tokens = { }
     self.symbols_idx = { }
 
-  def __translate_rule(self,text,output_stream,rule_size,rule,symbols_type,type_descriptors):
+  def __translate_rule(self,text,output_stream,rule_size,rule,symbols_type,type_descriptors,tknzr_idx):
     start_idx = 0
     llen = len(text)
     while start_idx < llen:
@@ -102,6 +108,21 @@ class CBackend:
         el = "sem_values[%d].idx"%num
         output_stream.write(el)
 
+      elif code == self.PUSH_TOKENIZER:
+        tname = s[8:]
+        tkzr = tknzr_idx[tname]
+        output_stream.write("       // PUSHING\n")
+        output_stream.write("#ifdef SAB_TRACE_TOKENIZER\n")
+        output_stream.write("       printf(\"Tokenizer - Pushing tokenizer: %s, %d\\n\");\n"%(tname,tkzr));
+        output_stream.write("#endif\n")
+        output_stream.write("       tokenizer->tknzr_stack[++(tokenizer->tknzr_stack_ptr)] = %d;\n"%tkzr)
+      elif code == self.POP_TOKENIZER:
+        print "POP TOKENZIER"
+        output_stream.write("       // POPPIN\n")
+        output_stream.write("       (tokenizer->tknzr_stack_ptr)--;\n");
+        output_stream.write("#ifdef SAB_TRACE_TOKENIZER\n")
+        output_stream.write("       printf(\"Tokenizer - gia Popped toknizer: %d\\n\",tokenizer->tknzr_stack[tokenizer->tknzr_stack_ptr]);\n")
+        output_stream.write("#endif\n")
       elif code == self.NUMBER:
         num =  int(s[1:])
         if num > rule_size:
@@ -161,14 +182,14 @@ class CBackend:
 
     output_stream.write("};\n")
 
-  def __generate_single_rule_code(self,output_stream,rule,symbols_type,types_definition):
+  def __generate_single_rule_code(self,output_stream,rule,symbols_type,types_definition,tknzr_idx):
     action = rule.data
     assert(action != None)
     if type(action) == type(""): # this is funciton call (not yet supported by banks)
       raise ValueError("Function call is not support by BanksGenerator (rule: %d, func: '%s')"%(rule.idx,action))
-    self.__translate_rule(action.get_text(),output_stream,len(rule.RH),rule,symbols_type,types_definition)
+    self.__translate_rule(action.get_text(),output_stream,len(rule.RH),rule,symbols_type,types_definition,tknzr_idx)
 
-  def generate_midrule_function(self,output_stream,context,states,rules,symbols_type,types_definition):
+  def generate_midrule_function(self,output_stream,context,states,rules,symbols_type,types_definition,tknzr_idx):
     output_stream.write("""
 static int sab_midrule(
         SAB_CONTEXT_TYPE context,
@@ -191,14 +212,14 @@ static int sab_midrule(
        rule_size = state.data_lst[0][0]
        action = state.data_lst[0][1]
        rule = state.data_lst[0][2]
-       self.__translate_rule(action.get_text(),output_stream,rule_size,rule,symbols_type,types_definition)
+       self.__translate_rule(action.get_text(),output_stream,rule_size,rule,symbols_type,types_definition,tknzr_idx)
        output_stream.write("break;\n")
     output_stream.write("""}
    return 0;
    };
 """)
 
-  def generate_reduce_function(self,output_stream,context,states,rules,symbols_type,types_definition):
+  def generate_reduce_function(self,output_stream,context,states,rules,symbols_type,types_definition,tknzr_idx):
     if context == "":
       context = "void *"
     output_stream.write("""
@@ -206,7 +227,8 @@ static int sab_reduce(sab_stack_element_t * res,
         %s context,
         int reduced_rule,
         int reduced_rule_size,
-        sab_stack_element_t * sem_values) {
+        sab_stack_element_t * sem_values,
+        sab_tokenizer_t * tokenizer) {
     int return_value;
     return_value = 1;
    switch(reduced_rule) {
@@ -214,7 +236,7 @@ static int sab_reduce(sab_stack_element_t * res,
     for rule in rules:
       if rule.data != None:
         output_stream.write("     case %d: // %s\n{\n"%(rule.idx,rule))
-        self.__generate_single_rule_code(output_stream,rule,symbols_type,types_definition)
+        self.__generate_single_rule_code(output_stream,rule,symbols_type,types_definition,tknzr_idx)
         output_stream.write("     \n}\n   break;\n")
       else:
         output_stream.write("// rule %s (is handled in default)\n"%rule)
@@ -486,8 +508,8 @@ static int sab_reduce(sab_stack_element_t * res,
       self.generate_symbol_tables(output_stream,banks_data.nonterminals_idx,banks_data.terminals_idx,banks_data.symb_descr)
       self.__generate_rules(output_stream,banks_data.parser.rules,banks_data.nonterminals_idx)
 
-      self.generate_reduce_function( output_stream,banks_data.semcontext,banks_data.parser.states,banks_data.parser.rules,banks_data.symbols_types,banks_data.types_definition)
-      self.generate_midrule_function(output_stream,banks_data.semcontext,banks_data.parser.states,banks_data.parser.rules,banks_data.symbols_types,banks_data.types_definition)
+      self.generate_reduce_function(output_stream,banks_data.semcontext,banks_data.parser.states,banks_data.parser.rules,banks_data.symbols_types,banks_data.types_definition,banks_data.tokenizers)
+      self.generate_midrule_function(output_stream,banks_data.semcontext,banks_data.parser.states,banks_data.parser.rules,banks_data.symbols_types,banks_data.types_definition,banks_data.tokenizers)
 
       self.__generate_token_actions(output_stream,banks_data.tokenizers,banks_data.terminals_idx,banks_data.tknzr_idx,all_types, banks_data.types_definition)
       filename = os.path.join(banks_data.runtime_path,"tokenizer.c")
