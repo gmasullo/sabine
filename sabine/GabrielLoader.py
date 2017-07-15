@@ -678,7 +678,7 @@ class __Reducer:
       if values[0] not in self.nonterminal_types:
         self.nonterminal_types[values[0]] = values[1]
       else:
-        raise ValueError("Setting twice the semanthic type for symbol '%s'"%values[1])
+        raise ValueError("Setting twice the semanthic type for symbol '%s'"%values[0])
 
   def reduce_exp_with_action(self,symbol,values):
     if len(values) == 1:
