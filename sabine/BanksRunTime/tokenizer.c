@@ -76,6 +76,11 @@ get_more_input:
       goto handle_post_actions;
     }
     SAB_LOC_UPDATE(self->loc,ch);
+    if(buf_ptr+2 >= self->buf_len) {
+      self->buf_len *= self->buf_len;
+      self->buf = realloc(self->buf,self->buf_len);
+    }
+
     self->buf[buf_ptr++] = ch; self->buf[buf_ptr] = 0;
 
     state = next_state;
