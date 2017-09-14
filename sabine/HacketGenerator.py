@@ -1,4 +1,4 @@
-import NFAlib,nfa,sys,imp
+import NFAlib,nfa,sys,imp,inspect
 
 from GrammarDescribingVisitor import GrammarDescribingVisitor 
 from Grammar import Grammar, PDA
@@ -7,6 +7,11 @@ from dfa import DFA
 from SemanticValuesManager import SemanticValuesManager
 from copy import deepcopy,copy
 from Ignore import Ignore,MoreInput,ActionLiteral,Action
+
+
+def get_number_of_args(func):
+  return len(inspect.getargspec(func))
+
 
 class TokenizerPusher:
   def __init__(self,reducer,tokenizer_to_be_pushed):
@@ -383,9 +388,15 @@ class HacketGenerator:
 
           if reduce_data != None:
             if n_symb_to_pull > 0:
-              sem = reduce_data(symb_to_push,sem_stack[-n_symb_to_pull:])
+              if get_number_of_args(reduce_data) == 4:
+                sem = reduce_data(symb_to_push,sem_stack[-n_symb_to_pull:])
+              else:
+                sem = reduce_data(symb_to_push,sem_stack[-n_symb_to_pull:])
             else:
-              sem = reduce_data(symb_to_push,[])
+              if get_number_of_args(reduce_data) == 4:
+                sem = reduce_data(symb_to_push,[])
+              else:
+                sem = reduce_data(symb_to_push,[])
           else:
             sem = self.__default_reduce_action__(symb_to_push,sem_stack[-n_symb_to_pull:])
 
