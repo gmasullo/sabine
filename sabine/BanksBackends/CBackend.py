@@ -70,6 +70,7 @@ class CBackend:
     self.symbols_idx = { }
 
   def __translate_rule(self,text,output_stream,rule_size,rule,symbols_type,type_descriptors,tknzr_idx):
+    text = str(text)
     start_idx = 0
     llen = len(text)
     while start_idx < llen:
@@ -187,7 +188,10 @@ class CBackend:
     assert(action != None)
     if type(action) == type(""): # this is funciton call (not yet supported by banks)
       raise ValueError("Function call is not support by BanksGenerator (rule: %d, func: '%s')"%(rule.idx,action))
-    self.__translate_rule(action.get_text(),output_stream,len(rule.RH),rule,symbols_type,types_definition,tknzr_idx)
+    code_block = action.get_text()
+    output_stream.write("#line %d \"%s\"\n"%(code_block.line,code_block.filename))
+    self.__translate_rule(code_block,output_stream,len(rule.RH),rule,symbols_type,types_definition,tknzr_idx)
+
 
   def generate_midrule_function(self,output_stream,context,states,rules,symbols_type,types_definition,tknzr_idx):
     output_stream.write("""
@@ -430,7 +434,8 @@ static int sab_reduce(sab_stack_element_t * res,
 
     with banks_data.OutputFile(banks_data.output_file_name + ".c") as output_stream:
       for pcode in banks_data.precode:
-         output_stream.write("\n%s\n"%pcode)
+         output_stream.write("\n#line %d \"%s\"\n"%(pcode.line,pcode.filename))
+         output_stream.write("%s\n"%pcode)
       if banks_data.semcontext is not None and banks_data.semcontext != "":
         output_stream.write("#define SAB_CONTEXT_TYPE %s\n"% banks_data.semcontext)
       else:
@@ -517,6 +522,7 @@ static int sab_reduce(sab_stack_element_t * res,
       filename = os.path.join(banks_data.runtime_path,"parser.c")
       output_stream.insert_file(filename)
       for pcode in banks_data.postcode:
+         output_stream.write("\n#line %d \"%s\"\n"%(pcode.line,pcode.filename))
          output_stream.write("\n%s\n"%pcode)
 
   def generate_semanthic_type(self,output_stream,used_type,type_descriptors):

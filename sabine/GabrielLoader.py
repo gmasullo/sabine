@@ -24,6 +24,17 @@ from HacketGenerator import HacketGenerator
 from SemanticValuesManager import SemanticValuesManager
 from Ignore import Ignore,ActionLiteral,MoreInput,ContextDepToken
 
+class CodeBlock(object):
+  def __init__(self,text,filename,line):
+    self.text = text
+    self.line = line
+    self.filename = filename
+
+  def __str__(self):
+    return self.text
+ 
+  def __len__(self):
+    return len(self.text)
 
 class SyntaxOperator(object):
   def __init__(self,sep=None,oper=None):
@@ -417,13 +428,13 @@ class __Reducer:
   def reduce_sem_context(self,symbol,values):
     self.semcontext = values[1]
 
-  def reduce_precode(self,symbol,values):
+  def reduce_precode(self,symbol,values,locations):
     text = values[2][:-2]
-    self.precode.append(text)
+    self.precode.append(CodeBlock(text,locations[1].filename,locations[1].line))
 
-  def reduce_postcode(self,symbol,values):
+  def reduce_postcode(self,symbol,values,locations):
     text = values[2][:-2]
-    self.postcode.append(text)
+    self.precode.append(CodeBlock(text,locations[1].filename,locations[1].line))
 
   def reduce_token_definition_more_input(self,symbol,values):
     if len(values) == 4 and values[0] == None:
@@ -699,9 +710,9 @@ class __Reducer:
       values[0].append(values[1])
     return values[0]
 
-  def reduce_long_action_specifier(self,symbol,values):
+  def reduce_long_action_specifier(self,symbol,values,locations):
     text = values[1][:-2]
-    return ActionLiteral(text)
+    return ActionLiteral(CodeBlock(text,locations[0].filename,locations[0].line))
 
   def reduce_action_specifier(self,symbol,values):
     if len(values) == 3:

@@ -10,14 +10,13 @@ from Ignore import Ignore,MoreInput,ActionLiteral,Action
 
 
 def get_number_of_args(func):
-  return len(inspect.getargspec(func))
+  return len(inspect.getargspec(func).args)
 
 
 class TokenizerPusher:
   def __init__(self,reducer,tokenizer_to_be_pushed):
     self.reducer = reducer
     self.tokenizer_to_be_pushed = tokenizer_to_be_pushed
-#print "PUSHER ", tokenizer_to_be_pushed 
 
   def __call__(self,values):
     self.reducer.push(tokenizer_to_be_pushed)
@@ -162,12 +161,19 @@ class HacketGenerator:
       return self.eof_reached
 
   class ParsingLocation:
-    def __init__(self):
+    def __init__(self,input_filename):  #= None):
+      self.filename = input_filename
+      self.start_line = 1
+      self.start_col = 1
       self.line = 1
       self.col = 1
 
     def __str__(self):
-      return "line:%d, col:%d"%(self.line,self.col)
+      if self.start_line == self.line:
+        return "line:%d, col:%d"%(self.line,self.col)
+      else:
+        return "[l:%d,c:%d -> l:%d,c:%d]"%(self.start_line,self.start_col,
+            self.line,self.col)
 
     def countChar(self,ch):
       if ch == '\n':
@@ -177,9 +183,21 @@ class HacketGenerator:
         self.col = self.col + 1
 
     def copy(self):
-      cp = HacketGenerator.ParsingLocation()
+      cp = HacketGenerator.ParsingLocation(self.filename)
       cp.line = self.line
       cp.col = self.col
+      cp.start_line = self.line
+      cp.start_col = self.col
+      return cp
+
+    @classmethod
+    def group(cls,first,last):
+      assert(first.filename == last.filename)
+      cp = HacketGenerator.ParsingLocation(first.filename)
+      cp.line = last.line
+      cp.col = last.col
+      cp.start_line = first.line
+      cp.start_col = first.col
       return cp
 
   class HacketParser:
@@ -322,11 +340,12 @@ class HacketGenerator:
             self.__handle_token_action(lookahead,action)
       return acc, lookahead, str, token_loc, sem_value
 
-    def __parse(self,stream,max_iterations=10000,trace_run=False):
-      loc = HacketGenerator.ParsingLocation()
+    def __parse(self,stream,input_filename, max_iterations=10000,trace_run=False):
+      loc = HacketGenerator.ParsingLocation(input_filename)
       state_stack = [ 0 ]
       input_stack = [  ]
       sem_stack = []
+      loc_stack = []
       n_iterations = 0
       acc, lookahead, str, token_loc, sem_value = self.__next_token(stream,loc)
 
@@ -370,6 +389,7 @@ class HacketGenerator:
         if action[1] == self.__SHIFT__:
           input_stack.append(lookahead)
           sem_stack.append(sem_value)
+          loc_stack.append(token_loc)
           state_stack.append(action[2])
           acc, lookahead, str, token_loc,sem_value = self.__next_token(stream,loc)
           if not acc:
@@ -388,24 +408,28 @@ class HacketGenerator:
 
           if reduce_data != None:
             if n_symb_to_pull > 0:
-              if get_number_of_args(reduce_data) == 4:
+              if get_number_of_args(reduce_data) == 3:
                 sem = reduce_data(symb_to_push,sem_stack[-n_symb_to_pull:])
               else:
-                sem = reduce_data(symb_to_push,sem_stack[-n_symb_to_pull:])
+                sem = reduce_data(symb_to_push,sem_stack[-n_symb_to_pull:],loc_stack[-n_symb_to_pull:])
             else:
               if get_number_of_args(reduce_data) == 4:
                 sem = reduce_data(symb_to_push,[])
               else:
-                sem = reduce_data(symb_to_push,[])
+                sem = reduce_data(symb_to_push,[],[])
           else:
             sem = self.__default_reduce_action__(symb_to_push,sem_stack[-n_symb_to_pull:])
+
+          sloc = HacketGenerator.ParsingLocation.group(loc_stack[-n_symb_to_pull],loc_stack[-1])
 
           if n_symb_to_pull > 0:
             del state_stack[-n_symb_to_pull:]
             del input_stack[-n_symb_to_pull:]
             del sem_stack[-n_symb_to_pull:]
+            del loc_stack[-n_symb_to_pull:]
           input_stack.append(symb_to_push)
           sem_stack.append(sem)
+          loc_stack.append(sloc)
 
           current_state_idx = state_stack[-1]
           assert(current_state_idx < len(self.syntax_states))
@@ -456,11 +480,11 @@ class HacketGenerator:
 
     def parseString(self,string,trace_parsing=False,max_iterations=100000):
       stream = HacketGenerator.HacketStringStream(string)
-      return self.__parse(stream,trace_run=trace_parsing,max_iterations=max_iterations)
+      return self.__parse(stream,"<string>",trace_run=trace_parsing,max_iterations=max_iterations)
 
     def parseFile(self,filename,trace_parsing=False,max_iterations=100000):
       stream = HacketGenerator.HacketFileStream(filename)
-      return self.__parse(stream,trace_run=trace_parsing,max_iterations=max_iterations)
+      return self.__parse(stream,filename,trace_run=trace_parsing,max_iterations=max_iterations)
 
 
   def __get_options(self,name,options,def_value):
