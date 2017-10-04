@@ -214,11 +214,11 @@ accept:
 
     if(lookahead.idx == sab_eof) {
       error = 0;
-      printf("Input accepted\n");
+      //printf("Input accepted\n");
     } else {
       error = 1;
-      printf("Input accepted (not all input consumed, stil have '%s' at line %d)\n",lookahead.string,
-          lookahead.end_loc.line);
+      //printf("Input accepted (not all input consumed, stil have '%s' at line %d)\n",lookahead.string,
+      //    lookahead.end_loc.line);
     }
     break;
   }

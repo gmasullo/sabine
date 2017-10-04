@@ -37,7 +37,6 @@ sab_file_stream_t * sab_file_stream_new(const char * filename) {
   self->super.rewind = sab_file_stream_rewind;
   self->super.unget_char = sab_file_stream_unget_char;
 
-  printf("OPENING '%s'\n",filename);
   self->f = fopen(filename,"r");
 
   assert(self->f);
