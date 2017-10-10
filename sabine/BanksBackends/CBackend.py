@@ -373,6 +373,9 @@ static int sab_reduce(sab_stack_element_t * res,
       lst = [ ]
 
       for tok in data.tokens:
+        if tok[0] not in tokens_idx:
+          raise ValueError("Token '%s' defined in action but not used anywhare"%(tok[0]))
+
         assert(tok[0] in tokens_idx)
         lst.append(NFA.s("@"+tok[0],tok))
         lst.append(NFA.s("$"+tok[0],tok[1]))

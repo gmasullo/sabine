@@ -223,7 +223,8 @@ class BanksGenerator:
             state.append(self.NoTypeId)
           else:
             state.append(used_types[t_state.data.token_type])
-          state.append(t_state.data.idx)
+          assert(t_state.data.label in terminals_idx)
+          state.append(terminals_idx[t_state.data.label])
         else:
           state.append(-1)
           state.append(-1)

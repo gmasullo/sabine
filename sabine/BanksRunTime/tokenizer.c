@@ -37,13 +37,23 @@ int sab_tokenizer_next_token(sab_tokenizer_t * self,
   int tknzr_idx;
   int skip_type;
 
+#ifdef SAB_TRACE_TOKENIZER
+    printf("Tokenizer - enter get_next_token\n");
+#endif
+
 reset_buffer:
   buf_ptr = 0;
   self->buf[buf_ptr] = 0;
+#ifdef SAB_TRACE_TOKENIZER
+    printf(" Tokenizer - reset buffer\n");
+#endif
 get_more_input:
   tknzr_idx = self->tknzr_stack[self->tknzr_stack_ptr];
   tables = &sab_tokenizers[tknzr_idx];
   state = 0;
+#ifdef SAB_TRACE_TOKENIZER
+    printf(" Tokenizer - reset state (tokenizer index is %d)\n",tknzr_idx);
+#endif
   SAB_LOC_COPY(self->loc,start_loc);
   while(!stream->is_eof(stream)) {
     int ch;
@@ -59,7 +69,7 @@ get_more_input:
     accepting = state_pntr[tables->n_inputs+1];
 
 #ifdef SAB_TRACE_TOKENIZER
-    printf("Tokenizer - status is %d, read ch: %d ('%c')\n",
+    printf(" Tokenizer - state is %d, read ch: %d ('%c')\n",
         state,ch,isprint(ch)?ch:'.');
 #endif
 
