@@ -61,6 +61,7 @@ class Calculator:
     if func_name in functions:
       f=functions[func_name][0]
       try:
+        print "FOSSA"
         ret = f(*args)
       except Exception, e:
         ret = str(e)

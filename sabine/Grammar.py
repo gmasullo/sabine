@@ -343,10 +343,6 @@ class PDA:
     shift_assoc = grammar.get_symbol_associativity(shift.symb)
     reduce_assoc = grammar.get_production_associativity(reduce.rule)
 
-    #print "@SHIFT: ",shift_assoc
-    #print "@REDUCE: ",reduce_assoc
-    #print "@RULE:",reduce.rule
-
     if shift_assoc != None and reduce_assoc != None:
 
       assert(type(shift_assoc) == type([]) and len(shift_assoc)==2) 
@@ -368,6 +364,13 @@ class PDA:
       if shift_kind == grammar.ASSOC_RITE:
         return [ shift ]
       return [ reduce ]
+
+#    print "@SHIFT: ",shift_assoc
+#    print "@REDUCE: ",reduce_assoc
+#    print "@RULE:",reduce.rule,grammar.rules[3]
+#    print "@SYMB:",shift.symb
+#    print "---->", grammar.terminal_associativity
+#    print "----->",grammar.production_associativity
 
     self.__add_shift_reduce_conflict(state,shift,reduce)
     

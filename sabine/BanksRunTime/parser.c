@@ -108,7 +108,7 @@ shift:
     sem_stack[stack_pointer].start_loc = lookahead.start_loc;
     sem_stack[stack_pointer].end_loc = lookahead.end_loc;
     sta_stack[stack_pointer] = sab_n;
-    sab_midrule(context,sab_n,sem_stack+stack_pointer);
+    sab_midrule(context,sab_n,sem_stack+stack_pointer,tokenizer);
     //tk = tokenizer->next_token(tokenizer,context,&lookahead);
     lookahead.idx = -2;
 
@@ -194,7 +194,7 @@ reduce: // sab_n contains the rule to reduced
         sab_symbols[symb].label,symb,
         sab_n);
 #endif
-    sab_midrule(context,sab_n,sem_stack+stack_pointer);
+    sab_midrule(context,sab_n,sem_stack+stack_pointer,tokenizer);
     continue;
 accept:
     if(lookahead.idx == -2) {

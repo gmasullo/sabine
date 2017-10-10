@@ -183,14 +183,44 @@ class CBackend:
 
     output_stream.write("};\n")
 
+  def __generate_single_rule_bracket_action(self,action,output_stream,rule,symbols_type,types_definition,tknzr_idx):
+    if type(action) == type(""):
+      action = [ action ]
+
+    assert(type(action) == type([]))
+
+    cmd = action[0]
+
+    if cmd == 'pushtknr':
+      assert(len(action) == 2)
+      tname = action[1]
+      tkzr = tknzr_idx[tname]
+      output_stream.write("       // PUSHING\n")
+      output_stream.write("#ifdef SAB_TRACE_TOKENIZER\n")
+      output_stream.write("       printf(\"Tokenizer - Pushing tokenizer: %s, %d\\n\");\n"%(tname,tkzr));
+      output_stream.write("#endif\n")
+      output_stream.write("       tokenizer->tknzr_stack[++(tknzr->tknzr_stack_ptr)] = %d;\n"%tkzr)
+    elif cmd == 'poptknr':
+      if(len(action) != 1):
+        print "---->",len(action),action
+        raise ValueError("Action '%s' take no argument"%cmd)
+      output_stream.write("       // POPPIN\n")
+      output_stream.write("       (tokenizer->tknzr_stack_ptr)--;\n");
+      output_stream.write("#ifdef SAB_TRACE_TOKENIZER\n")
+      output_stream.write("       printf(\"Tokenizer - Popped toknizer: %d\\n\",tokenizer->tknzr_stack[tokenizer->tknzr_stack_ptr]);\n")
+      output_stream.write("#endif\n")
+    else:
+      raise ValueError("Function call is not support by BanksGenerator (rule: %d, func: '%s')"%(rule.idx,action))
+
   def __generate_single_rule_code(self,output_stream,rule,symbols_type,types_definition,tknzr_idx):
     action = rule.data
     assert(action != None)
-    if type(action) == type(""): # this is funciton call (not yet supported by banks)
-      raise ValueError("Function call is not support by BanksGenerator (rule: %d, func: '%s')"%(rule.idx,action))
-    code_block = action.get_text()
-    output_stream.write("#line %d \"%s\"\n"%(code_block.line,code_block.filename))
-    self.__translate_rule(code_block,output_stream,len(rule.RH),rule,symbols_type,types_definition,tknzr_idx)
+    if type(action) == type("") or type(action) == type([]): # this is funciton call (not yet supported by banks)
+      self.__generate_single_rule_bracket_action(action,output_stream,rule,symbols_type,types_definition,tknzr_idx)
+    else:
+      code_block = action.get_text()
+      output_stream.write("#line %d \"%s\"\n"%(code_block.line,code_block.filename))
+      self.__translate_rule(code_block,output_stream,len(rule.RH),rule,symbols_type,types_definition,tknzr_idx)
 
 
   def generate_midrule_function(self,output_stream,context,states,rules,symbols_type,types_definition,tknzr_idx):
@@ -198,7 +228,7 @@ class CBackend:
 static int sab_midrule(
         SAB_CONTEXT_TYPE context,
         int state,
-        sab_stack_element_t * sem_values) {
+        sab_stack_element_t * sem_values, sab_tokenizer_t * tokenizer) {
     int return_value;
     return_value = 1;
    //printf("@@@@@@ reducing rule %%d of size %%d\\n",reduced_rule,reduced_rule_size);
@@ -216,7 +246,14 @@ static int sab_midrule(
        rule_size = state.data_lst[0][0]
        action = state.data_lst[0][1]
        rule = state.data_lst[0][2]
-       self.__translate_rule(action.get_text(),output_stream,rule_size,rule,symbols_type,types_definition,tknzr_idx)
+
+       if type(action) == type("") or type(action) == type([]): # this is funciton call (not yet supported by banks)
+          self.__generate_single_rule_bracket_action(action,output_stream,rule,symbols_type,types_definition,tknzr_idx)
+       else:
+         code_block = action.get_text()
+         output_stream.write("#line %d \"%s\"\n"%(code_block.line,code_block.filename))
+         self.__translate_rule(action.get_text(),output_stream,rule_size,rule,symbols_type,types_definition,tknzr_idx)
+
        output_stream.write("break;\n")
     output_stream.write("""}
    return 0;

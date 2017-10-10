@@ -43,6 +43,7 @@ while True:
    try:
      accepted, value = parser.parseString(prev_input + line,trace_parsing)
    except TypeError,e:
+    print e
     accepted = False
     value = "%s"%e
    
