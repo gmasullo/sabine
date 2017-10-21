@@ -118,7 +118,6 @@ class CBackend:
         output_stream.write("#endif\n")
         output_stream.write("       tokenizer->tknzr_stack[++(tokenizer->tknzr_stack_ptr)] = %d;\n"%tkzr)
       elif code == self.POP_TOKENIZER:
-        print "POP TOKENZIER"
         output_stream.write("       // POPPIN\n")
         output_stream.write("       (tokenizer->tknzr_stack_ptr)--;\n");
         output_stream.write("#ifdef SAB_TRACE_TOKENIZER\n")
@@ -199,7 +198,7 @@ class CBackend:
       output_stream.write("#ifdef SAB_TRACE_TOKENIZER\n")
       output_stream.write("       printf(\"Tokenizer - Pushing tokenizer: %s, %d\\n\");\n"%(tname,tkzr));
       output_stream.write("#endif\n")
-      output_stream.write("       tokenizer->tknzr_stack[++(tknzr->tknzr_stack_ptr)] = %d;\n"%tkzr)
+      output_stream.write("       tokenizer->tknzr_stack[++(tokenizer->tknzr_stack_ptr)] = %d;\n"%tkzr)
     elif cmd == 'poptknr':
       if(len(action) != 1):
         print "---->",len(action),action
@@ -553,8 +552,10 @@ static int sab_reduce(sab_stack_element_t * res,
       self.generate_symbol_tables(output_stream,banks_data.nonterminals_idx,banks_data.terminals_idx,banks_data.symb_descr)
       self.__generate_rules(output_stream,banks_data.parser.rules,banks_data.nonterminals_idx)
 
-      self.generate_reduce_function(output_stream,banks_data.semcontext,banks_data.parser.states,banks_data.parser.rules,banks_data.symbols_types,banks_data.types_definition,banks_data.tokenizers)
-      self.generate_midrule_function(output_stream,banks_data.semcontext,banks_data.parser.states,banks_data.parser.rules,banks_data.symbols_types,banks_data.types_definition,banks_data.tokenizers)
+      self.generate_reduce_function(output_stream,banks_data.semcontext,
+          banks_data.parser.states,banks_data.parser.rules,banks_data.symbols_types,banks_data.types_definition,banks_data.tknzr_idx) # banks_data.tokenizers)
+      self.generate_midrule_function(output_stream,banks_data.semcontext,banks_data.parser.states,
+          banks_data.parser.rules,banks_data.symbols_types,banks_data.types_definition,banks_data.tknzr_idx) #banks_data.tokenizers)
 
       self.__generate_token_actions(output_stream,banks_data.tokenizers,banks_data.terminals_idx,banks_data.tknzr_idx,all_types, banks_data.types_definition)
       filename = os.path.join(banks_data.runtime_path,"tokenizer.c")
