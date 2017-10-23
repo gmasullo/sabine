@@ -58,6 +58,13 @@ typedef struct {
   FILE * f;
 } sab_file_stream_t;
 
+typedef struct {
+  sab_stream_t super;
+
+  const char * buffer;
+  int position;
+} sab_string_stream_t;
+
 
 #define MAX_DEPTH 10
 

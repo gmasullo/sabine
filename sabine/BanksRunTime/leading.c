@@ -28,6 +28,41 @@ static void sab_file_stream_rewind(sab_stream_t * self) {
   rewind(((sab_file_stream_t*)self)->f);
 }
 
+//////////////////////////////////////////////////////////////////
+
+static int sab_string_stream_get_char(sab_stream_t * _self) {
+  sab_string_stream_t * self = (sab_string_stream_t *) _self;
+  if(self->buffer[self->position] != 0) {
+    return self->buffer[self->position++];
+  }
+  return -1;
+}
+
+static void sab_string_stream_unget_char(sab_stream_t * _self,int ch) {
+  sab_string_stream_t * self = (sab_string_stream_t *) _self;
+  if(self->position)
+   self->position--;
+}
+
+static int sab_string_stream_is_eof(sab_stream_t * _self) {
+  sab_string_stream_t * self = (sab_string_stream_t *) _self;
+  return self->buffer[self->position] == 0;
+}
+
+static int sab_string_stream_close(sab_stream_t * _self) {
+  sab_string_stream_t * self = (sab_string_stream_t *) _self;
+  return 0;
+}
+
+static void sab_string_stream_rewind(sab_stream_t * _self) {
+  sab_string_stream_t * self = (sab_string_stream_t *) _self;
+  self->position = 0;
+}
+
+
+
+//////////////////////////////////////////////////////////
+
 sab_file_stream_t * sab_file_stream_new(const char * filename) {
   sab_file_stream_t * self = calloc(1,sizeof(sab_file_stream_t));
 
@@ -55,6 +90,21 @@ sab_file_stream_t * sab_stdin_stream_new() {
 
   printf("OPENING STADARD INPUT\n");
   self->f = stdin;
+
+  return self;
+}
+
+sab_string_stream_t * sab_string_stream_new(const char * buffer) {
+  sab_string_stream_t * self = calloc(1,sizeof(sab_string_stream_t));
+
+  self->super.get_char = sab_string_stream_get_char;
+  self->super.is_eof = sab_string_stream_is_eof;
+  self->super.close =  sab_string_stream_close;
+  self->super.rewind = sab_string_stream_rewind;
+  self->super.unget_char = sab_string_stream_unget_char;
+
+  self->buffer = buffer;
+  self->position = 0;
 
   return self;
 }

@@ -61,16 +61,18 @@ get_more_input:
     int next_state;
     int accepting;
     ch = stream->get_char(stream);
-    if(ch == -1) 
-      continue;
-    input = tables->input_translation[ch];
-    state_pntr = tables->state_vectors[state];
-    next_state = input == -1 ? -1 : state_pntr[input];
-    accepting = state_pntr[tables->n_inputs+1];
+    if(ch != -1) {
+      input = tables->input_translation[ch];
+      state_pntr = tables->state_vectors[state];
+      next_state = input == -1 ? -1 : state_pntr[input];
+      accepting = state_pntr[tables->n_inputs+1];
+    } else {
+      next_state = -1;
+    }
 
 #ifdef SAB_TRACE_TOKENIZER
-    printf(" Tokenizer - state is %d, read ch: %d ('%c')\n",
-        state,ch,isprint(ch)?ch:'.');
+    printf(" Tokenizer - state is %d (accepting? %s, next is %d), read ch: %d ('%c')\n",
+        state,accepting?"yes":"no",next_state,ch,isprint(ch)?ch:'.');
 #endif
 
     if(next_state == -1) {

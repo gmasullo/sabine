@@ -231,6 +231,12 @@ int parse_file(const char * filename, void * context) {
   return parse_stream(file,context);
 }
 
+int parse_string(const char * buffer, void * context) {
+  sab_stream_t  * file;
+  file = (sab_stream_t*)sab_string_stream_new(buffer);
+  return parse_stream(file,context);
+}
+
 int parse_stdin(void * context) {
   sab_stream_t  * file;
   file = (sab_stream_t*)sab_stdin_stream_new();
