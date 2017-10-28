@@ -67,12 +67,15 @@ get_more_input:
       next_state = input == -1 ? -1 : state_pntr[input];
       accepting = state_pntr[tables->n_inputs+1];
     } else {
+      input = -1;
       next_state = -1;
+      state_pntr = tables->state_vectors[state];
+      accepting = state_pntr[tables->n_inputs+1];
     }
 
 #ifdef SAB_TRACE_TOKENIZER
-    printf(" Tokenizer - state is %d (accepting? %s, next is %d), read ch: %d ('%c')\n",
-        state,accepting?"yes":"no",next_state,ch,isprint(ch)?ch:'.');
+    printf(" Tokenizer - state is %d (accepting? %s, next is %d,acceping %d), read ch: %d ('%c')\n",
+        state,accepting?"yes":"no",next_state,accepting,ch,isprint(ch)?ch:'.');
 #endif
 
     if(next_state == -1) {

@@ -35,6 +35,7 @@ static int sab_string_stream_get_char(sab_stream_t * _self) {
   if(self->buffer[self->position] != 0) {
     return self->buffer[self->position++];
   }
+  self->eof = 1;
   return -1;
 }
 
@@ -46,7 +47,7 @@ static void sab_string_stream_unget_char(sab_stream_t * _self,int ch) {
 
 static int sab_string_stream_is_eof(sab_stream_t * _self) {
   sab_string_stream_t * self = (sab_string_stream_t *) _self;
-  return self->buffer[self->position] == 0;
+  return self->eof;
 }
 
 static int sab_string_stream_close(sab_stream_t * _self) {
@@ -57,6 +58,7 @@ static int sab_string_stream_close(sab_stream_t * _self) {
 static void sab_string_stream_rewind(sab_stream_t * _self) {
   sab_string_stream_t * self = (sab_string_stream_t *) _self;
   self->position = 0;
+  self->eof = 0;
 }
 
 
@@ -74,6 +76,10 @@ sab_file_stream_t * sab_file_stream_new(const char * filename) {
 
   self->f = fopen(filename,"r");
 
+  if(!self->f) {
+    free(self);
+    return 0;
+  }
   assert(self->f);
 
   return self;
@@ -105,6 +111,7 @@ sab_string_stream_t * sab_string_stream_new(const char * buffer) {
 
   self->buffer = buffer;
   self->position = 0;
+  self->eof = 0;
 
   return self;
 }

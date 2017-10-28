@@ -63,6 +63,7 @@ typedef struct {
 
   const char * buffer;
   int position;
+  int eof;
 } sab_string_stream_t;
 
 
