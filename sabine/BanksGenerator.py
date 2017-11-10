@@ -228,11 +228,15 @@ class BanksGenerator:
         else:
           state.append(-1)
           state.append(-1)
+        number_of_allowed_transictions = 0
         for direct_inp in t_state.transitions:
           dest_state = t_state.transitions[direct_inp].keys()[0]
           trans_inp = inputs_trans[direct_inp]
           assert(trans_inp < len(inputs_trans))
           state[trans_inp] = dest_state
+          if dest_state != -1:
+            number_of_allowed_transictions = number_of_allowed_transictions + 1
+        state.append(number_of_allowed_transictions)
         states.append(state)
         if t_state.is_accepting:
           idx = terminals_idx[t_state.data.label]

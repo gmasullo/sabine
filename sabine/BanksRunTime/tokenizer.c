@@ -60,16 +60,20 @@ get_more_input:
     int input;
     int next_state;
     int accepting;
-    ch = stream->get_char(stream);
+    state_pntr = tables->state_vectors[state];
+    if(state_pntr[tables->n_inputs+2]) // check if the state is allowing some transiction on input
+      ch = stream->get_char(stream);   // if yes, get the next char
+    else
+      ch = -1;                         // if not, don't get the char at all
     if(ch != -1) {
       input = tables->input_translation[ch];
-      state_pntr = tables->state_vectors[state];
+      //state_pntr = tables->state_vectors[state];
       next_state = input == -1 ? -1 : state_pntr[input];
       accepting = state_pntr[tables->n_inputs+1];
     } else {
       input = -1;
       next_state = -1;
-      state_pntr = tables->state_vectors[state];
+      //state_pntr = tables->state_vectors[state];
       accepting = state_pntr[tables->n_inputs+1];
     }
 
