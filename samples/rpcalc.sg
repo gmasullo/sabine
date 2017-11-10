@@ -1,0 +1,46 @@
+// Reverse polish Notation calculator  - ported from Bison to sabine
+%type float  %target-type "double" %field v_double  %conv-func atof
+
+%precode %{
+#include <math.h>
+%}
+
+%postcode %{
+int parse_stdin(void*);
+int main() {
+   parse_stdin(0);
+}
+%}
+
+
+input
+	: line
+  | input line
+  ;
+
+line
+ : CR %{ printf("VOILA\n"); %}
+ | exp CR %{ printf(">%f\n",$1); %}
+ ;
+
+exp <float>
+	: NUM 
+  | exp exp '+'   %{ $0 = $1 + $2; %}
+  | exp exp '-'   %{ $0 = $1 - $2; %}
+  | exp exp '*'   %{ $0 = $1 * $2; %}
+  | exp exp '/'   %{ $0 = $1 / $2; %}
+  // Exponentiation 
+  | exp exp '^'   %{ $0 = pow($1,$2); %}
+  // Unary minus   
+  | exp 'n'       %{ $0 = -$1; %}
+  ;
+
+
+%fragment dec_digit := ['0'..'9']
+%fragment sign := ['-'  '+']
+%fragment digit_sequence := @dec_digit + 
+%fragment exponent_part :=  ['e' 'E']  @sign? @digit_sequence 
+%fragment fractional_constant :=  (@digit_sequence? '.' @digit_sequence) | (@digit_sequence '.')
+NUM := (@fractional_constant @exponent_part?) | (@digit_sequence @exponent_part) | (@digit_sequence) <float>
+BLANKS := '\t' | ' ' %ignore
+CR := '\n'
