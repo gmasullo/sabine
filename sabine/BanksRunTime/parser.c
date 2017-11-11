@@ -62,6 +62,7 @@ start:
 #ifdef SAB_TRACE
     printf("Now in state: %d\n",state);
     _print_state_stack(sta_stack,stack_pointer+1);
+    _print_sem_stack(sem_stack,stack_pointer+1);
 #endif
 
     if(sab_n == sab_neg_inf) 
@@ -98,7 +99,7 @@ read_lookahead:
 
 shift:
 #ifdef SAB_TRACE
-    printf("Shift '%s'and goto to state %d\n",
+    printf("SHIFT '%s' AND GOTO TO STATE %d\n",
         sab_symbols[lookahead.idx].label,
         sab_n);
 #endif
@@ -112,7 +113,7 @@ shift:
     //tk = tokenizer->next_token(tokenizer,context,&lookahead);
     lookahead.idx = -2;
 
-#ifdef SAB_TRACE
+#if SAB_TRACE && 0
     _print_sem_stack(sem_stack,stack_pointer+1);
 #endif
     continue;
@@ -137,9 +138,9 @@ def_reduce:
 
 reduce: // sab_n contains the rule to reduced
 #ifdef SAB_TRACE
-    printf("\nSTATE: %d\n",state);
-    _print_state_stack(sta_stack,stack_pointer+1);
-    _print_sem_stack(sem_stack,stack_pointer+1);
+    //printf("\nSTATE: %d\n",state);
+    //_print_state_stack(sta_stack,stack_pointer+1);
+    //_print_sem_stack(sem_stack,stack_pointer+1);
     printf("REDUCING RULE \"%s\" (%d symb) - stack_pointer=%d\n",
         sab_rules[sab_n].descr,
         sab_rules_rh_size[sab_n],
@@ -157,7 +158,7 @@ reduce: // sab_n contains the rule to reduced
       sem_stack[stack_pointer+1].end_loc = sem_stack[stack_pointer+n_elements].end_loc;
     } 
 
-#ifdef SAB_TRACE
+#if defined(SAB_TRACE) && 0
     _print_state_stack(sta_stack,stack_pointer+1);
     _print_sem_stack(sem_stack,stack_pointer+1);
     printf("\n");
@@ -186,11 +187,11 @@ reduce: // sab_n contains the rule to reduced
 
     // after goto
 #ifdef SAB_TRACE
-    _print_state_stack(sta_stack,stack_pointer+1);
-    _print_sem_stack(sem_stack,stack_pointer+1);
-    printf("\n");
+    //_print_state_stack(sta_stack,stack_pointer+1);
+    //_print_sem_stack(sem_stack,stack_pointer+1);
+    //printf("\n");
 
-    printf("Symbol on top of stack '%s' %d, goto to state %d\n",
+    printf("Symbol on top of stack '%s' %d, GOTO to state %d\n",
         sab_symbols[symb].label,symb,
         sab_n);
 #endif
