@@ -8,3 +8,5 @@ test.h
 samples/BanksTuringMachine/lua-5.3.4/src/liblua.a
 samples/BanksTuringMachine/lua-5.3.4/src/lua
 samples/BanksTuringMachine/lua-5.3.4/src/luac
+dist
+sabine.egg-info/
