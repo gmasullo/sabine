@@ -8,6 +8,10 @@ gabriel:
 	@python sabine/GabrielLoader.py
 
 
+package:
+#python setup.py sdist bdist_wheel
+	python setup.py sdist 
+
 turing:
 	@cd samples/BanksTuringMachine && make
 
@@ -66,6 +70,7 @@ show_targets:
 	@echo "  - test_gabriel"
 	@echo "  - infix - run infix"
 	@echo "  - gabriel - run 'small' test on GabrielLoader"
+	@echo "  - package - create installable python packages"
 
 
 clean:
