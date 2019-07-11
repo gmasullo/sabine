@@ -12,7 +12,7 @@ int main() {
 }
 %}
 
-
+// the grammar
 input
 	: line
   | input line
@@ -35,7 +35,7 @@ exp <float>
   | exp 'n'       %{ $0 = -$1; %}
   ;
 
-
+// tokens
 %fragment dec_digit := ['0'..'9']
 %fragment sign := ['-'  '+']
 %fragment digit_sequence := @dec_digit + 
