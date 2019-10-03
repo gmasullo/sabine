@@ -3,7 +3,7 @@
 #
 import os,operator,sys
 
-from sabine.Ignore import Ignore,MoreInput,ContextDepToken
+from sabine.Ignore import MoreInput,ContextDepToken,Ignore
 from sabine.nfa import NFA
 from sabine.dfa import DFA
 from copy import copy
@@ -598,7 +598,7 @@ static int sab_reduce(sab_stack_element_t * res,
       if ty == None or ty == Ignore or ty == MoreInput or isinstance(ty,ContextDepToken):
         continue
       if ty not in type_descriptors:
-         raise ValueError("Token type '%s' not handled by this tokenizer op"%ty)
+         raise ValueError("3Token type '%s' not handled by this tokenizer op"%ty)
       d = type_descriptors[ty]
       target_member = d[1]
       target_function = d[2]
