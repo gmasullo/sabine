@@ -541,12 +541,13 @@ class BanksGenerator:
 
 def do_work():
   args = parse_cmd_line()
+  if args.print_backends:
+      BanksBackends.print_backends()
+      sys.exit(0)
+    
   get_current_working_directory()
   try:
     reducer = None
-#print "    - checking if semantic converter exists (%s)..."%args.sem_convert,
-#    sem_convert = load_module(args.sem_convert)
-#    print "ok"
     print "    - loading grammar '%s'..."%args.grammar_file,
     grammar_data = GabrielLoader.get_parser_data(args.grammar_file,opt_trace=False)
     print "ok"
@@ -555,7 +556,6 @@ def do_work():
       "output_file": args.output,
       "output-descr": args.pda_descr,
       "backend": args.backend
-#"generate-skeleton": args.reducer_skeleton
     }
 
 #banks = BanksGenerator.fromDict(grammar_data,reducer,sem_convert(),options)
@@ -606,12 +606,12 @@ def parse_cmd_line():
   parser.add_argument('-x', '--stack-on_exc',
       action="store_true", dest="dump_stack", default=False,
       help="""When a exception is thrown for a error into the grammar, dump the back trace (useful for sabine developer) """)
+  parser.add_argument('-s', '--print-backends',
+      action="store_true", dest="print_backends", default=False,
+      help="""Print available backends""")
   parser.add_argument('-b', '--backend', 
       help="""specify backend""")
   parser.add_argument('-d', '--pda-descr',help="""generate description of pda""")
-
-#parser.add_argument('-s', '--sem-convert',help="""class to be used as semanthic values convert (for terminal symbols). must be in the form 'module.class' and module must be reachable from PYTHON_PATH either in current directory""")
-#  parser.add_argument('-k', '--reducer-skeleton',help="""generate reducer skeleton from reducing functions""")
 
   args = parser.parse_args()
 
