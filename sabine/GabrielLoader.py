@@ -82,8 +82,13 @@ class Sequence(SyntaxOperator):
   def __init__(self,lst):
     super(Sequence, self).__init__(" ")
     self.lst = deepcopy(lst)
+    self.__prec_symb = None
   def get_name(self):
     return "sequence"
+  def set_prec_symb(self,symb):
+    self.__prec_symb = symb
+  def get_prec_symb(self):
+    return self.__prec_symb
   def handle(self,LH):
     seq = [ ]
     ret_v = [ LH, seq ]
@@ -401,6 +406,11 @@ class __Reducer:
           print "\n[%02d] [NEW?:%s] FROM RULE: "%(idx,is_new),[ LH, RH ]
 
         v = RH.handle(LH)
+
+        if isinstance(RH,Sequence) and RH.get_prec_symb() != None and type(v) == type([]) and len(v) == 1:
+          assert(type(v[0]) == type([]))
+          v[0].append(RH.get_prec_symb())
+
         if trace_cooking:
           print "   %s is returning"%(RH.get_name())
           for p in v:
@@ -410,7 +420,18 @@ class __Reducer:
         self.productions.extend(v)
       idx = idx + 1
 
-    self.productions = new_productions
+      #self.productions = new_productions
+    self.productions = []
+    for prod in new_productions:
+      assert(type(prod) == type([]))
+      if len(prod) == 2:
+        self.productions.append(prod)
+      else: # if len(prod) == 3
+        idx = len(self.productions) + 1
+        symb = prod[2]
+        new_prod = [prod[0],prod[1]]
+        self.rule_precedence[idx] = symb
+        self.productions.append(new_prod)
 
   def __append_symb_prod(self,lst):
     LH = lst[0]
@@ -522,6 +543,10 @@ class __Reducer:
 
   def reduce_quoted_string(self,symbol,values):
     return NFA.s(values[0])
+
+  def reduce_error_token(self,symbol,values):
+    return "$error"
+
 
   def reduce_case_insensitive(self,symbol,values):
     return NFA.ic(values[1])
@@ -702,6 +727,16 @@ class __Reducer:
     else: # len(values) == 3
       values[0].append(values[2])
     return values[0]
+ 
+  def reduce_prod_sequence_with_prec(self,symbol,values):
+    assert(len(values) == 1 or len(values) == 3)
+    if len(values) == 1:
+      return values[0]
+    else: # if len(values) == 3:
+      assert(isinstance(values[2],Sequence))
+      values[2].set_prec_symb(values[1])
+      return values[2]
+    assert(False)
 
   def reduce_prod_sequence(self,symbol,values):
     if len(values) == 1:
@@ -724,6 +759,9 @@ class __Reducer:
 
   def reduce_precedence_right(self,symbol,values):
     self.symb_precedence.append([ HacketGenerator.ASSOC_RITE, values[1]])
+
+  def reduce_precedence_none(self,symbol,values):
+    self.symb_precedence.append([ HacketGenerator.ASSOC_NONE, values[1]])
 
   def set_grammar_name(self,symbol,values):
     self.grammar_name = values[1]
@@ -804,6 +842,7 @@ __grammar = [
 
         [ "precedence_specifier", [ "tk_left", "prec_list" ], "reduce_precedence_left" ],
         [ "precedence_specifier", [ "tk_right", "prec_list" ], "reduce_precedence_right" ],
+        [ "precedence_specifier", [ "tk_prec", "prec_list" ], "reduce_precedence_none" ],
 
         [ "prec_list", [ "prec_list", ",",  "prec_element" ], "reduce_sep_list" ],
         [ "prec_list", [ "prec_element" ], "reduce_sep_list" ],
@@ -833,8 +872,17 @@ __grammar = [
         [ "production_def",       [ "ident", ":", "prod_alternative", ";" ], "reduce_prod_def" ],
         [ "production_def",       [ "ident", "sem_type" ,":", "prod_alternative", ";" ], "reduce_prod_def" ],
 
-        [ "prod_alternative",       [ "prod_sequence" ], "reduce_prod_alternative" ],
-        [ "prod_alternative",       [ "prod_alternative", "|", "prod_sequence" ], "reduce_prod_alternative" ],
+        #[ "prod_alternative",       [ "prod_sequence" ], "reduce_prod_alternative" ],
+        #[ "prod_alternative",       [ "prod_alternative", "|", "prod_sequence" ], "reduce_prod_alternative" ],
+
+
+        [ "prod_alternative",       [ "prod_sequence_with_prec" ], "reduce_prod_alternative" ],
+        [ "prod_alternative",       [ "prod_alternative", "|", "prod_sequence_with_prec" ], "reduce_prod_alternative" ],
+
+        [ "prod_sequence_with_prec",[ "prod_sequence" ],                      "reduce_prod_sequence_with_prec" ],
+        [ "prod_sequence_with_prec",[ "tk_prec", "ident",  "prod_sequence" ], "reduce_prod_sequence_with_prec" ],
+
+
 
         [ "prod_sequence",          [ "prod_exp_with_action" ], "reduce_prod_sequence" ],
         [ "prod_sequence",          [ "prod_sequence", "prod_exp_with_action" ], "reduce_prod_sequence" ],
@@ -852,6 +900,7 @@ __grammar = [
         [ "prod_exp_0", ["single_quoted_string" ], "reduce_prod_string"],
         [ "prod_exp_0", ["char_const" ], "reduce_prod_string"],
         [ "prod_exp_0", ["(", "prod_alternative" ,")"], "reduce_prod_par"],
+        [ "prod_exp_0", [ "tk_error" ],  "reduce_error_token"],
 
         # rules for token ##############################################################
         [ "token_def",            [ "ident", "tk_is", "alternative", "sem_type" ],  "reduce_token_definition"],
@@ -921,12 +970,14 @@ __tokens = [
         ["tk_accept",      NFA.s("%accept"),          None ],
         ["tk_ignore",      NFA.s("%ignore"),          None ],
         ["tk_left",      NFA.s("%left"),          None ],
+        ["tk_prec",      NFA.s("%prec"),          None ],
         ["tk_right",      NFA.s("%right"),          None ],
         ["tk_fragment",NFA.s("%fragment"),              None ],
         ["tk_grammar",NFA.s("%grammar"),              None ],
         ["tk_semcontext",  NFA.s("%semcontext"),          None ],
         ["tk_precode",  NFA.s("%precode"),          None ],
         ["tk_postcode",  NFA.s("%postcode"),          None ],
+        ["tk_error",  NFA.s("%error"),          None ],
 
         ["tk_target_type",      NFA.s("%target-type"),    None ],
         ["tk_field",            NFA.s("%field"),          None ],

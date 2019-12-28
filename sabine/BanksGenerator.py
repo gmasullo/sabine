@@ -24,9 +24,9 @@ import operator
 from Grammar import Grammar,PDA
 from nfa import NFA
 from dfa import DFA
-from sabine.Ignore import Ignore
-from sabine.Ignore import MoreInput
-from sabine.Ignore import ContextDepToken
+from Ignore import Ignore
+from Ignore import MoreInput
+from Ignore import ContextDepToken
 
 #from BanksBackends.CBackend import CBackend
 import BanksBackends
@@ -288,6 +288,7 @@ class BanksGenerator:
     self.__create_tokenizers(pda.terminals,tokenizers,token_actions)
     self.terminals_idx["$end"] = len(self.terminals_idx)
     self.terminals_idx["$invalid_char"] = len(self.terminals_idx)
+    self.terminals_idx["$error"] = len(self.terminals_idx)
     self.__prepare_path()
     self.precode = precode
     self.postcode = postcode
@@ -298,7 +299,7 @@ class BanksGenerator:
     self.symbols_types.update(nonterminal_types)
 
     for s in grammar.terminals:
-      if s not in self.terminals_idx:
+      if s not in self.terminals_idx and s != "$error":
         raise ValueError("Symbol '%s' is used in the productions, but not defined as terminal neither as nonterminal"%(s))
 
     base = len(self.terminals_idx)

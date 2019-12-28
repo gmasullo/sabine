@@ -3,11 +3,11 @@
 #
 import os,operator,sys
 
-from sabine.Ignore import MoreInput,ContextDepToken,Ignore
-from sabine.nfa import NFA
-from sabine.dfa import DFA
+from Ignore import MoreInput,ContextDepToken,Ignore
+from nfa import NFA
+from dfa import DFA
 from copy import copy
-import sabine.NFAlib as NFAlib
+import NFAlib as NFAlib
 
 DELETE_ME_PLEASE_type_descriptors = {
 #    types for terminals
@@ -40,6 +40,7 @@ class CBackend:
   TOKEN_TYPE = 8
   PUSH_TOKENIZER = 9
   POP_TOKENIZER = 10
+  TOKEN_TYPE_STRING = 8
   rule_translator_dfa = DFA(NFA.alternative([ 
         NFA.sequence([
           NFA.i("$"),
@@ -56,6 +57,9 @@ class CBackend:
         NFA.sequence([
           NFA.i("@"),
           NFAlib.c_identifier()],TOKEN_TYPE),
+        NFA.sequence([
+          NFA.i("@"),
+          NFAlib.quoted_string()],TOKEN_TYPE_STRING), 
         NFA.sequence([
           NFA.s("$phtknz_"),
           NFAlib.c_identifier()],PUSH_TOKENIZER),
@@ -87,6 +91,12 @@ class CBackend:
           raise ValueError("Accessing line number outside rule boundaries (used:%d, max allowed:%d) on rule:\n\t%s"%(num,rule_size,rule))
         el = "sem_values[%d].end_loc.col"%num
         output_stream.write(el)
+      elif code == self.TOKEN_TYPE_STRING:
+        ss = s[2:-1]
+        if ss not in self.symbols_idx:
+          raise ValueError("Symbol '%s' not defined"%ss)
+        el = "%d /* %s */"%(self.symbols_idx[ss],ss)
+        output_stream.write(el)
       elif code == self.TOKEN_TYPE:
         t_name = s[1:]
         if t_name not in self.symbols_idx:
@@ -105,8 +115,9 @@ class CBackend:
         if num > rule_size:
           raise ValueError("Accessing semathic value outside rule boundaries (used:%d, max allowed:%d) on rule:\n\t%s"%(num,rule_size,rule))
         if num == 0:
-          raise ValueError("Cannot take type of reduced symbol\n")
-        el = "sem_values[%d].idx"%num
+          el = "lookahead_idx"
+        else:
+          el = "sem_values[%d].idx"%num
         output_stream.write(el)
 
       elif code == self.PUSH_TOKENIZER:
@@ -239,7 +250,7 @@ static int sab_midrule(
        # of this state. otherwise there will be 
        # ambiguity.
        if len(state.core) > 1:
-          raise ValueError("State %d is having subrule but is also matching more rule. This ambiguous and not permitted")
+          raise ValueError("State %d is having subrule but is also matching more rule. This ambiguous and not permitted"%state)
        output_stream.write("case %d: sem_values -= %d; // adjust the stack pointer to get at the begin of prods for this rule\n"%(state.idx,state.core[0].pos))
        assert(len(state.data_lst[0]) == 3)
        rule_size = state.data_lst[0][0]
@@ -268,6 +279,7 @@ static int sab_reduce(sab_stack_element_t * res,
         int reduced_rule,
         int reduced_rule_size,
         sab_stack_element_t * sem_values,
+        int lookahead_idx,
         sab_tokenizer_t * tokenizer) {
     int return_value;
     return_value = 1;
@@ -462,6 +474,8 @@ static int sab_reduce(sab_stack_element_t * res,
           output_stream.write("  sab_eof = %d,\n"%(banks_data.terminals_idx[token]))
         elif token == "$invalid_char":
           output_stream.write("  sab_invalid_char = %d,\n"%(banks_data.terminals_idx[token]))
+        elif token == "$error":
+          output_stream.write("  sab_error = %d,\n"%(banks_data.terminals_idx[token]))
         else:
           assert(token[0] != '$')
           output_stream.write("  %s = %d,\n"%(self.__get_token_name(token),banks_data.terminals_idx[token]))
@@ -510,6 +524,8 @@ static int sab_reduce(sab_stack_element_t * res,
           output_stream.write("  sab_eof = %d,\n"%(banks_data.terminals_idx[token]))
         elif token == "$invalid_char":
           output_stream.write("  sab_invalid_char = %d,\n"%(banks_data.terminals_idx[token]))
+        elif token == "$error":
+          output_stream.write("  sab_error = %d,\n"%(banks_data.terminals_idx[token]))
         else:
           assert(token[0] != '$')
           output_stream.write("  %s = %d,\n"%(self.__get_token_name(token),banks_data.terminals_idx[token]))
@@ -598,7 +614,7 @@ static int sab_reduce(sab_stack_element_t * res,
       if ty == None or ty == Ignore or ty == MoreInput or isinstance(ty,ContextDepToken):
         continue
       if ty not in type_descriptors:
-         raise ValueError("3Token type '%s' not handled by this tokenizer op"%ty)
+         raise ValueError("Token type '%s' not handled by this tokenizer op"%ty)
       d = type_descriptors[ty]
       target_member = d[1]
       target_function = d[2]

@@ -52,13 +52,14 @@ static int parse_stream(sab_stream_t * stream, SAB_CONTEXT_TYPE context) {
 
   while(1) {
     int state;
+start:
     if(counter++ >= 1000000)
       break;
 
     state = sta_stack[stack_pointer];
     sab_n = sab_pact[state];
 
-start:
+//start:
 #ifdef SAB_TRACE
     printf("Now in state: %d\n",state);
     _print_state_stack(sta_stack,stack_pointer+1);
@@ -119,10 +120,29 @@ shift:
     continue;
 
 error:
-    printf("Error: unexpected symbol at line %d col %d (%s)\n",
+    {
+      // unroll the stack to see if
+      // the user added a recovery error
+      while(stack_pointer >= 0) {
+        state = sta_stack[stack_pointer--];
+        int new_state = sab_pact[state] + sab_error;
+        if(new_state >= 0 && new_state < sab_table_size && sab_check[new_state] == state) {
+          new_state=sab_table[new_state];
+          printf("Going on error to state:%d from state:%d\n",new_state,state);
+          // shift the error
+          stack_pointer += 2;
+          sem_stack[stack_pointer].idx = sab_error;
+          sta_stack[stack_pointer] = new_state;
+          sab_midrule(context,state,sem_stack+stack_pointer,tokenizer);
+          goto start; // cannot do "continue" here because we're already in a loop
+        }
+      }
+    }
+
+    printf("Error: unexpected symbol at line %d col %d (%s) - internal state: %d - lookahead %d (%s)\n",
         lookahead.end_loc.line,
         lookahead.end_loc.col,
-        lookahead.string);
+        lookahead.string,state,lookahead.idx,sab_symbols[lookahead.idx].label);
     error = 2;
     break;
 
@@ -151,7 +171,7 @@ reduce: // sab_n contains the rule to reduced
     sab_stack_element_t ret;
     stack_pointer -= sab_rules_rh_size[sab_n];
 
-    if(sab_reduce(&ret, context, sab_n, sab_rules_rh_size[sab_n], &(sem_stack[stack_pointer]),tokenizer)) {
+    if(sab_reduce(&ret, context, sab_n, sab_rules_rh_size[sab_n], &(sem_stack[stack_pointer]),lookahead.idx,tokenizer)) {
       int n_elements = sab_rules_rh_size[sab_n];
       sem_stack[stack_pointer+1].sem_value = ret.sem_value;
       sem_stack[stack_pointer+1].start_loc = sem_stack[stack_pointer+2].start_loc;
