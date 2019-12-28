@@ -24,9 +24,9 @@ import operator
 from Grammar import Grammar,PDA
 from nfa import NFA
 from dfa import DFA
-from Ignore import Ignore
-from Ignore import MoreInput
-from Ignore import ContextDepToken
+from sabine.Ignore import Ignore
+from sabine.Ignore import MoreInput
+from sabine.Ignore import ContextDepToken
 
 #from BanksBackends.CBackend import CBackend
 import BanksBackends
