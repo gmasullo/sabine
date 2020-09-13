@@ -12,8 +12,8 @@ Grammar and PDA classes
 A Grammar is used to model...well...a grammar and a PDA is used to model a Push Down Automata. A PDA can be created
 once that you have a grammar.
 
-Let's make some example, starting with something simple: you want to create a grammar describing inputs the following
-sequence of symbols:
+Let's make some example, starting with something simple: you want to create a grammar describing inputs composed
+by the following sequence of symbols:
 
  "Hello" and "Wolrd"
 
