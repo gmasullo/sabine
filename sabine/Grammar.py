@@ -810,6 +810,9 @@ class Grammar:
   def __init__(self,name,productions,associativity=None,rule_assoc=None,start_symbol=None,symb_descr=None):
     if type(productions) != type([]):
       raise TypeError("Passed productions is not an array")
+    if len(productions) == 0:
+      raise TypeError("Productions is empty")
+
 
     self.name = name
     self.symbols = { }
@@ -1115,8 +1118,8 @@ class Grammar:
       symb = self.symbols[symb_name]
       if not symb.is_terminal():
         output_stream.write("  %s\n"%symb)
-        output_stream.write(" follow set: %s"%symb.follow_set.keys())
-        output_stream.write(" first set: %s"%symb.first_set.keys())
+        output_stream.write("    follow set: %s"%symb.follow_set.keys())
+        output_stream.write("    first set: %s"%symb.first_set.keys())
         if symb.nullable:
           output_stream.write(" - NULLABLE\n")
         else:
