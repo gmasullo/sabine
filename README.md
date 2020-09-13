@@ -49,10 +49,13 @@ Rules:
 First thing first, the grammar is telling you that it has three terminal symbols: `World`, `Hello` and `$end` and two nonterminal
 symbols: `input` and `$accept`.
 `$end` and `$accept` are symbols created by the grammar, more on them later.
+
 Beside each symbols, you can see the rules where they appear (either as Right Hand (`RHs`) or Left Hand (`LHs`)). You can
 see that `World` and `Hello` appear on rule 1 and so on.
+
 Please note that terminal symbols can only appear as right hand symbol, by definition, while nonterminal ones can appear
 on both side of a production.
+
 Nonterminal symbols have also some more information to them: "follow set" and "first set"; the former is a set of terminal symbols
 that can appear in a valid input just after the nonterminal they refer to, the latter is the set of symbols that can appear
 in a valid input that reduce to the nonterminal.
