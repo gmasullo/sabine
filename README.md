@@ -17,7 +17,7 @@ by the following sequence of symbols:
 
  "Hello" and "Wolrd"
 
-Please note that grammar and a PDA dont know anything about symbols, they only know if a symbol is terminal or not.
+Please note that grammars and a PDAs dont know anything about symbols, they only know if a symbol is terminal or not.
 To create such a grammar you can do like this:
 
 ```
