@@ -1,14 +1,10 @@
 SABINE
 ------
 
-A parger generator written in python.
+A parger generator (framework!?!) written in python.
 
-No documentation yet....
-
-* Getting started
-
-Using class Grammar and PDA
-===========================
+Grammar and PDA classes
+=======================
 A Grammar is used to model...well...a grammar and a PDA is used to model a Push Down Automata. A PDA can be created
 once that you have a grammar.
 
