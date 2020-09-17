@@ -1,3 +1,4 @@
+from __future__ import print_function
 from copy import deepcopy
 import sys
 
@@ -42,10 +43,10 @@ class GraphVizVisitor(Visitor):
   def begin_visit(self,nfa,visit_n):
     self.stage = visit_n
     if self.stage == self.stage_STATES_OPTIONS:
-      print "Generating states options"
+      print ("Generating states options")
       self.file.write("  {\n")
     elif self.stage == self.stage_STATES_TRANSITIONS:
-      print "Generating states transitions"
+      print ("Generating states transitions")
     return False
 
   def end_visit(self,nfa,visit_n):
@@ -81,17 +82,17 @@ class DescribingVisitor(Visitor):
     Visitor.__init__(self)
 
   def begin_visit(self,nfa,visit_n):
-    print "** NFA with %d states" % nfa.get_number_of_states()
+    print ("** NFA with %d states" % nfa.get_number_of_states())
 
   def end_visit(self,nfa,visit_n):
     return False
 
   def visit_state(self,nfa,state_n,state):
     data = state.get_data()
-    print " state_%d,"%(state_n),
+    print (" state_%d,"%(state_n),end='')
     if state.is_accepting:
-      print "accepting,",
-    print"data: [%s]"%(data)
+      print ("accepting,",end='')
+    print("data: [%s]"%(data))
     inputs = state.get_inputs()
     if inputs:
       for inp in inputs:
@@ -99,9 +100,9 @@ class DescribingVisitor(Visitor):
         dest_states = state.get_destinations(inp)
         if len(dest_states) != 0:
           for dest_state in dest_states:
-             print "    %s -> state_%d"%(st,dest_state)
+             print ("    %s -> state_%d"%(st,dest_state))
     else:
-      print "    SINK"
+      print ("    SINK")
 
 
 class NFA:
@@ -146,7 +147,7 @@ class NFA:
       #TODO: implement characters set (removing the following assert)
       assert(inp >= NFA.InputSet.EPSILON)
 
-      if self.transitions.has_key(inp):
+      if inp in self.transitions:
         d = self.transitions[inp]
       else:
         d = { }
@@ -173,7 +174,7 @@ class NFA:
 
     def get_destinations(self,inp_):
       inp = self.__translate_input__(inp_)
-      if self.transitions.has_key(inp):
+      if inp in self.transitions:
         return self.transitions[inp].keys()
       return [ ]
 
@@ -233,10 +234,10 @@ class NFA:
     for ch_idx in range(start_idx,len(input_string)):
       ch = input_string[ch_idx]
       if trace_execution:
-        print "Current state: %s, Current Input: '%s' going to "%(current_state,ch),
+        print ("Current state: %s, Current Input: '%s' going to "%(current_state,ch),end='')
       destinations = self.get_epsilon_closure(self.get_destinations(current_state,ord(ch)))
       if trace_execution:
-        print destinations
+        print (destinations)
       if not destinations:
         if consume_all_input:#and len(input_string)-1 != ch_idx:
           return [False, []]

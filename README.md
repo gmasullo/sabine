@@ -7,7 +7,7 @@ Writing a parser is almost always a complex thing.
 
 
 There are many ways to do that: recursive descent parsers, LALR(1) and others. Always, 
-parser generators require a side program/library/utility call a scanner that is helping 
+parser generators require a side program/library/utility (called "scanner") that is helping 
 in splitting the input to be parsed in "tokens".
 
 While some technics used to write a parser are more suitable to be hand written
@@ -21,103 +21,159 @@ generate a complete parser.
 
 Before starting the real documentation, let me tell you what is the plan:
 
-  - `DFA` and `NFA` classes
 
-    I'm going to tell you about these two Python classes. They are used internally by Sabine to 
-    represent a "Deterministic Finite Automaton" and "Nondeterministic Finite Automaton", 
-    which in turn are used to generate the scanner.
-
-  - `Grammar` and `PDA` classes
-
-    These are the classes used to generate the model the actual parser (PDA stands for Push Down Automaton).
-
+  - Grammar and PDA classes
+  - DFAs and NFAs classes
   - Loaders and Generators
 
-    These are the glue to have an actual parser generated
+
+Let me apologize if this document (and whatever else appears in this repository) is wrong, not enuff accurate, confusing,
+way far from being "academic".
 
 
+PDAs and grammars
+-----------------
+A Push Down Automaton is an abstract machine capable of receiving a sequence of symbols belonging to a set (set of inputs). At the end of
+the sequence, the PDA is telling if it accepts or not the sequence. The set of all sequences accepted by the automaton is called
+a "language".
+Usually, PDAs are used the other way round: given a set of sequences of inputs, one is trying to build a PDA capable
+of accepting them and discarding all other sequences.
+Please note that there are also other classes of abstract machines made to accept/discard sequences of inputs, they differ in the
+way they are architected and their "power", i.e. how many languages they are able to recognize and how complex can be
+the formalism used to define the set of accepted sequences.
 
-DFA and NFA classes
--------------------
-Please wait....
+Internally a PDA has a set of states and a stack of symbol. At each moment, the PDA is in one of its states and has some symbol 
+in the stack. One of the states is the starting state, at least another one is the accepting state.
+Transitions happen either with an input symbol or autonomously depending on the symbols on top of the state. During the transition,
+the PDA can push/pop symbols to/from the stack. Actually, with a PDA one doesnt say "push" or "pop" but uses "shift" and "reduce".
+Shift is exactly the same as push: a terminal symbol is pushed on the stack. Reduce, instead, is a pop of N symbols from the stack and 
+a push of a nonterminal (i.e. N symbols are changed with a nonterminal on top of the stack).
 
-Grammar and PDA classes
------------------------
-A Grammar is used to model...well...a grammar and a PDA is used to model a Push Down Automata. A PDA can be created
-once that you have a grammar.
+To define the set of sequence for a PDA to accept, usually a formalism called a grammar is used. A grammar is a set of rules where a symbol
+is defined to be formed by a sequence of other symbols. An example is:
 
-Let's make some example, starting with something simple: you want to create a grammar describing inputs composed
-by the following sequence of symbols:
+```
+input <- number plus number
+```
 
- "Hello" and "Wolrd"
+Here we are saying that our input is defined by the sequence of the symbol "number", then by the symbol "plus" and then again "number".
 
-Please note that grammars and a PDAs dont know anything about symbols, they only know if a symbol is terminal or not.
+Yeah, that looks like an expression and we are going there, but for now let's stay without giving any special meaning to that input.
 
-To create such a grammar you can do like this:
+With sabine you can create a grammar using the class Grammar, like in the following code snipped:
 
 ```
 >>> from Grammar import Grammar
->>> example_grammar = Grammar("example", [ [ "input", [ "Hello", "World" ]]])
-```
-
-Once you created it, you can ask the grammar to describe itself:
-
-```
->>> example_grammar.describe()
+>>> grammar = Grammar("test",[ [ "input", [ "number", "plus", "number" ]]])
+>>> grammar.describe()
 Terminal Symbols:
-  World ( RHs:  1 )
-  Hello ( RHs:  1 )
+  plus ( RHs:  1 )
+  number ( RHs:  1 )
   $end ( RHs:  0 )
 Nonterminal Symbols:
   input ( LHs: 1 )
-    follow set: ['$end'] first set: ['Hello']
+    follow set: ['$end']    first set: ['number']
   $accept ( LHs: 0 )
-    follow set: [] first set: ['Hello']
+    follow set: []    first set: ['number']
 Rules:
   [00] $accept := input $end
-  [01] input := Hello World
+  [01] input := number plus number
 ```
 
-First thing first, the grammar is telling you that it has three terminal symbols: `World`, `Hello` and `$end` and two nonterminal
-symbols: `input` and `$accept`.
-`$end` and `$accept` are symbols created by the grammar, more on them later.
 
-Beside each symbols, you can see the rules where they appear (either as Right Hand (`RHs`) or Left Hand (`LHs`)). You can
-see that `World` and `Hello` appear on rule 1 and so on.
+With `grammar.describe()` we can ask for details for our brand new grammar. The details are telling us that we 
+three "terminal" symbols: "plus", "number" and "$end". We have two "nonterminal" ones: "input" and "$accept".
+Both "$end" and "$accept" are created automatically by the grammar, more on this later.
 
-Please note that terminal symbols can only appear as right hand symbol, by definition, while nonterminal ones can appear
-on both side of a production.
+We have two rules, the first one created by the grammar.
 
-Nonterminal symbols have also some more information to them: "follow set" and "first set"; the former is a set of terminal symbols
-that can appear in a valid input just after the nonterminal they refer to, the latter is the set of symbols that can appear
-in a valid input that reduce to the nonterminal.
+We have also other information along each symbol, but for now let's ignore them.
 
-Last but not least, the grammar is telling that it has two rules. The first one is created automatically by the grammar it
-self.
-
-Now, let's generate a PDA from that grammar and get its description:
+Now, we can create a PDA to accept our grammar:
 
 ```
 >>> from Grammar import PDA
->>> example_pda = PDA(example_grammar)
->>> example_pda.describe()
+>>> pda = PDA(grammar)
+>>> pda.describe()
 This grammar has 0 conflicts
 
 State: 0
   [00]$accept <= . input $end
-  [01]input <= . Hello World
+  [01]input <= . number plus number
      if input, then go to state 1
-     if Hello then shift and go to state 2
+     if number then shift and go to state 2
 
 State: 1
   [00]$accept <= input . $end
      accept rule 0
 
 State: 2
-  [01]input <= Hello . World
-     if World then shift and go to state 3
+  [01]input <= number . plus number
+     if plus then shift and go to state 3
 
 State: 3
-  [01]input <= Hello World.
+  [01]input <= number plus . number
+     if number then shift and go to state 4
+
+State: 4
+  [01]input <= number plus number.
      $default: as default reduce using rule 1 (input)
+```
+
+TODO: describe the above PDA.
+
+Now let's say we want to be able also to accept the sequence "number", "star", "number", like the following:
+
+
+```
+input <- number plus number
+      |  number star number
+
+```
+
+Let's create the corresponding grammar and PDA then get info about the PDA.
+
+
+```
+>>> grammar = Grammar("test", [
+... [ "input", [ "number", "plus", "number" ]],
+... [ "input", [ "number", "star", "number" ]]
+... ])
+>>> pda = PDA(grammar)
+>>> pda.describe()
+This grammar has 0 conflicts
+
+State: 0
+  [00]$accept <= . input $end
+  [01]input <= . number plus number
+  [02]input <= . number star number
+     if input, then go to state 1
+     if number then shift and go to state 2
+
+State: 1
+  [00]$accept <= input . $end
+     accept rule 0
+
+State: 2
+  [01]input <= number . plus number
+  [02]input <= number . star number
+     if plus then shift and go to state 4
+     if star then shift and go to state 3
+
+State: 3
+  [02]input <= number star . number
+     if number then shift and go to state 5
+
+State: 4
+  [01]input <= number plus . number
+     if number then shift and go to state 6
+
+State: 5
+  [02]input <= number star number.
+     $default: as default reduce using rule 2 (input)
+
+State: 6
+  [01]input <= number plus number.
+     $default: as default reduce using rule 1 (input)
+
 ```

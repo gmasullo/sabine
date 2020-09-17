@@ -83,6 +83,6 @@ class SemanticValuesManager:
     self.database[type_name] = func
 
   def get_converter_function(self,type_name):
-    if self.database.has_key(type_name):
+    if type_name in self.database:
       return  self.database[type_name]
     return None

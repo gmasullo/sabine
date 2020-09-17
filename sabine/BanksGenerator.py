@@ -17,6 +17,7 @@
 # using sabine, instead, the $3 refer to symb_D
 
 
+from __future__ import print_function
 import argparse,os,sys,imp,traceback
 from copy import deepcopy,copy
 import GabrielLoader 
@@ -32,15 +33,15 @@ from Ignore import ContextDepToken
 import BanksBackends
 
 def print_debug_idx(vec):
-  print "[",
+  print ("[",end='')
   for i in range(len(vec)):
-    print "%5d"%i,
-  print "]"
+    print ("%5d"%i,end='')
+  print ("]")
 def print_debug_formatted(vec):
-  print "[",
+  print ("[",end='')
   for i in vec:
-    print "%5d"%i,
-  print "]"
+    print ("%5d"%i,end='')
+  print ("]")
 
 
 class TokenData:
@@ -349,7 +350,7 @@ class BanksGenerator:
   def __prepare_path(self):
     self.own_path = os.path.dirname(os.path.realpath(__file__)) 
     self.runtime_path = os.path.join(self.own_path,"BanksRunTime")
-    print "    - using runtime in '%s'"%(self.runtime_path)
+    print ("    - using runtime in '%s'"%(self.runtime_path))
 
   def generate_pda_descr(self,pda,filename):
     f = open(filename,"w")
@@ -394,12 +395,12 @@ class BanksGenerator:
       self.f.write("\n#line %d \"%s\"\n"%(self.line_count,self.name))
 
     def __exit__(self,type,value,traceback):
-      print "    - closing file '%s'"%self.name
+      print ("    - closing file '%s'"%self.name)
       self.f.close()
       self.f = None
 
     def __enter__(self):
-      print "    - opening file '%s'"%self.name
+      print ("    - opening file '%s'"%self.name)
       self.f = open(self.name,"w")
       return self
 
@@ -488,11 +489,11 @@ class BanksGenerator:
     pda = PDA(grammar,trace_creation=describe)
 
     if len(pda.conflicts) > 0:
-      print "Grammar has %d conflicts:"%len(pda.conflicts)
+      print ("Grammar has %d conflicts:"%len(pda.conflicts))
       for confl in pda.conflicts:
-        print " - %s"%confl
+        print (" - %s"%confl)
         confl.state.describe(True)
-        print "\n\n"
+        print ("\n\n")
 
     if describe:
       grammar.describe()
@@ -503,7 +504,7 @@ class BanksGenerator:
     if self.backend is None:
       backend_class = BanksBackends.get_default()
     else:
-      print "------>",self.backend,"<-----"
+      print ("------>",self.backend,"<-----")
       backend_class = BanksBackends.get_backend(self.backend)
     backend = backend_class()
     backend.generate(self)
@@ -549,9 +550,9 @@ def do_work():
   get_current_working_directory()
   try:
     reducer = None
-    print "    - loading grammar '%s'..."%args.grammar_file,
+    print ("    - loading grammar '%s'..."%args.grammar_file,end='')
     grammar_data = GabrielLoader.get_parser_data(args.grammar_file,opt_trace=False)
-    print "ok"
+    print ("ok")
 
     options = {
       "output_file": args.output,
@@ -565,13 +566,13 @@ def do_work():
 
 
     if banks.num_of_conflicts > 0:
-      print "WARNING: grammar has %d conflicts"%banks.num_of_conflicts
-  except ValueError,e:
+      print ("WARNING: grammar has %d conflicts"%banks.num_of_conflicts)
+  except ValueError(e):
     if args.dump_stack:
-       print '-'*60
+       print ('-'*60)
        traceback.print_exc(file=sys.stdout)
-       print '-'*60
-    print "\nError:",e
+       print ('-'*60)
+    print ("\nError:",e)
     sys.exit(1)
 
 def load_module(reducer_name):
@@ -582,11 +583,11 @@ def load_module(reducer_name):
   try:
     reducer_module = __import__(mod_name)
   except ImportError as e:
-    print "FATAL: cannot import '%s'"%mod_name
+    print ("FATAL: cannot import '%s'"%mod_name)
     sys.exit(1)
 
   if not reducer_module.__dict__.has_key(cls_name):
-    print "FATAL: cannot find class '%s' on module '%s'"%(cls_name,mod_name)
+    print ("FATAL: cannot find class '%s' on module '%s'"%(cls_name,mod_name))
     sys.exit(1)
 
   return reducer_module.__dict__[cls_name]
@@ -617,7 +618,7 @@ def parse_cmd_line():
   args = parser.parse_args()
 
   if args.grammar_file == None:
-    print "FATAL: no source grammar"
+    print ("FATAL: no source grammar")
     sys.exit(1)
 
 #if args.output == None:

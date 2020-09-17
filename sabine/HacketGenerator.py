@@ -1,3 +1,4 @@
+from __future__ import print_function
 import NFAlib,nfa,sys,imp,inspect
 
 from GrammarDescribingVisitor import GrammarDescribingVisitor 
@@ -239,7 +240,7 @@ class HacketGenerator:
         if len(pda_state.data_lst) > 0:
           state_callable = pda_state.data_lst[0]
           if len(pda_state.data_lst) > 1:
-            print "Warning: state %d has more than one action, using only the first"
+            print ("Warning: state %d has more than one action, using only the first")
 
         if state_callable != None:
           pos = state_callable[0]
@@ -295,29 +296,29 @@ class HacketGenerator:
     def __print_input_stack__(self,stack,max_symbols=5):
       if len(stack) <= max_symbols:
         if self.symb_descr != None:
-          print "[ ",
+          print ("[ ",end='')
           for el in stack:
             if el in self.symb_descr:
-              print "%s "%self.symb_descr[el],
+              print ("%s "%self.symb_descr[el],end='')
             else:
-              print "%s "%el,
-          print "]"
+              print ("%s "%el,end='')
+          print ("]")
         else:
-          print stack
+          print (stack)
       else:
-        print "%d [ ..."%len(stack),
+        print ("%d [ ..."%len(stack),end='')
         f = len(stack) - max_symbols 
         for i in range(f,f+max_symbols):
           s = stack[i]
           if self.symb_descr and s in self.symb_descr:
             s = self.symb_descr[s]
-          print " '%s'"%(s),
-        print "]"
+          print (" '%s'"%(s),end='')
+        print ("]")
 
     def __print_trace_info(self,state_stack,sem_stack,input_stack):
-      print "  state stack : ",state_stack
-      print "  sem stack   : ",sem_stack
-      print "  symbol stack: ",
+      print ("  state stack : ",state_stack)
+      print ("  sem stack   : ",sem_stack)
+      print ("  symbol stack: ",end='')
       self.__print_input_stack__(input_stack)
 
 
@@ -367,7 +368,7 @@ class HacketGenerator:
             sem = func(sem_stack[-pos:])
 
         if trace_run:
-          print "\nstate %d - Lookhaed: '%s' at %s"%(current_state_idx, lookahead,token_loc)
+          print ("\nstate %d - Lookhaed: '%s' at %s"%(current_state_idx, lookahead,token_loc))
           self.__print_trace_info(state_stack,sem_stack,input_stack)
 
         # determine the action given state and lookahead
@@ -395,14 +396,14 @@ class HacketGenerator:
           if not acc:
             return False, lookahead
           if trace_run:
-            print "  shift and go to %d"%state_stack[-1]
+            print ("  shift and go to %d"%state_stack[-1])
         elif action[1] == self.__REDUCE:
           n_symb_to_pull = action[3]
           symb_to_push = action[2]
           reduce_data = action[4]
 
           if trace_run:
-            print "  reducing to '%s' and pulling %d (rule %d)"%(symb_to_push,n_symb_to_pull,action[5]),
+            print ("  reducing to '%s' and pulling %d (rule %d)"%(symb_to_push,n_symb_to_pull,action[5]),end='')
 
           assert(len(input_stack) >= n_symb_to_pull)
 
@@ -440,7 +441,7 @@ class HacketGenerator:
             assert(action[1] == self.__GOTO)
             state_stack.append(action[2])
             if trace_run:
-              print "  go to %d"%state_stack[-1]
+              print ("  go to %d"%state_stack[-1])
               self.__print_trace_info(state_stack,sem_stack,input_stack)
 
         elif action[1] == self.__ACCEPT :
@@ -453,7 +454,7 @@ class HacketGenerator:
 
         n_iterations = n_iterations + 1
         if n_iterations > max_iterations:
-          print "Reached max iterations"
+          print ("Reached max iterations")
           break
 
     def __handle_token_action(self,token,action):
@@ -584,11 +585,11 @@ class HacketGenerator:
     pda = PDA(grammar,trace_creation=describe)
 
     if len(pda.conflicts) > 0:
-      print "Grammar has %d conflicts:"%len(pda.conflicts)
+      print ("Grammar has %d conflicts:"%len(pda.conflicts))
       for confl in pda.conflicts:
-        print " - %s"%confl
+        print (" - %s"%confl)
         confl.state.describe(True)
-        print "\n\n"
+        print ("\n\n")
 
     if describe:
       grammar.describe()
@@ -650,19 +651,19 @@ def generate_hacket_parser(options=None):
       productions = [ ]
 
     def accept(self,value):
-      print "Accepted: ",value
+      print ("Accepted: ",value)
 
     def __append_symb_prod(self,lst):
       LH = lst[0]
       assert(type(LH)==type(""))
       for idx in range(1,len(lst)-1):
-        print "     ",lst[idx]
+        print ("     ",lst[idx])
 
     def reduce_input(self,symbol,values):
       if len(values) == 1:
-        print "--->",values[0]
+        print ("--->",values[0])
       elif len(values) == 2:
-        print "--->",values[1]
+        print ("--->",values[1])
 
     def reduce_el_sequence_1(self,symbol,values):
       assert(len(values) == 1)
@@ -701,7 +702,7 @@ def generate_hacket_parser(options=None):
       return ret
 
     def reduce_same(self,symbol,values):
-      print "REDUCING (%s) from "%(symbol),values
+      print ("REDUCING (%s) from "%(symbol),values)
       return values[0]
     
   generator = HacketGenerator(
@@ -787,7 +788,7 @@ if __name__ == "__main__":
     parser = generate_hacket_parser()
 
   except ValueError as e:
-    print "ERROR:", e
+    print ("ERROR:", e)
     sys.exit(1)
   parser.parseString("""
  terza := "hello"

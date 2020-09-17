@@ -1,7 +1,8 @@
 
+
 from context import sabine
 
-import sys
+import sys,unittest
 from sabine.nfa import NFA
 from sabine.dfa import DFA, DescribingVisitor
 import sabine.NFAlib as NFAlib
@@ -432,148 +433,65 @@ c_keywords_and_identifier_tests = [
 
 
 all_groups = [ 
-  string_tests,
-  single_input_tests,
-  star_tests,
-  alternative_tests,
-  sequence_tests,
-  optional_tests,
-  char_set_tests_1,
-  char_set_tests_2,
-  group_1,
-  group_2,
-  indentifier_tests,
-
-  star_tests_2,
-  alternative_tests_2,
-  sequence_tests_2,
-  optional_tests_2,
-
-  c_identifier_tests,
-  predefined_alnum_tests,
-  c_keywords_and_identifier_tests,
-
-  integer_const_tests,
-  float_or_integer_const_tests,
-  dot_tests,
-  dot_tests_2,
-  exclude_char_tests,
-  exclude_char_tests_2,
-  quoted_string_tests,
-  cpp_style_comment_tests
+ [ "string_tests", string_tests ],
+ [ "single_input_tests", single_input_tests ],
+ [ "star_tests", star_tests ],
+ [ "alternative_tests", alternative_tests ],
+ [ "sequence_tests", sequence_tests ],
+ [ "optional_tests", optional_tests ],
+ [ "char_set_tests_1", char_set_tests_1 ],
+ [ "char_set_tests_2", char_set_tests_2 ],
+ [ "group_1", group_1 ],
+ [ "group_2", group_2 ],
+ [ "indentifier_tests", indentifier_tests ],
+ [ "star_tests_2", star_tests_2 ],
+ [ "alternative_tests_2", alternative_tests_2 ],
+ [ "sequence_tests_2", sequence_tests_2 ],
+ [ "optional_tests_2", optional_tests_2 ],
+ [ "c_identifier_tests", c_identifier_tests ],
+ [ "predefined_alnum_tests", predefined_alnum_tests ],
+ [ "c_keywords_and_identifier_tests", c_keywords_and_identifier_tests ],
+ [ "integer_const_tests", integer_const_tests ],
+ [ "float_or_integer_const_tests", float_or_integer_const_tests ],
+ [ "dot_tests", dot_tests ],
+ [ "dot_tests_2", dot_tests_2 ],
+ [ "exclude_char_tests", exclude_char_tests ],
+ [ "exclude_char_tests_2", exclude_char_tests_2 ],
+ [ "quoted_string_tests", quoted_string_tests ],
+ [ "cpp_style_comment_tests", cpp_style_comment_tests ]
 ]
 
-def __run_single_test__(nfa,cnt,test,trace_execution=False,additional_descr=""):
-  assert(type(test) == type([]) and len(test) == 3)
-  print "   TEST %d %s"%(cnt,additional_descr),
-  match = test[0]
-  expected_accept = test[1]
-  expected_data = test[2]
-  ret = nfa.run(match,trace_execution)
+class TestSequense(unittest.TestCase):
+    pass
 
-  actual_accept = ret[0]
-  actual_data  = ret[1]
-  fail = False
-  reason = None
-
-
-  if actual_accept != expected_accept:
-    fail = True
-    if expected_accept:
-      reason = "Expected to accept the input"
-    else:
-      reason = "Expected to not accept the input"
-
-  if actual_accept == True and not reason:
-    if len(actual_data) < 1 or expected_data != actual_data[0]:
-      fail = True
-      reason = "Expected data on accept is diffrect from actual"
-
-  if fail:
-    print " ---> FAILED: '%s'"%reason
-    print "\n\n*************************** INFO ON FAILURE"
-    print "NFA:"
-    visitor = DescribingVisitor()
-    nfa.visit(visitor)
-    print "with the following input: '%s'"%match
-    print "expected accept: %s, actual accept: %s"%(expected_accept,actual_accept)
-    print "expected data: %s, actual data: %s"%(expected_data,actual_data)
-    print "***************************\n\n"
-    sys.exit(1)
-  else:
-    print " --> SUCCESS"
+def test_generator(nfa_under_test, test_parm):
+    def test(self):
+        match = test_parm[0]
+        expected_accept = test_parm[1]
+        expected_data = test_parm[2]
+        ret = nfa_under_test.run(match)
+        actual_accept = ret[0]
+        actual_data  = ret[1]
+        self.assertEqual(expected_accept,actual_accept)
+        if actual_accept:
+            self.assertEqual(expected_data,actual_data[0])
+    return test
 
 
+if __name__ == '__main__':
+  for t in all_groups:
+    group_name = t[0]
+    test_nfa = t[1][1]
+    test_list = t[1][2]
+    n = 0
+    for t in test_list:
+        test_name = "test_nfa_%s_%d"%(group_name,n)
+        test_function = test_generator(test_nfa,t)
+        setattr(TestSequense, test_name, test_function)
 
-def __run_all_tests__():
-  print "** Running all tests"
+        test_name = "test_dfa_%s_%d"%(group_name,n)
+        test_function = test_generator(DFA(test_nfa),t)
+        setattr(TestSequense, test_name, test_function)
+        n = n + 1
+  unittest.main()
 
-  for group_idx in range(len(all_groups)):
-    group = all_groups[group_idx]
-    assert(type(group) == type([]) and len(group) == 3)
-    group_name = group[0]
-    nfa = group[1]
-    list_of_test = group[2]
-
-    print "  group %d: '%s' number of tests %d"%(group_idx+1,group_name,len(list_of_test))
-
-    cnt = 1
-    fail = False
-    
-    for test in list_of_test:
-      __run_single_test__(nfa,cnt,test,False,"[NFA]")
-
-      __run_single_test__(DFA(nfa),cnt,test,False,"[DFA]")
-
-      cnt = cnt + 1
-
-def __run_group_test__(group_idx,test_idx=-1):
-  print "** Running selected tests"
-  if group_idx < 0 or group_idx >= len(all_groups):
-    print "Invalid group '%d'"%group_idx
-    sys.exit(1)
-
-  group = all_groups[group_idx]
-  assert(type(group) == type([]) and len(group) == 3)
-  group_name = group[0]
-  nfa = group[1]
-  list_of_test = group[2]
-
-  print "  group %d: '%s' number of tests %d"%(group_idx+1,group_name,len(list_of_test))
-
-  if test_idx == -1:
-    cnt = 1
-    for test in list_of_test:
-      __run_single_test__(nfa,cnt,test)
-      cnt = cnt + 1
-  else:
-    if test_idx < 0 or test_idx >= len(list_of_test):
-      print "Invalid test number '%d'"%test_idx
-    test = list_of_test[test_idx]
-    __run_single_test__(nfa,1,test,True)
-
-def __test__():
-  if len(sys.argv) == 1:
-    __run_all_tests__()
-  else:
-    print "foffo"
-    for idx in range(1,len(sys.argv)):
-      spec = sys.argv[idx]
-      nnnn = spec.split(".")
-      if len(nnnn) == 1:
-        group = int(nnnn[0])
-        __run_group_test__(group-1)
-      elif len(nnnn) == 2:
-        try:
-          group = int(nnnn[0])
-        except:
-          print "Please specify a number as group"
-          sys.exit(1)
-        try:
-          test = int(nnnn[1])
-        except:
-          print "Please specify a number as test"
-          sys.exit(1) 
-        __run_group_test__(group-1,test-1)
-
-__test__()

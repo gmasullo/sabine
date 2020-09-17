@@ -1,3 +1,4 @@
+from __future__ import print_function
 """,
   Grammar.py is a module to model a grammar.
 
@@ -168,13 +169,13 @@ class PDA:
           self.data_lst.append(data)
       
       if trace_creation:
-        print "        creating state idx: %d Item: "%idx,items
+        print ("        creating state idx: %d Item: "%idx,items)
       visited = {}
       for item in items:
         cl = grammar.item_closure(item,visited)
         self.closure.extend(cl)
       if trace_creation:
-        print "             with closure--> closure ",self.closure
+        print ("             with closure--> closure ",self.closure)
 
     def get_next_symbols(self):
       ret = { }
@@ -299,11 +300,11 @@ class PDA:
       for item in items:
         follow_set = grammar.nonterminals[item.prod.LH].follow_set
         if verbose:
-          print "    follow set: ",follow_set
+          print ("    follow set: ",follow_set)
         for symb in follow_set:
           reduce = state.add_reduce(symb,item.idx,len(item.prod.RH),item.prod.LH,item,item.prod.data)
           if verbose:
-            print "      %s"%reduce
+            print ("      %s"%reduce)
       return
 
     if symbol == "$end" and len(items) == 1 and items[0].prod.LH == "$accept":
@@ -321,7 +322,7 @@ class PDA:
     else:
       tr = state.add_goto(symbol,new_state.idx,items)
     if verbose:
-      print "      %s"%tr
+      print ("      %s"%tr)
 
 
   ###################################################################
@@ -397,13 +398,13 @@ class PDA:
       if actions[0].get_action_name() == "reduce" and\
          actions[1].get_action_name() == "reduce":
         return self.__resolve_reduce_reduce(state,symb,actions[0], actions[1],grammar)
-      print "%s/%s conflict on state %d: '%s' against '%s'"%(
+      print ("%s/%s conflict on state %d: '%s' against '%s'"%(
           actions[0].get_action_name(),actions[1].get_action_name(),
           state.idx,
-          actions[0],actions[1])
+          actions[0],actions[1]))
     elif len(actions) > 1:
-      print "Internal incosistency while handling conflicts on state %d"%state.idx 
-      print "Actions: ",actions
+      print ("Internal incosistency while handling conflicts on state %d"%state.idx)
+      print ("Actions: ",actions)
       state.describe(True)
       assert(False)
     return actions
@@ -451,11 +452,11 @@ class PDA:
       n = state.get_next_symbols()
       if trace_creation:
         state.describe(describe_closure=True)
-        print "    next possible symbols:", n
+        print ("    next possible symbols:", n)
 
       for symb in  n:
         if trace_creation:
-          print "  checking symbol '%s'"%symb
+          print ("  checking symbol '%s'"%symb)
         items = n[symb]
         self.__handle_symbol(state,symb,items,visited,grammar,trace_creation)
       idx = idx + 1
@@ -499,15 +500,15 @@ class PDA:
       state.describe(False,output_stream)
 
   def __print_input_stack__(self,stack,max_symbols=5):
-    print "[ ",
+    print ("[ ",end='')
     start = len(stack)-1
     stop = len(stack) - max_symbols
     if stop < -1:
       stop = -1
     for i in range(len(stack)-1, stop, -1):
-     print "%s "%stack[i],
+     print ("%s "%stack[i],end='')
 
-    print "]"
+    print ("]")
 
   def run(self,inputs,max_iterations=1000,trace_run=False):
     if type(inputs) != type([]):
@@ -532,9 +533,9 @@ class PDA:
         lookahead = inputs[input_index]
       state = state_stack[-1]
       if trace_run:
-        print "[it:%04d] state %d - Lookhaed: '%s'"%(n_iterations,state.idx, lookahead)
-        print "  state stack : ",state_stack
-        print "  symbol stack: ",
+        print ("[it:%04d] state %d - Lookhaed: '%s'"%(n_iterations,state.idx, lookahead))
+        print ("  state stack : ",state_stack)
+        print ("  symbol stack: ",end='')
         self.__print_input_stack__(input_stack)
       if lookahead in state.actions:
         action = state.actions[lookahead][0]
@@ -546,7 +547,7 @@ class PDA:
       action_name = action.get_action_name()
 
       if trace_run:
-        print "  action: '%s'"%action
+        print ("  action: '%s'"%action)
 
       if action_name == "shift":
         assert(lookahead == action.symb)
@@ -572,7 +573,7 @@ class PDA:
           assert(action_name == "goto")
 
           if trace_run:
-            print "  goto to state %d (with symb '%s')"%(action.dest,symbol_on_stack)
+            print ("  goto to state %d (with symb '%s')"%(action.dest,symbol_on_stack))
           
           state_stack.append(self.states[action.dest])
       elif action_name == "accept":
@@ -584,7 +585,7 @@ class PDA:
 
       n_iterations = n_iterations + 1
       if n_iterations >= max_iterations:
-        print "Something gone wrong with the grammar: too much iterations (%s)"%n_iterations
+        print ("Something gone wrong with the grammar: too much iterations (%s)"%n_iterations)
         return [ False, "Internal limit reached: %d iterations reached (limit is %d)"%(n_iterations,max_iterations) ]
 
         

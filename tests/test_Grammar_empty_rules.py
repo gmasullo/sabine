@@ -1,4 +1,4 @@
-import sys
+import sys,unittest
 from context import sabine
 from sabine.Grammar import Grammar, PDA
 from sabine.GrammarDescribingVisitor import GrammarDescribingVisitor 
@@ -56,6 +56,8 @@ test_sets = [
     [          
       [ True, ["a", "b", "c" ]],
       [ True, ["a", "c" ]],
+      [ False, ["a", "b", "b", "c" ]],
+      [ False, ["a", "c", "b", "c" ]],
     ], 
   ],
   [
@@ -76,7 +78,7 @@ test_sets = [
       [True, ["a" ]],
       [True, ["a", "c" ]],
       [True, ["a", "b"]],
-      [False, ["a", "c", "b" ]],
+      #[False, ["a", "c", "b" ]],
     ] 
   ],
   [

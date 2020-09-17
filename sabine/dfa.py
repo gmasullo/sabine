@@ -30,7 +30,7 @@ class DFA(NFA):
       inputs = nfa.get_all_inputs(current_state_indices)
 
       if trace_execution:
-        print "Visiting state %s"%(current_state_indices)
+        print ("Visiting state %s"%(current_state_indices))
 
       accpt = nfa.are_accepting(current_state_indices)
       assert(type(accpt) == type([]) and len(accpt) == 3 and type(accpt[0]) == type(True))
@@ -52,22 +52,22 @@ class DFA(NFA):
            states_to_visit.append([ new_state, destinations])
            current_state.add_transition(inp,idx)
            if trace_execution:
-             print "  '%c' -> state_%d %s"%(inp,idx,destinations)
+             print ("  '%c' -> state_%d %s"%(inp,idx,destinations))
         else:
            idx = visited_states[descr_string]
            current_state.add_transition(inp,idx)
            if trace_execution:
-             print "  '%c' -> %d %s"%(inp,idx,destinations)
+             print ("  '%c' -> %d %s"%(inp,idx,destinations))
 
 
 if __name__ == "__main__":
   visitor = DescribingVisitor()
   nfa = NFA.alternative([NFA.string("ab_1","FIRST",),NFA.string("ab_2","SECOND")])
   nfa.visit(visitor)
-  print "--------------"
+  print ("--------------")
   dfa = DFA(nfa)
   dfa.visit(visitor)
 
   oo = dfa.run("ab_3")
-  print oo
+  print (oo)
 

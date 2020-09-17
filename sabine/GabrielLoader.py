@@ -1,3 +1,4 @@
+from __future__ import print_function
 """
   ** About **
 
@@ -224,13 +225,13 @@ class __Reducer:
 
   def accept(self,value):
     if self.verbose:
-      print "Cooking productions"
+      print ("Cooking productions")
     self.__cook_productions(False)
     if self.verbose:
-      print "Cooking last actions"
+      print ("Cooking last actions")
     self.__cook_last_action(False)
     if self.verbose:
-      print "Cooking precedence"
+      print ("Cooking precedence")
     self.__cook_precedence()
 
     all_tokens = self.automatic_tokens + self.tokens
@@ -296,7 +297,7 @@ class __Reducer:
         else:
           symb = self.__get_automatic_token(el)
           if symb == None:
-            print "Warning: discarding literal '%s' from precedence"%el
+            print ("Warning: discarding literal '%s' from precedence"%el)
           else:
             prec[1][idx] = symb
 
@@ -307,7 +308,7 @@ class __Reducer:
     while s_idx < len(self.nullable_symbols):
       symb = self.nullable_symbols[s_idx]
       if trace_cooking:
-        print "Checking nullable: '%s'"%symb
+        print ("Checking nullable: '%s'"%symb)
 
       for prod in prod_1:
         
@@ -326,9 +327,9 @@ class __Reducer:
             self.__add_to_prefixes(prefixes,s)
         if trace_cooking:
           if action:
-            print "  from ",prod," action ",action
+            print ("  from ",prod," action ",action)
           else:
-            print "  from ",prod
+            print ("  from ",prod)
         for p in prefixes:
           if len(p) == 0:
             if LH not in self.nullable_symbols_idx:
@@ -341,7 +342,7 @@ class __Reducer:
               rule = [LH, p]
             prod_2.append(rule)
             if trace_cooking:
-              print "    adding new rule: ",rule
+              print ("    adding new rule: ",rule)
 
       prod_1 = prod_2
       prod_2 = [ ]
@@ -355,13 +356,13 @@ class __Reducer:
         continue
       last_symb = RH[-1]
       if trace_cooking:
-        print "FROM: ",prod
+        print ("FROM: ",prod)
       if type(last_symb) == type([]):
         v = last_symb
         RH[-1] = v[0]
         prod.append(v[1])
       if trace_cooking:
-        print "TO: ",prod
+        print ("TO: ",prod)
 
   def __cook_productions(self,trace_cooking=False):
     idx = 0
@@ -379,12 +380,12 @@ class __Reducer:
       if type(RH) == type([]):
         for ridx in range(len(RH)):
           if trace_cooking:
-            print "\nElement '%s'"%RH[ridx],
+            print ("\nElement '%s'"%RH[ridx],end='')
           if type(RH[ridx]) != type(""): 
             if type(RH[ridx]) == type([]):
               symb = RH[ridx]
               if trace_cooking:
-                print " is a vector"
+                print (" is a vector")
               assert(len(symb) == 2)
               if type(symb[0]) != type(""):
                 obj = symb[0]
@@ -403,7 +404,7 @@ class __Reducer:
             is_new = "YES"
           else:
             is_new = "NO"
-          print "\n[%02d] [NEW?:%s] FROM RULE: "%(idx,is_new),[ LH, RH ]
+          print ("\n[%02d] [NEW?:%s] FROM RULE: "%(idx,is_new),[ LH, RH ])
 
         v = RH.handle(LH)
 
@@ -412,9 +413,9 @@ class __Reducer:
           v[0].append(RH.get_prec_symb())
 
         if trace_cooking:
-          print "   %s is returning"%(RH.get_name())
+          print ("   %s is returning"%(RH.get_name()))
           for p in v:
-            print "  ",
+            print ("  ",end='')
             pretty_printer.pprint(p)
 
         self.productions.extend(v)
@@ -773,7 +774,7 @@ class __Reducer:
      return  [ values[0] ]
 
   def reduce_list_specifier(self,symbol,values):
-    print "List:",values[1],values[3]
+    print ("List:",values[1],values[3])
 
 #  def reduce_label_list(self,symbol,values):
 #    if len(values) == 1:
@@ -1089,7 +1090,7 @@ def get_parser_data_from_string(grammar_text,opt_trace=False):
 
 if __name__ == "__main__":
   opt_trace = False
-  print get_parser_data("sabine/grammars/sqlite.sg",opt_trace)
+  print (get_parser_data("sabine/grammars/sqlite.sg",opt_trace))
 #  try: 
 #    parser = __generator.generate()
 #  except ValueError as e:
