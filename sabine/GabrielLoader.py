@@ -2,14 +2,14 @@ from __future__ import print_function
 """
   ** About **
 
-    GabrielGenerator is generator that reads in description of a grammar (with tokens and productions)
+    GabrielLoader is a loader that reads in description of a grammar (with tokens and productions)
     from a file.
 
-    This generator is using HacketGenerator to generate its own parser for the grammar.
+    This loader is using HacketGenerator to generate its own parser for the grammar of the grammar... :P
 
 
-    Apart from the feature of source the grammar from a file, GabrielGenerator is also 
-    this features wit respect to HacketGenerator:
+    Apart from the feature of source the grammar from a file, GabrielLoader has also 
+    this features with respect to HacketGenerator:
 
     - Productions is expressed with an EBNF-like notation instead of BNF-line as Hacket
     - Empty productions can be used 

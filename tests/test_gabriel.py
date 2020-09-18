@@ -3,7 +3,7 @@ import pprint
 from sabine import GabrielLoader 
 from sabine.Grammar import Grammar
 from sabine.Grammar import PDA
-import subprocess,sys
+import subprocess,sys,unittest
 
 def produce_grammar_and_pda(rule_set,trace=False):
   grammar = Grammar("emtpy_rules",rule_set)
@@ -155,7 +155,37 @@ test_sets = [
    ]
 ]
 
-run_all_test_sets(test_sets,False)
-sys.exit(0)
+#run_all_test_sets(test_sets,False)
+#sys.exit(0)
+
+class GabrielTest(unittest.TestCase):
+    pass
+
+def test_generator(grammar_string, input_text, expected):
+    def func(self):
+      pretty_printer = pprint.PrettyPrinter(depth=6, width=200)
+      parser_data = GabrielLoader.get_parser_data_from_string(grammar_string)
+      rules = parser_data["grammar"]
+      grammar, pda = produce_grammar_and_pda(rules)
+      result, descr = pda.run(input_text,trace_run=False)
+      self.assertEqual(result, expected)
+    return func
+
+if __name__ == '__main__':
+  for group_n in range(len(test_sets)):
+    test_set = test_sets[group_n]
+    base_descr = "group_%d"%(group_n+1)
+    assert(len(test_set)==2)
+    grammar = test_set[0]
+    input_list = test_set[1]
+    for input_n in range(len(input_list)):
+      input_text = input_list[input_n]
+      test_name = "test_%s_%d"%(base_descr,input_n+1)
+      inputs = input_text[0]
+      expected = input_text[1]
+      test_func = test_generator(grammar, inputs, expected)
+      setattr(GabrielTest, test_name, test_func)
+  unittest.main()
+
 
 

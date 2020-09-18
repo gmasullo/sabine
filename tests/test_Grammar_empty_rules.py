@@ -135,47 +135,31 @@ def run_single_test(rules,input,descr):
     print "SUCCESS"
     return True
 
- 
-def perform_test_set(test_set,tset_number):
-  print "  group %d: '%s'"%(tset_number+1,test_set[0])
-  grammar, pda = produce_grammar_and_pda(test_set[1])
-  inputs = test_set[2]
+class GrammarWithEmptyRules(unittest.TestCase):
+    pass
 
-  for idx in range(len(inputs)):
-    expected = inputs[idx][0]
-    input = inputs[idx][1]
-    print "    TEST %d..."%(idx+1),
-    result, descr = pda.run(input,trace_run=False)
-    if result != expected:
-      print "fail (%s)"%descr
-    else:
-      print "success"
+def test_generator(rule_set,expected,inp):
+    def test(self):
+      grammar, pda = produce_grammar_and_pda(rule_set)
+      result, descr = pda.run(inp,trace_run=False)
+      self.assertEqual(expected, result)
+      return None
+    return test
 
 
-test_set_number = -1
-test_number = -1
+if __name__ == '__main__':
+  for t in test_sets:
+      set_name = t[0].replace(" ","_")
+      rule_set = t[1]
+      inputs = t[2]
+      n = 0
+      for inp in inputs:
+        test_name = "test_%s_%d"%(set_name,n)
+        expected = inp[0]
+        symbols = inp[1]
+        test_function = test_generator(rule_set,expected,symbols)
+        setattr(GrammarWithEmptyRules, test_name, test_function)
+        n = n + 1
+  unittest.main()
 
-if len(sys.argv) == 3:
-  test_set_number = int(sys.argv[1]) - 1 
-  test_number = int(sys.argv[2]) - 1
 
-if test_set_number >= 0:
-  if test_set_number >= len(test_sets):
-    print "Error: invalid test set number: %d (max is %d)"%(test_set_number,len(test_sets))
-    sys.exit(1)
-  test_set = test_sets[test_set_number]
-
-  if test_number < 0:
-    perform_test_set(test_set)
-  elif test_number < len(test_set[2]):
-    rules = test_set[1]
-    descr = test_set[0]
-    input = test_set[2][test_number]
-    run_single_test(rules,input,descr)
-  else:
-    print "Error: invalid test set number: %d (max is %d)"%(test_number,len(test_set[2]))
-    sys.exit(1)
-else:
-  for test_set_idx in range(len(test_sets)):
-    test_set = test_sets[test_set_idx]
-    perform_test_set(test_set,test_set_idx)

@@ -910,16 +910,3 @@ class GrammarUnitTest(unittest.TestCase):
 if __name__ == '__main__':
   unittest.main()
 
-#self.test_grammar_against_bison("test 1",grammar_2, [ "NUM", "+", "X" ], True)
-#test_grammar_against_bison("test 2",grammar_2, [ "NUM", "+", "+", "X"], False)
-#test_grammar_against_bison("test 2",grammar_3, [ "NUM", "+", "NUM" ], True)
-#test_grammar_against_bison("test 4",grammar_4, [  ], True)
-#test_grammar_against_bison("test 5",grammar_4, [  ], True)
-#test_grammar_against_bison("test 6",grammar_0, [  ], True)
-#test_grammar_against_bison("test 5",grammar_5, [ "ident", ":", "ident", "|", "ident", "|", "ident",  ";" ], True, delete_outputs=True)
-#test_grammar_against_bison("test 6",grammar_6, [ "K_A", "K_B", "K_C"  ], True, delete_outputs=True)
-#test_grammar_against_bison("test 7",grammar_7, [ "K_CREATE" ], True, delete_outputs=False)
-#test_grammar_against_bison("test 8",grammar_8, [ "K_CREATE", "K_TABLE", "IDENTIFIER", "(", "IDENTIFIER", "IDENTIFIER", ")", ";"], True, delete_outputs=False)
-#test_grammar_against_bison("test 9",grammar_9, [ "K_CREATE", "K_TABLE", "IDENTIFIER", "(", "IDENTIFIER", "IDENTIFIER", ")", ";"], True, delete_outputs=False)
-#test_grammar("test 7",grammar_7, [ "K_CREATE" ], True)
-

@@ -116,4 +116,3 @@ with newlines on it
       ---;
       5+6
 """,False)
-print ret

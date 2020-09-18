@@ -52,7 +52,7 @@ test_grammar:
 	@cd tests && $(PYTHON) test_Grammar.py
 
 test_gabriel:
-	@$(PYTHON) tests/test_building_sqltoy.py
+	@$(PYTHON) tests/test_gabriel.py
 
 test_empty_rules:
 	@$(PYTHON)  tests/test_Grammar_empty_rules.py  
