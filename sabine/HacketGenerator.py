@@ -1,5 +1,5 @@
 from __future__ import print_function
-import sabine.NFAlib as NFAlib,sabine.nfa,sys,imp,inspect
+import sabine.NFAlib as NFAlib,sabine.nfa,sys,inspect
 
 from sabine.GrammarDescribingVisitor import GrammarDescribingVisitor 
 from sabine.Grammar import Grammar, PDA
@@ -11,7 +11,7 @@ from copy import deepcopy,copy
 
 
 def get_number_of_args(func):
-  return len(inspect.getargspec(func).args)
+  return len(inspect.getfullargspec(func).args)
 
 
 class TokenizerPusher:
