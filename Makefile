@@ -43,8 +43,8 @@ scanner:
 	$(PYTHON) sabine/scan-compiler-collins.py
 	gcc -o collins  test.c sabine/collins-runtime.c test-main.c
 
-tests: test_nfa test_empty_rules test_grammar test_gabriel test_multiple_tokenizers
 
+tests: test_nfa test_grammar test_gabriel test_empty_rules test_multiple_tokenizers
 
 test_nfa:
 	@cd tests && $(PYTHON) test_nfa.py -v
@@ -67,18 +67,19 @@ show_targets:
 	@echo "Available targets:"
 	@echo 
 	@echo "Tests:"
-	@echo "    tests             : Run all the tests"
-	@echo "    test_nfa          : Run only nfa/dfa tests"
-	@echo "    test_grammar      : Run only grammar tests"
-	@echo "    test_gabriel      : Test only Gabriel loader"
-	@echo "    test_empty_rules  : Test only Gabriel 'empty rules' feature"
+	@echo "    tests                     : Run all the tests"
+	@echo "    test_nfa                  : Run only nfa/dfa tests"
+	@echo "    test_grammar              : Run only grammar tests"
+	@echo "    test_gabriel              : Test only Gabriel loader"
+	@echo "    test_empty_rules          : Test only Gabriel 'empty rules' feature"
+	@echo "    test_multiple_tokenizers  : Test Gabriel with multiple tokenizers"
 	@echo 
 	@echo "Samples:"
-	@echo "    infix-hacket      : Run sample 'infix' with hackeet loader"
-	@echo "    infix-gabriel     : Run sample 'infix' with hackeet loader"
+	@echo "    infix-hacket              : Run sample 'infix' with hackeet loader"
+	@echo "    infix-gabriel             : Run sample 'infix' with hackeet loader"
 	@echo 
 	@echo "Packaging:"
-	@echo "    package           : Create installable $(PYTHON) packages"
+	@echo "    package                   : Create installable $(PYTHON) packages"
 	@echo 
 
 

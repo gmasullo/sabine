@@ -1,13 +1,13 @@
 from __future__ import print_function
-import NFAlib,nfa,sys,imp,inspect
+import sabine.NFAlib,sabine.nfa,sys,imp,inspect
 
-from GrammarDescribingVisitor import GrammarDescribingVisitor 
-from Grammar import Grammar, PDA
-from nfa import NFA
-from dfa import DFA
-from SemanticValuesManager import SemanticValuesManager
+from sabine.GrammarDescribingVisitor import GrammarDescribingVisitor 
+from sabine.Grammar import Grammar, PDA
+from sabine.nfa import NFA
+from sabine.dfa import DFA
+from sabine.SemanticValuesManager import SemanticValuesManager
 from copy import deepcopy,copy
-from Ignore import Ignore,MoreInput,ActionLiteral,Action
+from sabine.Ignore import Ignore,MoreInput,ActionLiteral,Action
 
 
 def get_number_of_args(func):
@@ -24,9 +24,9 @@ class TokenizerPusher:
 
 class Tokenizer:
   def __init__(self,dfa_data):
-    assert(dfa_data.has_key("matches"))
+    assert("matches" in dfa_data)
     dfa = dfa_data["matches"]
-    if dfa_data.has_key("actions"):
+    if "actions" in dfa_data:
       token_actions = dfa_data["actions"]
     else:
       token_actions = { }
@@ -37,7 +37,7 @@ class Tokenizer:
       state = { }
       for tr in dfa.states[i].transitions:
         assert(len(dfa.states[i].transitions[tr]) == 1)
-        state[tr] = dfa.states[i].transitions[tr].keys()[0]
+        state[tr] = list(dfa.states[i].transitions[tr].keys())[0]
       dfa_state = dfa.states[i]
       self.token_state_transitions.append(state)
       dfa_state_data = dfa_state.data
@@ -210,8 +210,8 @@ class HacketGenerator:
     __STACK__ = 5
 
     def __get_tokenizer_actions(self,tknzr_name,token_actions):
-      assert(token_actions.has_key("$default"))
-      if token_actions.has_key(tknzr_name):
+      assert("$default" in token_actions)
+      if tknzr_name in token_actions:
         assert(type(token_actions[tknzr_name]) == type({}))
         return token_actions[tknzr_name]
       return {}
@@ -359,7 +359,7 @@ class HacketGenerator:
         current_state = self.syntax_states[current_state_idx]
 
         # state action
-        if self.state_actions.has_key(current_state_idx):
+        if current_state_idx in self.state_actions:
           couple = self.state_actions[current_state_idx]
           pos = couple[0] 
           func = couple[1]

@@ -16,7 +16,7 @@ def test_grammar(grammar_string, input_text, expected,test_descr,verbose=False):
   rules = parser_data["grammar"]
 
   if verbose:
-    print "Rules:"
+    print ("Rules:")
     for rule in rules:
       pretty_printer.pprint(rule)
 
@@ -27,10 +27,10 @@ def test_grammar(grammar_string, input_text, expected,test_descr,verbose=False):
 
   result, descr = pda.run(input_text,trace_run=verbose)
   if result != expected:
-    print "test: '%s' failed error: '%s'"%(test_descr,descr)
+    print ("test: '%s' failed error: '%s'"%(test_descr,descr))
     return False
   else:
-    print "test: '%s' succeded: '%s'"%(test_descr,descr)
+    print ("test: '%s' succeded: '%s'"%(test_descr,descr))
     return True
 
 

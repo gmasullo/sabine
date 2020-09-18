@@ -118,22 +118,22 @@ def produce_grammar_and_pda(rule_set,trace=False):
   pda = PDA(grammar,trace_creation=trace)
   return grammar, pda
 
-def run_single_test(rules,input,descr):
-  expected = input[0]
-  input = input[1]
-  print "Running: '%s'"%descr,
-  grammar, pda = produce_grammar_and_pda(rules)
-  result, descr = pda.run(input,trace_run=False)
-  if result != expected:
-    print "fail (%s)"%descr
-    print "*** GRAMMAR ***"
-    grammar.describe()
-    print "*** INPUT ***"
-    print input
-    return False
-  else:
-    print "SUCCESS"
-    return True
+#def run_single_test(rules,input,descr):
+#  expected = input[0]
+#  input = input[1]
+#  print "Running: '%s'"%descr,
+#  grammar, pda = produce_grammar_and_pda(rules)
+#  result, descr = pda.run(input,trace_run=False)
+#  if result != expected:
+#    print "fail (%s)"%descr
+#    print "*** GRAMMAR ***"
+#    grammar.describe()
+#    print "*** INPUT ***"
+#    print input
+#    return False
+#  else:
+#    print "SUCCESS"
+#    return True
 
 class GrammarWithEmptyRules(unittest.TestCase):
     pass

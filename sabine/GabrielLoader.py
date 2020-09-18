@@ -18,12 +18,12 @@ from __future__ import print_function
 
 """
 
-import NFAlib,sys,getopt,pprint
+import sabine.NFAlib as NFAlib,sys,getopt,pprint
 from copy import deepcopy
-from nfa import NFA
-from HacketGenerator import HacketGenerator
-from SemanticValuesManager import SemanticValuesManager
-from Ignore import Ignore,ActionLiteral,MoreInput,ContextDepToken
+from sabine.nfa import NFA
+from sabine.HacketGenerator import HacketGenerator
+from sabine.SemanticValuesManager import SemanticValuesManager
+from sabine.Ignore import Ignore,ActionLiteral,MoreInput,ContextDepToken
 
 class CodeBlock(object):
   def __init__(self,text,filename,line):
@@ -535,7 +535,7 @@ class __Reducer:
     if self.current_tokenizer != None:
       tknzr_name = self.current_tokenizer_name
 
-    if not self.token_actions.has_key(tknzr_name):
+    if not tknzr_name in self.token_actions:
       self.token_actions[tknzr_name] = { }
 
     symb_name = values[1]
@@ -792,7 +792,7 @@ class __Reducer:
 
   def start_tokenizer_def(self,values):
     tokenizer_name = values[1]
-    if self.tokenizers.has_key(tokenizer_name):
+    if tokenizer_name in self.tokenizers:
       tokenizer = self.tokenizers[tokenizer_name]
     else:
       tokenizer = [ ]
