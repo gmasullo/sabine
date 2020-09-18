@@ -4,7 +4,7 @@ import traceback
 from sabine.Grammar import Grammar, PDA
 from sabine.GrammarDescribingVisitor import GrammarDescribingVisitor 
 from sabine.GrammarBisonVisitor import GrammarBisonVisitor 
-import subprocess,sys,unittest
+import subprocess,sys
 
 
 grammar_0 = Grammar("very_simple",[
@@ -745,15 +745,14 @@ grammar_9 = Grammar("sqltoy 2", [['parse', ['sql_stmt_list']],
              ['auto_57', ['K_NO', 'K_ACTION']]])
 
 
-class GrammarUnitTest(unittest.TestCase):
-  def verify_grammar_against_bison(self,test_name,
-      grammar,
-      inputs,
-      accept_expected,
-      number_of_conflicts=0,
-      delete_outputs=True):
+def verify_grammar_against_bison(test_name,
+  grammar,
+  inputs,
+  accept_expected,
+  number_of_conflicts=0,
+  delete_outputs=True):
 
-    #print "Running bison test '%s'..."%test_name,
+#print "Running bison test '%s'..."%test_name,
 
     for inp in inputs:
       if inp not in grammar.terminals:
@@ -767,13 +766,13 @@ class GrammarUnitTest(unittest.TestCase):
     boutput = "/tmp/prova.output"
 
     precode = """
-  #define YYDEBUG 1
+    #define YYDEBUG 1
     // this is the precode
-  void yyerror (char const *s);
-  int yylex();
+    void yyerror (char const *s);
+    int yylex();
 
-  static int tokens[] = {
-  """
+    static int tokens[] = {
+    """
     for i in inputs:
       if len(i) == 1:
         precode = precode + "'%s', " % i
@@ -784,20 +783,20 @@ class GrammarUnitTest(unittest.TestCase):
     precode = precode + "static int tokens_count = sizeof(tokens)/sizeof(tokens[0]);\n"
 
     postcode = """
-  // this is the postcode
-  void
-  yyerror (char const *s)
-  {
-  //    fprintf (stderr, "%s\\n", s);
-  }
-  int yylex() {
+    // this is the postcode
+    void
+    yyerror (char const *s)
+    {
+    //    fprintf (stderr, "%s\\n", s);
+    }
+    int yylex() {
     static int cnt = 0;
     if(cnt >= tokens_count)
       return 0;
     return tokens[cnt++];
-  }
-  int main()
-  {
+    }
+    int main()
+    {
     int ret;
     yydebug = 1;
     ret = yyparse();
@@ -806,24 +805,25 @@ class GrammarUnitTest(unittest.TestCase):
     else
       fprintf(stderr,"Rejected\\n");
     return ret;
-  }
-  """
+    }
+    """
 
     generator = GrammarBisonVisitor(bsource,precode,postcode)
     grammar.visit(generator)
 
-    subprocess.check_output(["bison", "-v", bsource, "-o", csource],stderr=subprocess.STDOUT)
-    
+    subprocess.check_output(["bison" , "-v", bsource, "-o", csource],stderr=subprocess.STDOUT)
 
-    p1=subprocess.Popen(["grep", "^state", boutput, ], stdout=subprocess.PIPE)
-    p2=subprocess.Popen([ "wc", "-l"], stdin=p1.stdout, stdout=subprocess.PIPE)
+    p1=subprocess.Popen(["grep", "^State", boutput, ], stdout=subprocess.PIPE)
+    p2=subprocess.Popen(["grep", "-v", "confli" ],stdin=p1.stdout,stdout=subprocess.PIPE)
+    p3=subprocess.Popen([ "wc", "-l"], stdin=p2.stdout, stdout=subprocess.PIPE)
     p1.wait()
     p1.stdout.close()  # Allow p1 to receive a SIGPIPE if p2 exits.
-    n_bison_state = int(p2.communicate()[0])
+    n_bison_state = int(p3.communicate()[0])
+
 
     if delete_outputs:
       subprocess.call(["rm" , csource])
-    
+
     pda = PDA(grammar)
 
     # sabine is always creating a PDA one less
@@ -833,67 +833,47 @@ class GrammarUnitTest(unittest.TestCase):
     else:
       ret = [True, "success"]
 
-    self.assertEqual(ret[0],True)
-    
+    assert pda.get_n_states()+1 == n_bison_state
 
-    if ret[0] != True:
-      pda.describe()
-      pass
-    else:
-      if delete_outputs:
+
+    if delete_outputs:
         subprocess.call(["rm" , bsource])
         subprocess.call(["rm" , boutput])
-        #subprocess.call(["rm" , eoutput])
 
-#    if not delete_outputs:
-#        print "Please find the following output files:"
-#        print " --",bsource
-#        print " --",boutput
-#        print " --",csource
-#        print " --",eoutput
-    return ret
-
-  def verify_grammar(self,test_name,
-      grammar,
-      inputs,
-      accept_expected,
-      number_of_conflicts=0):
+def verify_grammar(test_name,
+  grammar,
+  inputs,
+  accept_expected,
+  number_of_conflicts=0):
     pda = PDA(grammar)
     conflicts = pda.get_conflicts()
-    if len(conflicts) != number_of_conflicts:
-      ret = [ False, "different number of exepected conflicts (%d instead of %d)"%(len(conflicts),number_of_conflicts) ]
-      return ret 
-
+    assert len(conflicts) == number_of_conflicts
     result = pda.run(inputs) 
-    self.assertEqual(result[0],accept_expected)
+    assert result[0] == accept_expected
 
-  def test_1(self):
-    self.verify_grammar_against_bison("test 1",grammar_2, [ "NUM", "+", "X" ], True)
+def test_1():
+  verify_grammar_against_bison("test 1",grammar_2, [ "NUM", "+", "X" ],True)
+def test_2():
+  verify_grammar_against_bison("test 2",grammar_2, [ "NUM", "+", "+", "X"], False)
+def test_3():
+  verify_grammar_against_bison("test 2",grammar_3, [ "NUM", "+", "NUM" ], True)
+def test_4():
+  verify_grammar_against_bison("test 4",grammar_4, [  ], True)
+def test_5():
+  verify_grammar_against_bison("test 5",grammar_4, [  ], True)
+def test_6():
+  verify_grammar_against_bison("test 6",grammar_0, [  ], True)
+def test_7():
+  verify_grammar_against_bison("test 5",grammar_5, [ "ident", ":", "ident", "|", "ident", "|", "ident",  ";" ], True, delete_outputs=True)
+def test_8():
+  verify_grammar_against_bison("test 6",grammar_6, [ "K_A", "K_B", "K_C"  ], True, delete_outputs=True)
+def test_9():
+  verify_grammar_against_bison("test 7",grammar_7, [ "K_CREATE" ], True, delete_outputs=False)
+def test_10():
+  verify_grammar_against_bison("test 8",grammar_8, [ "K_CREATE", "K_TABLE", "IDENTIFIER", "(", "IDENTIFIER", "IDENTIFIER", ")", ";"], True, delete_outputs=False)
+def test_11():
+  verify_grammar_against_bison("test 9",grammar_9, [ "K_CREATE", "K_TABLE", "IDENTIFIER", "(", "IDENTIFIER", "IDENTIFIER", ")", ";"], True, delete_outputs=False)
+def test_12():
+    verify_grammar("test 7",grammar_7, [ "K_CREATE" ], True)
 
-  def test_2(self):
-    self.verify_grammar_against_bison("test 2",grammar_2, [ "NUM", "+", "+", "X"], False)
-  def test_3(self):
-    self.verify_grammar_against_bison("test 2",grammar_3, [ "NUM", "+", "NUM" ], True)
-  def test_4(self):
-    self.verify_grammar_against_bison("test 4",grammar_4, [  ], True)
-  def test_5(self):
-    self.verify_grammar_against_bison("test 5",grammar_4, [  ], True)
-  def test_6(self):
-    self.verify_grammar_against_bison("test 6",grammar_0, [  ], True)
-  def test_7(self):
-    self.verify_grammar_against_bison("test 5",grammar_5, [ "ident", ":", "ident", "|", "ident", "|", "ident",  ";" ], True, delete_outputs=True)
-  def test_8(self):
-    self.verify_grammar_against_bison("test 6",grammar_6, [ "K_A", "K_B", "K_C"  ], True, delete_outputs=True)
-  def test_9(self):
-    self.verify_grammar_against_bison("test 7",grammar_7, [ "K_CREATE" ], True, delete_outputs=False)
-  def test_10(self):
-    self.verify_grammar_against_bison("test 8",grammar_8, [ "K_CREATE", "K_TABLE", "IDENTIFIER", "(", "IDENTIFIER", "IDENTIFIER", ")", ";"], True, delete_outputs=False)
-  def test_11(self):
-    self.verify_grammar_against_bison("test 9",grammar_9, [ "K_CREATE", "K_TABLE", "IDENTIFIER", "(", "IDENTIFIER", "IDENTIFIER", ")", ";"], True, delete_outputs=False)
-  def test_12(self):
-    self.verify_grammar("test 7",grammar_7, [ "K_CREATE" ], True)
-
-
-if __name__ == '__main__':
-  unittest.main()
 

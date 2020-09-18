@@ -47,19 +47,19 @@ scanner:
 tests: test_nfa test_grammar test_gabriel test_empty_rules test_multiple_tokenizers
 
 test_nfa:
-	@cd tests && $(PYTHON) test_nfa.py -v
+	@pytest tests/test_nfa.py -v
 
 test_grammar:
-	@cd tests && $(PYTHON) test_Grammar.py -v
+	@pytest tests/test_grammar.py -v
 
 test_gabriel:
-	@$(PYTHON) tests/test_gabriel.py -v
+	@pytest tests/test_gabriel.py -v
 
 test_empty_rules:
-	@$(PYTHON)  tests/test_Grammar_empty_rules.py   -v
+	@pytest  tests/test_grammar_empty_rules.py   -v
 
 test_multiple_tokenizers:
-	@$(PYTHON)  tests/test_hacket_tokenizers.py -v
+	@pytest  tests/test_hacket_tokenizers.py -v
 
 
 

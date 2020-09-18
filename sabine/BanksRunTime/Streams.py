@@ -1,3 +1,4 @@
+from copy import deepcopy,copy
 
 class Stream(object):
   def getc(self):

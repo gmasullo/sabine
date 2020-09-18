@@ -64,7 +64,7 @@ class Calculator:
       f=functions[func_name][0]
       try:
         ret = f(args)
-      except Exception, e:
+      except Exception as e:
         ret = str(e)
     else:
        ret = "Function '%s' not exists"%func_name

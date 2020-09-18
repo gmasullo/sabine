@@ -3,53 +3,12 @@ import pprint
 from sabine import GabrielLoader 
 from sabine.Grammar import Grammar
 from sabine.Grammar import PDA
-import subprocess,sys,unittest
+import subprocess,sys
 
 def produce_grammar_and_pda(rule_set,trace=False):
   grammar = Grammar("emtpy_rules",rule_set)
   pda = PDA(grammar,trace_creation=trace)
   return grammar, pda
-
-def test_grammar(grammar_string, input_text, expected,test_descr,verbose=False):
-  pretty_printer = pprint.PrettyPrinter(depth=6, width=200)
-  parser_data = GabrielLoader.get_parser_data_from_string(grammar_string)
-  rules = parser_data["grammar"]
-
-  if verbose:
-    print ("Rules:")
-    for rule in rules:
-      pretty_printer.pprint(rule)
-
-  grammar, pda = produce_grammar_and_pda(rules)
-
-  if verbose:
-    pda.describe()
-
-  result, descr = pda.run(input_text,trace_run=verbose)
-  if result != expected:
-    print ("test: '%s' failed error: '%s'"%(test_descr,descr))
-    return False
-  else:
-    print ("test: '%s' succeded: '%s'"%(test_descr,descr))
-    return True
-
-
-def run_all_test_sets(test_sets,verbose=False):
-  
-  for group_n in range(len(test_sets)):
-    test_set = test_sets[group_n]
-    base_descr = "group_%d"%(group_n+1)
-    assert(len(test_set)==2)
-    grammar = test_set[0]
-    input_list = test_set[1]
-    for input_n in range(len(input_list)):
-      input_text = input_list[input_n]
-      descr = "%s_%d"%(base_descr,input_n+1)
-      inputs = input_text[0]
-      expected = input_text[1]
-      ret = test_grammar(grammar, inputs, expected,descr,verbose)
-      if not ret:
-        sys.exit(1)
 
 grammar_1 = """
   create_table_stmt
@@ -155,23 +114,14 @@ test_sets = [
    ]
 ]
 
-#run_all_test_sets(test_sets,False)
-#sys.exit(0)
-
-class GabrielTest(unittest.TestCase):
-    pass
-
-def test_generator(grammar_string, input_text, expected):
-    def func(self):
-      pretty_printer = pprint.PrettyPrinter(depth=6, width=200)
+def assert_grammar_work(grammar_string,input_text,expected):
       parser_data = GabrielLoader.get_parser_data_from_string(grammar_string)
       rules = parser_data["grammar"]
       grammar, pda = produce_grammar_and_pda(rules)
       result, descr = pda.run(input_text,trace_run=False)
-      self.assertEqual(result, expected)
-    return func
+      assert  result == expected
 
-if __name__ == '__main__':
+def help_func_generate():
   for group_n in range(len(test_sets)):
     test_set = test_sets[group_n]
     base_descr = "group_%d"%(group_n+1)
@@ -183,9 +133,53 @@ if __name__ == '__main__':
       test_name = "test_%s_%d"%(base_descr,input_n+1)
       inputs = input_text[0]
       expected = input_text[1]
-      test_func = test_generator(grammar, inputs, expected)
-      setattr(GabrielTest, test_name, test_func)
-  unittest.main()
+      print ("def test_%d():"%(input_n))
+      print ("  assert_grammar_work(grammar_%d, test_sets[%d][1][%d][0], test_sets[%d][1][%d][1])"%(group_n+1, group_n,input_n, group_n,input_n))
 
 
 
+
+def test_0():
+  assert_grammar_work(grammar_1, test_sets[0][1][0][0], test_sets[0][1][0][1])
+def test_1():
+  assert_grammar_work(grammar_1, test_sets[0][1][1][0], test_sets[0][1][1][1])
+def test_2():
+  assert_grammar_work(grammar_1, test_sets[0][1][2][0], test_sets[0][1][2][1])
+def test_3():
+  assert_grammar_work(grammar_1, test_sets[0][1][3][0], test_sets[0][1][3][1])
+def test_4():
+  assert_grammar_work(grammar_1, test_sets[0][1][4][0], test_sets[0][1][4][1])
+def test_5():
+  assert_grammar_work(grammar_1, test_sets[0][1][5][0], test_sets[0][1][5][1])
+def test_0():
+  assert_grammar_work(grammar_2, test_sets[1][1][0][0], test_sets[1][1][0][1])
+def test_1():
+  assert_grammar_work(grammar_2, test_sets[1][1][1][0], test_sets[1][1][1][1])
+def test_2():
+  assert_grammar_work(grammar_2, test_sets[1][1][2][0], test_sets[1][1][2][1])
+def test_0():
+  assert_grammar_work(grammar_3, test_sets[2][1][0][0], test_sets[2][1][0][1])
+def test_1():
+  assert_grammar_work(grammar_3, test_sets[2][1][1][0], test_sets[2][1][1][1])
+def test_2():
+  assert_grammar_work(grammar_3, test_sets[2][1][2][0], test_sets[2][1][2][1])
+def test_0():
+  assert_grammar_work(grammar_4, test_sets[3][1][0][0], test_sets[3][1][0][1])
+def test_1():
+  assert_grammar_work(grammar_4, test_sets[3][1][1][0], test_sets[3][1][1][1])
+def test_2():
+  assert_grammar_work(grammar_4, test_sets[3][1][2][0], test_sets[3][1][2][1])
+def test_3():
+  assert_grammar_work(grammar_4, test_sets[3][1][3][0], test_sets[3][1][3][1])
+def test_4():
+  assert_grammar_work(grammar_4, test_sets[3][1][4][0], test_sets[3][1][4][1])
+def test_5():
+  assert_grammar_work(grammar_4, test_sets[3][1][5][0], test_sets[3][1][5][1])
+def test_6():
+  assert_grammar_work(grammar_4, test_sets[3][1][6][0], test_sets[3][1][6][1])
+def test_7():
+  assert_grammar_work(grammar_4, test_sets[3][1][7][0], test_sets[3][1][7][1])
+def test_8():
+  assert_grammar_work(grammar_4, test_sets[3][1][8][0], test_sets[3][1][8][1])
+def test_9():
+  assert_grammar_work(grammar_4, test_sets[3][1][9][0], test_sets[3][1][9][1])

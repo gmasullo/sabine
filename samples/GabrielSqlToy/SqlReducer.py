@@ -1,4 +1,5 @@
 import Schema
+import sqltoy.DotCommand as DotCommand
 
 class SqlReducer:
   def __init__(self):
@@ -14,7 +15,7 @@ class SqlReducer:
   def reduce_dot_command(self,s,values):
     cmd = values[1]
     arg = values[2]
-    return DotCommand(cmd,arg)
+    return DotCommand(cmd,arg) 
   def reduce_create_table(self,s,values):
     table_name = values[3]
     col_def_list = [ values[5] ]
@@ -27,7 +28,7 @@ class SqlReducer:
     ret = Schema.ColumnDef(name,tp)
     return ret
   def reduce_constr_prim_key(self,s,values):
-    print "PRIMARY CLAUSE",values
+    print ("PRIMARY CLAUSE",values)
   def reduce_constr_confl_clause_null(self,v,values):
     nullable = True
     if values[0] != None:
@@ -40,7 +41,7 @@ class SqlReducer:
   def reduce_constr_expr(self,v,values):
     assert(False and "Not implemented")
   def reduce_constr_default(self,v,values):
-    print "DEFAULT",values
+    print ("DEFAULT",values)
   def reduce_constr_collate(self,v,values):
     assert(False and "Not implemented")
   def reduce_col_constraint(self,v,values):
@@ -50,14 +51,14 @@ class SqlReducer:
     return self.tables
 
   def reduce_literal_record(self,v,values):
-    print "LITERAL RECORD"
+    print ("LITERAL RECORD")
 
   # statements
   def reduce_insert_stmt(self,v,values):
-    print "INSERT STATEMENT",values
+    print ("INSERT STATEMENT",values)
 
 
   def  reduce_expr_literal_value(self,v,values):
-    print "literal value",values
+    print ("literal value",values)
 
 

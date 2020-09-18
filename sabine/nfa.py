@@ -753,9 +753,4 @@ def __test_alternative_and_sequence__():
   visitor = GraphVizVisitor("graph.dot")
   nfa.visit(visitor)
 
-if __name__ == "__main__":
-  __test__()
-
-
-
 

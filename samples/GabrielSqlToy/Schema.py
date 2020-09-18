@@ -35,9 +35,9 @@ class TableSchema(object):
     self.name = name
 
   def describe(self):
-    print "TABLE %s"%(self.name)
+    print ("TABLE %s"%(self.name))
     for col_def in self.columns:
-      print "  -- ",col_def
+      print ("  -- ",col_def)
 
   def __repr__(self):
     return "table:%s"%self.name
