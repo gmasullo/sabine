@@ -813,12 +813,12 @@ def verify_grammar_against_bison(test_name,
 
     subprocess.check_output(["bison", "-v", bsource, "-o", csource],stderr=subprocess.STDOUT)
 
-
     p1=subprocess.Popen(["grep", "^state", boutput, ], stdout=subprocess.PIPE)
     p2=subprocess.Popen([ "wc", "-l"], stdin=p1.stdout, stdout=subprocess.PIPE)
     p1.wait()
     p1.stdout.close()  # Allow p1 to receive a SIGPIPE if p2 exits.
     n_bison_state = int(p2.communicate()[0])
+
 
     if delete_outputs:
       subprocess.call(["rm" , csource])
