@@ -5,7 +5,7 @@ from sabine.nfa import NFA
 from sabine.dfa import DFA
 from sabine.nfa import Visitor
 from sabine.dfa import DescribingVisitor
-import sabine.NFAlib
+import sabine.NFAlib as NFAlib
 import sys,string
 
 semanthic_values = {

@@ -144,7 +144,7 @@ print ("""
 """)
 while True:
  try:
-   line = raw_input(prompt)
+   line = input(prompt)
  except EOFError:
   print ()
   break

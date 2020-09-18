@@ -1,3 +1,4 @@
+
 class SemValueManager(object):
   def  __init__(self):
     pass
@@ -13,7 +14,7 @@ class SemValueCManager(SemValueManager):
 
   def mapType(self,gramType):
     if s == "string":
-      return "const char *");
+      return "const char *";
     elif s == "string_literal":
       stream.write("const char *");
     elif s == "float_const":

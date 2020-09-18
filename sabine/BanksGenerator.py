@@ -567,7 +567,7 @@ def do_work():
 
     if banks.num_of_conflicts > 0:
       print ("WARNING: grammar has %d conflicts"%banks.num_of_conflicts)
-  except ValueError(e):
+  except ValueError as e:
     if args.dump_stack:
        print ('-'*60)
        traceback.print_exc(file=sys.stdout)

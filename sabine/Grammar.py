@@ -117,7 +117,7 @@ class PDA:
     class Reduce:
       def __init__(self,symb_name,rule_number,rule_size,reduced_symbol,generating_item,rule_data):
         if type(rule_number) != type(1):
-          raise TypeError("Expected integer but received %s"%dest_state_idx)
+          raise TypeError("Expected integer but received %s"%rule_number)
         self.rule = rule_number
         self.symb = symb_name
         self.reduced_symb = reduced_symbol
@@ -232,7 +232,7 @@ class PDA:
       if type(symb) != type(""):
         raise "Symbol should be a string, it is instead '%s'"%symb
       if type(reducing_rule) != type(1):
-        raise "reducing_rule should be an integer, it is instead '%s'"%snext_state
+        raise "reducing_rule should be an integer, it is instead '%s'"%reducing_rule
       rdce = self.Reduce(symb,reducing_rule,rule_size,reduced_symbol,generating_item,rule_data)
       self.reduces.append(rdce)
       self.__append_to_actions(symb,rdce)
@@ -243,7 +243,7 @@ class PDA:
       if type(symb) != type(""):
         raise "Symbol should be a string, it is instead '%s'"%symb
       if type(next_state) != type(1):
-        raise "next_state should be an integer, it is instead '%s'"%snext_state
+        raise "next_state should be an integer, it is instead '%s'"%next_state
       shift = self.Shift(symb,next_state,generating_item)
       self.shifts.append(shift)
       self.__append_to_actions(symb,shift)
@@ -253,7 +253,7 @@ class PDA:
       if type(symb) != type(""):
         raise "Symbol should be a string, it is instead '%s'"%symb
       if type(next_state) != type(1):
-        raise "next_state should be an integer, it is instead '%s'"%snext_state
+        raise "next_state should be an integer, it is instead '%s'"%next_state
       goto = self.Goto(symb,next_state,generating_item)
       self.gotos.append(goto)
       self.__append_to_actions(symb,goto)

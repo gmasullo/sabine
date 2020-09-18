@@ -1,13 +1,13 @@
 from __future__ import print_function
-import sabine.NFAlib,sabine.nfa,sys,imp,inspect
+import sabine.NFAlib as NFAlib,sabine.nfa,sys,imp,inspect
 
 from sabine.GrammarDescribingVisitor import GrammarDescribingVisitor 
 from sabine.Grammar import Grammar, PDA
 from sabine.nfa import NFA
 from sabine.dfa import DFA
 from sabine.SemanticValuesManager import SemanticValuesManager
-from copy import deepcopy,copy
 from sabine.Ignore import Ignore,MoreInput,ActionLiteral,Action
+from copy import deepcopy,copy
 
 
 def get_number_of_args(func):
@@ -19,8 +19,8 @@ class TokenizerPusher:
     self.reducer = reducer
     self.tokenizer_to_be_pushed = tokenizer_to_be_pushed
 
-  def __call__(self,values):
-    self.reducer.push(tokenizer_to_be_pushed)
+  #def __call__(self,values):
+  #  self.reducer.push(tokenizer_to_be_pushed)
 
 class Tokenizer:
   def __init__(self,dfa_data):

@@ -212,7 +212,7 @@ class CBackend:
       output_stream.write("       tokenizer->tknzr_stack[++(tokenizer->tknzr_stack_ptr)] = %d;\n"%tkzr)
     elif cmd == 'poptknr':
       if(len(action) != 1):
-        print "---->",len(action),action
+        print ("---->",len(action),action)
         raise ValueError("Action '%s' take no argument"%cmd)
       output_stream.write("       // POPPIN\n")
       output_stream.write("       (tokenizer->tknzr_stack_ptr)--;\n");

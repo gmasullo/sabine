@@ -19,19 +19,19 @@ class DotCommand(object):
     self.cmd = cmd
     self.arg = arg
   def execute(self):
-    print "Executing %s %s"%(self.cmd,self.arg)
+    print ("Executing %s %s"%(self.cmd,self.arg))
     if self.cmd == "load":
       try:
         accepted, value = parser.parseFile(self.arg,False)
         if not accepted:
-          print "ERROR: ",value
+          print ("ERROR: ",value)
         else:
-          print "ACCEPTED: ",value
+          print ("ACCEPTED: ",value)
           if type(value) == type([]):
             for schema in value:
               table = Table(schema)
       except IOError as err:
-        print "ERROR:",err
+        print ("ERROR:",err)
 
 grammar_filename = context.get_grammar_bundled_grammar_full_path("sqltoy.sg")
 
@@ -48,17 +48,17 @@ parser=generator.generate()
 #print "Loading: ",init_filename
 #DotCommand("load",init_filename).execute()
 data_filename = context.get_bundled_samples_full_path() + "/GabrielSqlToy/sakila-db/sakila-data-film.sql"
-print "Loading: ",data_filename
+print ("Loading: ",data_filename)
 DotCommand("load",data_filename).execute()
 
 while True:
  try:
    if prev_input != "":
-     line = raw_input(cont_prompt)
+     line = input(cont_prompt)
    else:
-     line = raw_input(prompt)
+     line = input(prompt)
  except EOFError:
-  print 
+  print ()
   break
  if line == 'stop':
    break
@@ -69,7 +69,7 @@ while True:
    if not accepted and value == "Unexpected end of input seen":
      prev_input = prev_input + line
    elif not accepted:
-     print "ERROR: ",value
+     print ("ERROR: ",value)
      prev_input = ""
    else:
      prev_input = ""
@@ -81,5 +81,5 @@ while True:
         table = Table(schema)
 
       
-print "Bye"
+print ("Bye")
 

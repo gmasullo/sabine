@@ -15,14 +15,14 @@ grammar_data = GabrielLoader.get_parser_data(grammar_filename,False)
 
 generator =  HacketGenerator.fromDict(grammar_data,Calculator(),SemanticValuesManager(), { "verbose" : False })
 
-print "\n*** GabrielInfixCalculator example - v1.0 ***\n"
-print """this is a small infix calculator generated from a textual grammar by GabrielGenerator """
+print ("\n*** GabrielInfixCalculator example - v1.0 ***\n")
+print ("""this is a small infix calculator generated from a textual grammar by GabrielGenerator """)
 parser=generator.generate()
-print """
+print ("""
 
   press ctrl-D to exit
   type 'flist' to get function list
-"""
+""")
 
 prompt = ">> "
 cont_prompt = ".. "
@@ -31,19 +31,19 @@ prev_input = ""
 while True:
  try:
    if prev_input != "":
-     line = raw_input(cont_prompt)
+     line = input(cont_prompt)
    else:
-     line = raw_input(prompt)
+     line = input(prompt)
  except EOFError:
-  print 
+  print ()
   break
  if line == 'stop':
    break
  if line != "":
    try:
      accepted, value = parser.parseString(prev_input + line,trace_parsing)
-   except TypeError,e:
-    print e
+   except TypeError as e:
+    print (e)
     accepted = False
     value = "%s"%e
    
@@ -51,9 +51,9 @@ while True:
    if not accepted and value == "Unexpected end of input seen":
      prev_input = prev_input + line
    elif not accepted:
-     print "ERROR: ",value
+     print ("ERROR: ",value)
      prev_input = ""
    else:
      prev_input = ""
-print "Bye"
+print ("Bye")
 
