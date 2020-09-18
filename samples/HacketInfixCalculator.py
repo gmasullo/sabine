@@ -22,11 +22,11 @@ class Reducer:
 
   def accept(self,value):
     if value.imag == 0:
-      print  ">",value.real
+      print  (">",value.real)
     elif value.real == 0:
-      print  ">",value.imag,"j"
+      print  (">",value.imag,"j")
     else:
-      print ">",value
+      print (">",value)
      
   def reduce_sum(self,symb,values):
     assert(len(values)==3)
@@ -41,7 +41,7 @@ class Reducer:
     try:
       v = values[0] / values[2]
     except ZeroDivisionError:
-      print "Warning: division by zero (returning 1)"
+      print ("Warning: division by zero (returning 1)")
       v = mp.mpc(1)
     return v
 
@@ -56,7 +56,7 @@ class Reducer:
     func_name = values[0]
     func_arg = values[2]
 
-    print "Calling '%s' with arg %s"%(func_name,func_arg)
+    print ("Calling '%s' with arg %s"%(func_name,func_arg))
     return mp.mpf(1)
 
   def resolve_var(self,symb,values):
@@ -64,7 +64,7 @@ class Reducer:
     var_name = values[0]
     if var_name in variables:
       return variables[var_name]
-    print "Warning: undefined variable '%s'"%var_name
+    print ("Warning: undefined variable '%s'"%var_name)
     return mp.mpf(1.)
 
   def resolve_img(self,symb,values):
@@ -136,23 +136,23 @@ def generate_parser():
   return generator.generate()
 
 
-print "\n*** HacketInfixCalculator example - v1.0 ***\n"
+print ("\n*** HacketInfixCalculator example - v1.0 ***\n")
 parser=generate_parser()
-print """
+print ("""
 
   press ctrl-D to exit
-"""
+""")
 while True:
  try:
    line = raw_input(prompt)
  except EOFError:
-  print 
+  print ()
   break
  if line == 'stop':
    break
  if line != "":
    parser.parseString(line,trace_parsing)
-print "Bye"
+print ("Bye")
 
 
 

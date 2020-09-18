@@ -239,7 +239,7 @@ def write_tree_as_dot(t, f, show_nil=False):
     
     def visit_node(node):
         "Visit a node."
-        print >> f, "  %s [label=\"%s\", color=\"%s\"];" % (node_id(node), node, node_color(node))
+        print (>> f, "  %s [label=\"%s\", color=\"%s\"];" % (node_id(node), node, node_color(node)))
         if node.left:
             if node.left != t.nil or show_nil:
                 visit_node(node.left)
