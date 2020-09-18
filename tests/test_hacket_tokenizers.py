@@ -1,6 +1,7 @@
 # this is a test for using different tokenizer
 # in HacketGenerator
-import pprint
+
+import pprint,unittest
 from context import sabine
 from sabine import GabrielLoader
 from sabine.SemanticValuesManager import SemanticValuesManager
@@ -97,22 +98,26 @@ BLANKS := [ ' ' '\\t' '\\r' '\\n' ]+ %ignore
 }
 """
 
-grammar_data = GabrielLoader.get_parser_data_from_string(grammar)
-pp = pprint.PrettyPrinter(indent=4)
-#pp.pprint(grammar_data)
-generator =  HacketGenerator.fromDict(grammar_data,Reducer(),SemanticValuesManager(), { "verbose" : False })
-parser = generator.generate()
+class HacketMultipleTokenizers(unittest.TestCase):
+    def test_base(self):
+        grammar_data = GabrielLoader.get_parser_data_from_string(grammar)
+        generator =  HacketGenerator.fromDict(grammar_data,Reducer(),SemanticValuesManager(), { "verbose" : False })
+        parser = generator.generate()
 
-ret = parser.parseString("""
-/* header header 
-         rullo
-      */
-      1+2;/* commento commento*/
-      3+4;
-      ---this is a long string 
-with newlines on it
-      
- zes
-      ---;
-      5+6
-""",False)
+        ret = parser.parseString("""
+        /* header header 
+                 rullo
+              */
+              1+2;/* commento commento*/
+              3+4;
+              ---this is a long string 
+        with newlines on it
+              
+         zes
+              ---;
+              5+6
+        """,False)
+        self.assertEqual(ret[0],True)
+
+if __name__ == "__main__":
+    unittest.main()
