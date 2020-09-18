@@ -170,7 +170,7 @@ class NFA:
         self.transitions[inp] = new_dest_states
 
     def get_inputs(self):
-      return self.transitions.keys()
+      return list(self.transitions.keys())
 
     def get_destinations(self,inp_):
       inp = self.__translate_input__(inp_)
@@ -281,7 +281,7 @@ class NFA:
       iii = self.states[idx].get_inputs()
       for i in iii:
         inputs[i] = "YEZ"
-    return inputs.keys()
+    return list(inputs.keys())
 
   def get_destinations(self,list_of_idx,inp):
     if type(list_of_idx) != type([]):
@@ -292,7 +292,7 @@ class NFA:
       dds = self.states[idx].get_destinations(inp)
       for dd in dds:
         dests[dd] = "YEZ"
-    return dests.keys()
+    return list(dests.keys())
 
   def are_accepting(self,list_of_idx):
     if type(list_of_idx) != type([]):

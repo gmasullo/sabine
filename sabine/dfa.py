@@ -1,6 +1,6 @@
 from copy import deepcopy
-from nfa import NFA
-from nfa import DescribingVisitor
+from sabine.nfa import NFA
+from sabine.nfa import DescribingVisitor
 
 def __create_string_from_states__(list_of_states):
    sorted_list = sorted(list_of_states)

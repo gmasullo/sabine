@@ -1,4 +1,5 @@
 from context import sabine
+import traceback
 
 from sabine.Grammar import Grammar, PDA
 from sabine.GrammarDescribingVisitor import GrammarDescribingVisitor 
@@ -812,18 +813,13 @@ class GrammarUnitTest(unittest.TestCase):
     grammar.visit(generator)
 
     subprocess.check_output(["bison", "-v", bsource, "-o", csource],stderr=subprocess.STDOUT)
+    
 
     p1=subprocess.Popen(["grep", "^state", boutput, ], stdout=subprocess.PIPE)
     p2=subprocess.Popen([ "wc", "-l"], stdin=p1.stdout, stdout=subprocess.PIPE)
+    p1.wait()
     p1.stdout.close()  # Allow p1 to receive a SIGPIPE if p2 exits.
     n_bison_state = int(p2.communicate()[0])
-
-    try:
-      p1=subprocess.check_output("grep conflicts %s"%boutput,shell=True )
-    except subprocess.CalledProcessError as e:
-      p1 = ""
-
-    subprocess.check_output(["gcc", csource, "-o", eoutput],stderr=subprocess.STDOUT)
 
     if delete_outputs:
       subprocess.call(["rm" , csource])
@@ -847,7 +843,7 @@ class GrammarUnitTest(unittest.TestCase):
       if delete_outputs:
         subprocess.call(["rm" , bsource])
         subprocess.call(["rm" , boutput])
-        subprocess.call(["rm" , eoutput])
+        #subprocess.call(["rm" , eoutput])
 
 #    if not delete_outputs:
 #        print "Please find the following output files:"
@@ -862,23 +858,14 @@ class GrammarUnitTest(unittest.TestCase):
       inputs,
       accept_expected,
       number_of_conflicts=0):
-    #print "Running test '%s'..."%test_name,
     pda = PDA(grammar)
     conflicts = pda.get_conflicts()
     if len(conflicts) != number_of_conflicts:
       ret = [ False, "different number of exepected conflicts (%d instead of %d)"%(len(conflicts),number_of_conflicts) ]
       return ret 
 
-    result =  pda.run(inputs) 
-    if result[0] != accept_expected:
-      print "Failed"
-      if accept_expected:
-        ret = [ False, "expected to accept, but rejected" ]
-      else:
-        ret = [ False, "expected to reject, but accepted" ]
-    else:
-      ret = [True,"success"]
-    return ret
+    result = pda.run(inputs) 
+    self.assertEqual(result[0],accept_expected)
 
   def test_1(self):
     self.verify_grammar_against_bison("test 1",grammar_2, [ "NUM", "+", "X" ], True)

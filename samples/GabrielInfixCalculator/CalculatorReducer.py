@@ -1,3 +1,4 @@
+from __future__ import print_function
 import math
 functions = {
    "ceil" :     [ math.ceil,"""Return the ceiling of x as a float, the smallest integer value greater than or equal to x.""" ],
@@ -46,7 +47,7 @@ class Calculator:
     self.last_results = [ ]
 
   def print_me(self,s,values):
-    print "HHHHHHHH"
+    print ("HHHHHHHH")
 
   def reduce_list_head(self,s,values):
     return  [ ]
@@ -58,11 +59,11 @@ class Calculator:
   def calc_func_call(self,s,values):
     func_name = values[0]
     args = values[2]
+    print ("--------->%s",values)
     if func_name in functions:
       f=functions[func_name][0]
       try:
-        print "FOSSA"
-        ret = f(*args)
+        ret = f(args)
       except Exception, e:
         ret = str(e)
     else:
@@ -88,7 +89,7 @@ class Calculator:
     ret = 0
     if var_name == "flist":
       for f in functions:
-        print "%10s: %s"%(f,functions[f][1])
+        print ("%10s: %s"%(f,functions[f][1]))
     elif var_name in self.name_space:
       ret = self.name_space[var_name]
     return ret
@@ -100,8 +101,6 @@ class Calculator:
   def calc_par(self,s,values):
     return values[1]
   def build_list(self,s,values):
-    ret = [values[0]]
-    ret.extend(values[1])
-    return ret
+    return values[0]
   def accept(self,value):
-    print value
+    print (value)
