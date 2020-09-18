@@ -1,11 +1,11 @@
 """
   This is the scanner compiler "collins".
 """
-from nfa import NFA
-from dfa import DFA
-from nfa import Visitor
-from dfa import DescribingVisitor
-import NFAlib
+from sabine.nfa import NFA
+from sabine.dfa import DFA
+from sabine.nfa import Visitor
+from sabine.dfa import DescribingVisitor
+import sabine.NFAlib
 import sys,string
 
 semanthic_values = {
@@ -80,7 +80,7 @@ class ScannerGenerator(Visitor):
       return "[label: %s, type: %s]" % (self.label,self.type)
 
   def __init__(self,filename,list_of_tokens,options={}):
-    print "Building the ScannerGenerator"
+    print ("Building the ScannerGenerator")
     self.file = None
     self.tokens = [ ]
     self.token_database = { }

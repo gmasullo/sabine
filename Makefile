@@ -1,12 +1,13 @@
-PYTHON=python2.7
+#PYTHON=python2.7
+PYTHON=python
 
 main_target: show_targets
 
 grammar:
 	@$(PYTHON) sabine/HacketGenerator.py
 
-gabriel:
-	@$(PYTHON) sabine/GabrielLoader.py
+#test_gabriel:
+#	@$(PYTHON) sabine/GabrielLoader.py
 
 
 package:
@@ -32,7 +33,7 @@ neural:
 	@echo "Building BanksNeuNet"
 	@cd samples/BanksNeuNet/ && make
 
-infix:
+infix-gabriel:
 	@$(PYTHON) samples/GabrielInfixCalculator/infix.py
 
 infix-hacket:
@@ -42,37 +43,44 @@ scanner:
 	$(PYTHON) sabine/scan-compiler-collins.py
 	gcc -o collins  test.c sabine/collins-runtime.c test-main.c
 
-tests: test_nfa test_empty_rules test_grammar test_gabriel test_multiple_tokenizers
 
+tests: test_nfa test_grammar test_gabriel test_empty_rules test_multiple_tokenizers
 
 test_nfa:
-	@cd tests && $(PYTHON) test_nfa.py
+	@cd tests && $(PYTHON) test_nfa.py -v
 
 test_grammar:
-	@cd tests && $(PYTHON) test_Grammar.py
+	@cd tests && $(PYTHON) test_Grammar.py -v
 
 test_gabriel:
-	@$(PYTHON) tests/test_gabriel.py
+	@$(PYTHON) tests/test_gabriel.py -v
 
 test_empty_rules:
-	@$(PYTHON)  tests/test_Grammar_empty_rules.py  
+	@$(PYTHON)  tests/test_Grammar_empty_rules.py   -v
 
 test_multiple_tokenizers:
-	@$(PYTHON)  tests/test_hacket_tokenizers.py
+	@$(PYTHON)  tests/test_hacket_tokenizers.py -v
 
 
 
 show_targets:
 	@echo "Available targets:"
-	@echo "  - grammar"
-	@echo "  - scanner"
-	@echo "  - tests"
-	@echo "  - test_nfa"
-	@echo "  - test_grammar"
-	@echo "  - test_gabriel"
-	@echo "  - infix - run infix"
-	@echo "  - gabriel - run 'small' test on GabrielLoader"
-	@echo "  - package - create installable $(PYTHON) packages"
+	@echo 
+	@echo "Tests:"
+	@echo "    tests                     : Run all the tests"
+	@echo "    test_nfa                  : Run only nfa/dfa tests"
+	@echo "    test_grammar              : Run only grammar tests"
+	@echo "    test_gabriel              : Test only Gabriel loader"
+	@echo "    test_empty_rules          : Test only Gabriel 'empty rules' feature"
+	@echo "    test_multiple_tokenizers  : Test Gabriel with multiple tokenizers"
+	@echo 
+	@echo "Samples:"
+	@echo "    infix-hacket              : Run sample 'infix' with hackeet loader"
+	@echo "    infix-gabriel             : Run sample 'infix' with hackeet loader"
+	@echo 
+	@echo "Packaging:"
+	@echo "    package                   : Create installable $(PYTHON) packages"
+	@echo 
 
 
 clean:
@@ -83,5 +91,5 @@ clean:
 	rm -f sabine/*.pyc
  
 
-.PHONY: scanner grammar test_grammar test_gabrieltest_nfa tests clean show_targets main_target infix
+.PHONY: scanner grammar test_gabriel test_grammar test_gabrieltest_nfa tests clean show_targets main_target infix-hacket infix-gabriel
 .PHONY: test_empty_rules

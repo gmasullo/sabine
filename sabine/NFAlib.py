@@ -5,7 +5,7 @@
   - float_const
 
 """
-from nfa import NFA
+from sabine.nfa import NFA
 
 
 def int_const(accepting_action=None):

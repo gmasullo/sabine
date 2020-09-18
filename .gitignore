@@ -1,7 +1,5 @@
 *.pyc
 collins
-test.c
-test.h
 .DS_Store
 *.o
 *.d

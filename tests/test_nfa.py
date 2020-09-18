@@ -461,11 +461,12 @@ all_groups = [
  [ "cpp_style_comment_tests", cpp_style_comment_tests ]
 ]
 
-class TestSequense(unittest.TestCase):
+class NfaDfaTest(unittest.TestCase):
     pass
 
-def test_generator(nfa_under_test, test_parm):
+def test_generator(nfa_under_test, test_parm, test_description):
     def test(self):
+        test_description
         match = test_parm[0]
         expected_accept = test_parm[1]
         expected_data = test_parm[2]
@@ -481,17 +482,20 @@ def test_generator(nfa_under_test, test_parm):
 if __name__ == '__main__':
   for t in all_groups:
     group_name = t[0]
+    group_description = t[1][0]
     test_nfa = t[1][1]
     test_list = t[1][2]
     n = 0
     for t in test_list:
         test_name = "test_nfa_%s_%d"%(group_name,n)
-        test_function = test_generator(test_nfa,t)
-        setattr(TestSequense, test_name, test_function)
+        test_description = "%s (test #%d, nfa version)"%(group_description,n)
+        test_function = test_generator(test_nfa,t,test_description)
+        setattr(NfaDfaTest, test_name, test_function)
 
         test_name = "test_dfa_%s_%d"%(group_name,n)
-        test_function = test_generator(DFA(test_nfa),t)
-        setattr(TestSequense, test_name, test_function)
+        test_description = "%s (test #%d, dfa version)"%(group_description,n)
+        test_function = test_generator(DFA(test_nfa),t,test_description)
+        setattr(NfaDfaTest, test_name, test_function)
         n = n + 1
   unittest.main()
 

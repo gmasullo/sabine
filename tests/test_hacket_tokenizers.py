@@ -11,7 +11,7 @@ class Reducer:
   def __init__(self):
     pass
   def accept(self,value):
-    print "Accepted ",value
+    print ("Accepted ",value)
   def reduce_list_head(self,s,values):
     return  [ ]
   def reduce_list_tail(self,s,values):

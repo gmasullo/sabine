@@ -1,4 +1,4 @@
-from Grammar import Grammar
+from sabine.Grammar import Grammar
 
 class GrammarBisonVisitor(Grammar.Visitor):
   """

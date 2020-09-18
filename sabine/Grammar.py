@@ -220,7 +220,7 @@ class PDA:
       # please note that we must be called after
       # conflicts resoultion, so for each symbol there will be
       # only an action
-      self.actions = {k:v for k,v in  self.actions.iteritems() if v[0].get_action_name() != "reduce" or v[0].rule != most_common_rule_idx}
+      self.actions = {k:v for k,v in  self.actions.items() if v[0].get_action_name() != "reduce" or v[0].rule != most_common_rule_idx}
 
     def add_accept(self,symb,rule_number):
       accept = self.Accept(rule_number)
@@ -649,6 +649,13 @@ class Grammar:
       self.prod = prod
       self.pos = pos
       self.idx = prod.idx
+    
+    def __lt__(self,other):
+      if self.prod < other.prod:
+          return True
+      if self.prod == other.prod and self.pos < other.pos:
+          return True
+      return False
 
     def __cmp__(self,other):
       if self.prod < other.prod:
@@ -715,6 +722,11 @@ class Grammar:
       self.RH_data = RH_data
       self.idx = idx
       self.data = data
+
+    def __lt__(self,other):
+        if self.idx < other.idx:
+            return True
+        return False
 
     def get_data_at_pos(self,pos):
       if self.RH_data == None:
