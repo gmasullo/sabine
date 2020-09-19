@@ -458,584 +458,1129 @@ all_groups = [
  [ "cpp_style_comment_tests", cpp_style_comment_tests ]
 ]
 
-def a__test_generator(nfa_under_test, test_parm, test_description):
-    def test(self):
-        test_description
-        match = test_parm[0]
-        expected_accept = test_parm[1]
-        expected_data = test_parm[2]
-        ret = nfa_under_test.run(match)
-        actual_accept = ret[0]
-        actual_data  = ret[1]
-        self.assertEqual(expected_accept,actual_accept)
-        if actual_accept:
-            self.assertEqual(expected_data,actual_data[0])
-    return test
+def util_generate_tests():
+    for t in all_groups:
+      array_name = t[0]
+      func_name = "test_%s"%t[0]
+      test_data = t[1]
+      test_group_descr = test_data[0]
+      test_nfa = test_data[1]
+      test_cases = test_data[2]
+      n = 0
+      for inp in test_cases:
+        input_string = inp[0]
+        expected_accept = inp[0]
+        print ("def %s_nfa_%d():"%(func_name,n))
+        print ('  """%s - input %d"""'%(test_group_descr,n))
+        print ("  assert_nfa_accept(%s[1], %s[2][%d][0], %s[2][%d][1], %s[2][%d][2])"%(array_name,array_name,n,array_name,n,array_name,n))
+        print ("def %s_dfa_%d():"%(func_name,n))
+        print ('  """%s - input %d"""'%(test_group_descr,n))
+        print ("  assert_dfa_accept(%s[1], %s[2][%d][0], %s[2][%d][1], %s[2][%d][2])"%(array_name,array_name,n,array_name,n,array_name,n))
+        n = n + 1
 
+#util_generate_tests()
 
-#for t in all_groups:
-#  array_name = t[0]
-#  func_name = "test_%s"%t[0]
-#  test_data = t[1]
-#  test_group_descr = test_data[0]
-#  test_nfa = test_data[1]
-#  test_cases = test_data[2]
-#  n = 0
-#  for inp in test_cases:
-#    input_string = inp[0]
-#    expected_accept = inp[0]
-#    print ("def %s_%d():"%(func_name,n))
-#    print ('  """%s - input %d"""'%(test_group_descr,n))
-#    print ("  assert_nfa_accept(%s[1], %s[2][%d][0], %s[2][%d][1])"%(array_name,array_name,n,array_name,n))
-#    n = n + 1
-
-def assert_nfa_accept(nfa,input_string,expected_accept):
+def assert_nfa_accept(nfa,input_string,expected_accept,expected_data):
   ret = nfa.run(input_string)
   actual_accept = ret[0]
   actual_data  = ret[1]
   assert actual_accept == expected_accept
+  if expected_accept:
+      assert actual_data[0] == expected_data
+
+def assert_dfa_accept(nfa,input_string,expected_accept,expected_data):
+  dfa = DFA(nfa)
+  ret = dfa.run(input_string)
+  actual_accept = ret[0]
+  actual_data  = ret[1]
+  assert actual_accept == expected_accept
+  if expected_accept:
+      assert actual_data[0] == expected_data
 
 
-def test_string_tests_0():
+def test_string_tests_nfa_0():
   """String tests - input 0"""
-  assert_nfa_accept(string_tests[1], string_tests[2][0][0], string_tests[2][0][1])
-def test_string_tests_1():
+  assert_nfa_accept(string_tests[1], string_tests[2][0][0], string_tests[2][0][1], string_tests[2][0][2])
+def test_string_tests_dfa_0():
+  """String tests - input 0"""
+  assert_dfa_accept(string_tests[1], string_tests[2][0][0], string_tests[2][0][1], string_tests[2][0][2])
+def test_string_tests_nfa_1():
   """String tests - input 1"""
-  assert_nfa_accept(string_tests[1], string_tests[2][1][0], string_tests[2][1][1])
-def test_string_tests_2():
+  assert_nfa_accept(string_tests[1], string_tests[2][1][0], string_tests[2][1][1], string_tests[2][1][2])
+def test_string_tests_dfa_1():
+  """String tests - input 1"""
+  assert_dfa_accept(string_tests[1], string_tests[2][1][0], string_tests[2][1][1], string_tests[2][1][2])
+def test_string_tests_nfa_2():
   """String tests - input 2"""
-  assert_nfa_accept(string_tests[1], string_tests[2][2][0], string_tests[2][2][1])
-def test_single_input_tests_0():
+  assert_nfa_accept(string_tests[1], string_tests[2][2][0], string_tests[2][2][1], string_tests[2][2][2])
+def test_string_tests_dfa_2():
+  """String tests - input 2"""
+  assert_dfa_accept(string_tests[1], string_tests[2][2][0], string_tests[2][2][1], string_tests[2][2][2])
+def test_single_input_tests_nfa_0():
   """Single input tests - input 0"""
-  assert_nfa_accept(single_input_tests[1], single_input_tests[2][0][0], single_input_tests[2][0][1])
-def test_single_input_tests_1():
+  assert_nfa_accept(single_input_tests[1], single_input_tests[2][0][0], single_input_tests[2][0][1], single_input_tests[2][0][2])
+def test_single_input_tests_dfa_0():
+  """Single input tests - input 0"""
+  assert_dfa_accept(single_input_tests[1], single_input_tests[2][0][0], single_input_tests[2][0][1], single_input_tests[2][0][2])
+def test_single_input_tests_nfa_1():
   """Single input tests - input 1"""
-  assert_nfa_accept(single_input_tests[1], single_input_tests[2][1][0], single_input_tests[2][1][1])
-def test_star_tests_0():
+  assert_nfa_accept(single_input_tests[1], single_input_tests[2][1][0], single_input_tests[2][1][1], single_input_tests[2][1][2])
+def test_single_input_tests_dfa_1():
+  """Single input tests - input 1"""
+  assert_dfa_accept(single_input_tests[1], single_input_tests[2][1][0], single_input_tests[2][1][1], single_input_tests[2][1][2])
+def test_star_tests_nfa_0():
   """Kleene star tests - input 0"""
-  assert_nfa_accept(star_tests[1], star_tests[2][0][0], star_tests[2][0][1])
-def test_star_tests_1():
+  assert_nfa_accept(star_tests[1], star_tests[2][0][0], star_tests[2][0][1], star_tests[2][0][2])
+def test_star_tests_dfa_0():
+  """Kleene star tests - input 0"""
+  assert_dfa_accept(star_tests[1], star_tests[2][0][0], star_tests[2][0][1], star_tests[2][0][2])
+def test_star_tests_nfa_1():
   """Kleene star tests - input 1"""
-  assert_nfa_accept(star_tests[1], star_tests[2][1][0], star_tests[2][1][1])
-def test_star_tests_2():
+  assert_nfa_accept(star_tests[1], star_tests[2][1][0], star_tests[2][1][1], star_tests[2][1][2])
+def test_star_tests_dfa_1():
+  """Kleene star tests - input 1"""
+  assert_dfa_accept(star_tests[1], star_tests[2][1][0], star_tests[2][1][1], star_tests[2][1][2])
+def test_star_tests_nfa_2():
   """Kleene star tests - input 2"""
-  assert_nfa_accept(star_tests[1], star_tests[2][2][0], star_tests[2][2][1])
-def test_star_tests_3():
+  assert_nfa_accept(star_tests[1], star_tests[2][2][0], star_tests[2][2][1], star_tests[2][2][2])
+def test_star_tests_dfa_2():
+  """Kleene star tests - input 2"""
+  assert_dfa_accept(star_tests[1], star_tests[2][2][0], star_tests[2][2][1], star_tests[2][2][2])
+def test_star_tests_nfa_3():
   """Kleene star tests - input 3"""
-  assert_nfa_accept(star_tests[1], star_tests[2][3][0], star_tests[2][3][1])
-def test_alternative_tests_0():
+  assert_nfa_accept(star_tests[1], star_tests[2][3][0], star_tests[2][3][1], star_tests[2][3][2])
+def test_star_tests_dfa_3():
+  """Kleene star tests - input 3"""
+  assert_dfa_accept(star_tests[1], star_tests[2][3][0], star_tests[2][3][1], star_tests[2][3][2])
+def test_alternative_tests_nfa_0():
   """Alternative tests - input 0"""
-  assert_nfa_accept(alternative_tests[1], alternative_tests[2][0][0], alternative_tests[2][0][1])
-def test_alternative_tests_1():
+  assert_nfa_accept(alternative_tests[1], alternative_tests[2][0][0], alternative_tests[2][0][1], alternative_tests[2][0][2])
+def test_alternative_tests_dfa_0():
+  """Alternative tests - input 0"""
+  assert_dfa_accept(alternative_tests[1], alternative_tests[2][0][0], alternative_tests[2][0][1], alternative_tests[2][0][2])
+def test_alternative_tests_nfa_1():
   """Alternative tests - input 1"""
-  assert_nfa_accept(alternative_tests[1], alternative_tests[2][1][0], alternative_tests[2][1][1])
-def test_alternative_tests_2():
+  assert_nfa_accept(alternative_tests[1], alternative_tests[2][1][0], alternative_tests[2][1][1], alternative_tests[2][1][2])
+def test_alternative_tests_dfa_1():
+  """Alternative tests - input 1"""
+  assert_dfa_accept(alternative_tests[1], alternative_tests[2][1][0], alternative_tests[2][1][1], alternative_tests[2][1][2])
+def test_alternative_tests_nfa_2():
   """Alternative tests - input 2"""
-  assert_nfa_accept(alternative_tests[1], alternative_tests[2][2][0], alternative_tests[2][2][1])
-def test_alternative_tests_3():
+  assert_nfa_accept(alternative_tests[1], alternative_tests[2][2][0], alternative_tests[2][2][1], alternative_tests[2][2][2])
+def test_alternative_tests_dfa_2():
+  """Alternative tests - input 2"""
+  assert_dfa_accept(alternative_tests[1], alternative_tests[2][2][0], alternative_tests[2][2][1], alternative_tests[2][2][2])
+def test_alternative_tests_nfa_3():
   """Alternative tests - input 3"""
-  assert_nfa_accept(alternative_tests[1], alternative_tests[2][3][0], alternative_tests[2][3][1])
-def test_sequence_tests_0():
+  assert_nfa_accept(alternative_tests[1], alternative_tests[2][3][0], alternative_tests[2][3][1], alternative_tests[2][3][2])
+def test_alternative_tests_dfa_3():
+  """Alternative tests - input 3"""
+  assert_dfa_accept(alternative_tests[1], alternative_tests[2][3][0], alternative_tests[2][3][1], alternative_tests[2][3][2])
+def test_sequence_tests_nfa_0():
   """Sequence tests - input 0"""
-  assert_nfa_accept(sequence_tests[1], sequence_tests[2][0][0], sequence_tests[2][0][1])
-def test_sequence_tests_1():
+  assert_nfa_accept(sequence_tests[1], sequence_tests[2][0][0], sequence_tests[2][0][1], sequence_tests[2][0][2])
+def test_sequence_tests_dfa_0():
+  """Sequence tests - input 0"""
+  assert_dfa_accept(sequence_tests[1], sequence_tests[2][0][0], sequence_tests[2][0][1], sequence_tests[2][0][2])
+def test_sequence_tests_nfa_1():
   """Sequence tests - input 1"""
-  assert_nfa_accept(sequence_tests[1], sequence_tests[2][1][0], sequence_tests[2][1][1])
-def test_sequence_tests_2():
+  assert_nfa_accept(sequence_tests[1], sequence_tests[2][1][0], sequence_tests[2][1][1], sequence_tests[2][1][2])
+def test_sequence_tests_dfa_1():
+  """Sequence tests - input 1"""
+  assert_dfa_accept(sequence_tests[1], sequence_tests[2][1][0], sequence_tests[2][1][1], sequence_tests[2][1][2])
+def test_sequence_tests_nfa_2():
   """Sequence tests - input 2"""
-  assert_nfa_accept(sequence_tests[1], sequence_tests[2][2][0], sequence_tests[2][2][1])
-def test_sequence_tests_3():
+  assert_nfa_accept(sequence_tests[1], sequence_tests[2][2][0], sequence_tests[2][2][1], sequence_tests[2][2][2])
+def test_sequence_tests_dfa_2():
+  """Sequence tests - input 2"""
+  assert_dfa_accept(sequence_tests[1], sequence_tests[2][2][0], sequence_tests[2][2][1], sequence_tests[2][2][2])
+def test_sequence_tests_nfa_3():
   """Sequence tests - input 3"""
-  assert_nfa_accept(sequence_tests[1], sequence_tests[2][3][0], sequence_tests[2][3][1])
-def test_optional_tests_0():
+  assert_nfa_accept(sequence_tests[1], sequence_tests[2][3][0], sequence_tests[2][3][1], sequence_tests[2][3][2])
+def test_sequence_tests_dfa_3():
+  """Sequence tests - input 3"""
+  assert_dfa_accept(sequence_tests[1], sequence_tests[2][3][0], sequence_tests[2][3][1], sequence_tests[2][3][2])
+def test_optional_tests_nfa_0():
   """Optional tests - input 0"""
-  assert_nfa_accept(optional_tests[1], optional_tests[2][0][0], optional_tests[2][0][1])
-def test_optional_tests_1():
+  assert_nfa_accept(optional_tests[1], optional_tests[2][0][0], optional_tests[2][0][1], optional_tests[2][0][2])
+def test_optional_tests_dfa_0():
+  """Optional tests - input 0"""
+  assert_dfa_accept(optional_tests[1], optional_tests[2][0][0], optional_tests[2][0][1], optional_tests[2][0][2])
+def test_optional_tests_nfa_1():
   """Optional tests - input 1"""
-  assert_nfa_accept(optional_tests[1], optional_tests[2][1][0], optional_tests[2][1][1])
-def test_optional_tests_2():
+  assert_nfa_accept(optional_tests[1], optional_tests[2][1][0], optional_tests[2][1][1], optional_tests[2][1][2])
+def test_optional_tests_dfa_1():
+  """Optional tests - input 1"""
+  assert_dfa_accept(optional_tests[1], optional_tests[2][1][0], optional_tests[2][1][1], optional_tests[2][1][2])
+def test_optional_tests_nfa_2():
   """Optional tests - input 2"""
-  assert_nfa_accept(optional_tests[1], optional_tests[2][2][0], optional_tests[2][2][1])
-def test_char_set_tests_1_0():
+  assert_nfa_accept(optional_tests[1], optional_tests[2][2][0], optional_tests[2][2][1], optional_tests[2][2][2])
+def test_optional_tests_dfa_2():
+  """Optional tests - input 2"""
+  assert_dfa_accept(optional_tests[1], optional_tests[2][2][0], optional_tests[2][2][1], optional_tests[2][2][2])
+def test_char_set_tests_1_nfa_0():
   """Char set tests - input 0"""
-  assert_nfa_accept(char_set_tests_1[1], char_set_tests_1[2][0][0], char_set_tests_1[2][0][1])
-def test_char_set_tests_1_1():
-  """Char set tests - input 1"""
-  assert_nfa_accept(char_set_tests_1[1], char_set_tests_1[2][1][0], char_set_tests_1[2][1][1])
-def test_char_set_tests_1_2():
-  """Char set tests - input 2"""
-  assert_nfa_accept(char_set_tests_1[1], char_set_tests_1[2][2][0], char_set_tests_1[2][2][1])
-def test_char_set_tests_1_3():
-  """Char set tests - input 3"""
-  assert_nfa_accept(char_set_tests_1[1], char_set_tests_1[2][3][0], char_set_tests_1[2][3][1])
-def test_char_set_tests_2_0():
+  assert_nfa_accept(char_set_tests_1[1], char_set_tests_1[2][0][0], char_set_tests_1[2][0][1], char_set_tests_1[2][0][2])
+def test_char_set_tests_1_dfa_0():
   """Char set tests - input 0"""
-  assert_nfa_accept(char_set_tests_2[1], char_set_tests_2[2][0][0], char_set_tests_2[2][0][1])
-def test_char_set_tests_2_1():
+  assert_dfa_accept(char_set_tests_1[1], char_set_tests_1[2][0][0], char_set_tests_1[2][0][1], char_set_tests_1[2][0][2])
+def test_char_set_tests_1_nfa_1():
   """Char set tests - input 1"""
-  assert_nfa_accept(char_set_tests_2[1], char_set_tests_2[2][1][0], char_set_tests_2[2][1][1])
-def test_char_set_tests_2_2():
+  assert_nfa_accept(char_set_tests_1[1], char_set_tests_1[2][1][0], char_set_tests_1[2][1][1], char_set_tests_1[2][1][2])
+def test_char_set_tests_1_dfa_1():
+  """Char set tests - input 1"""
+  assert_dfa_accept(char_set_tests_1[1], char_set_tests_1[2][1][0], char_set_tests_1[2][1][1], char_set_tests_1[2][1][2])
+def test_char_set_tests_1_nfa_2():
   """Char set tests - input 2"""
-  assert_nfa_accept(char_set_tests_2[1], char_set_tests_2[2][2][0], char_set_tests_2[2][2][1])
-def test_char_set_tests_2_3():
+  assert_nfa_accept(char_set_tests_1[1], char_set_tests_1[2][2][0], char_set_tests_1[2][2][1], char_set_tests_1[2][2][2])
+def test_char_set_tests_1_dfa_2():
+  """Char set tests - input 2"""
+  assert_dfa_accept(char_set_tests_1[1], char_set_tests_1[2][2][0], char_set_tests_1[2][2][1], char_set_tests_1[2][2][2])
+def test_char_set_tests_1_nfa_3():
   """Char set tests - input 3"""
-  assert_nfa_accept(char_set_tests_2[1], char_set_tests_2[2][3][0], char_set_tests_2[2][3][1])
-def test_char_set_tests_2_4():
+  assert_nfa_accept(char_set_tests_1[1], char_set_tests_1[2][3][0], char_set_tests_1[2][3][1], char_set_tests_1[2][3][2])
+def test_char_set_tests_1_dfa_3():
+  """Char set tests - input 3"""
+  assert_dfa_accept(char_set_tests_1[1], char_set_tests_1[2][3][0], char_set_tests_1[2][3][1], char_set_tests_1[2][3][2])
+def test_char_set_tests_2_nfa_0():
+  """Char set tests - input 0"""
+  assert_nfa_accept(char_set_tests_2[1], char_set_tests_2[2][0][0], char_set_tests_2[2][0][1], char_set_tests_2[2][0][2])
+def test_char_set_tests_2_dfa_0():
+  """Char set tests - input 0"""
+  assert_dfa_accept(char_set_tests_2[1], char_set_tests_2[2][0][0], char_set_tests_2[2][0][1], char_set_tests_2[2][0][2])
+def test_char_set_tests_2_nfa_1():
+  """Char set tests - input 1"""
+  assert_nfa_accept(char_set_tests_2[1], char_set_tests_2[2][1][0], char_set_tests_2[2][1][1], char_set_tests_2[2][1][2])
+def test_char_set_tests_2_dfa_1():
+  """Char set tests - input 1"""
+  assert_dfa_accept(char_set_tests_2[1], char_set_tests_2[2][1][0], char_set_tests_2[2][1][1], char_set_tests_2[2][1][2])
+def test_char_set_tests_2_nfa_2():
+  """Char set tests - input 2"""
+  assert_nfa_accept(char_set_tests_2[1], char_set_tests_2[2][2][0], char_set_tests_2[2][2][1], char_set_tests_2[2][2][2])
+def test_char_set_tests_2_dfa_2():
+  """Char set tests - input 2"""
+  assert_dfa_accept(char_set_tests_2[1], char_set_tests_2[2][2][0], char_set_tests_2[2][2][1], char_set_tests_2[2][2][2])
+def test_char_set_tests_2_nfa_3():
+  """Char set tests - input 3"""
+  assert_nfa_accept(char_set_tests_2[1], char_set_tests_2[2][3][0], char_set_tests_2[2][3][1], char_set_tests_2[2][3][2])
+def test_char_set_tests_2_dfa_3():
+  """Char set tests - input 3"""
+  assert_dfa_accept(char_set_tests_2[1], char_set_tests_2[2][3][0], char_set_tests_2[2][3][1], char_set_tests_2[2][3][2])
+def test_char_set_tests_2_nfa_4():
   """Char set tests - input 4"""
-  assert_nfa_accept(char_set_tests_2[1], char_set_tests_2[2][4][0], char_set_tests_2[2][4][1])
-def test_char_set_tests_2_5():
+  assert_nfa_accept(char_set_tests_2[1], char_set_tests_2[2][4][0], char_set_tests_2[2][4][1], char_set_tests_2[2][4][2])
+def test_char_set_tests_2_dfa_4():
+  """Char set tests - input 4"""
+  assert_dfa_accept(char_set_tests_2[1], char_set_tests_2[2][4][0], char_set_tests_2[2][4][1], char_set_tests_2[2][4][2])
+def test_char_set_tests_2_nfa_5():
   """Char set tests - input 5"""
-  assert_nfa_accept(char_set_tests_2[1], char_set_tests_2[2][5][0], char_set_tests_2[2][5][1])
-def test_char_set_tests_2_6():
+  assert_nfa_accept(char_set_tests_2[1], char_set_tests_2[2][5][0], char_set_tests_2[2][5][1], char_set_tests_2[2][5][2])
+def test_char_set_tests_2_dfa_5():
+  """Char set tests - input 5"""
+  assert_dfa_accept(char_set_tests_2[1], char_set_tests_2[2][5][0], char_set_tests_2[2][5][1], char_set_tests_2[2][5][2])
+def test_char_set_tests_2_nfa_6():
   """Char set tests - input 6"""
-  assert_nfa_accept(char_set_tests_2[1], char_set_tests_2[2][6][0], char_set_tests_2[2][6][1])
-def test_group_1_0():
+  assert_nfa_accept(char_set_tests_2[1], char_set_tests_2[2][6][0], char_set_tests_2[2][6][1], char_set_tests_2[2][6][2])
+def test_char_set_tests_2_dfa_6():
+  """Char set tests - input 6"""
+  assert_dfa_accept(char_set_tests_2[1], char_set_tests_2[2][6][0], char_set_tests_2[2][6][1], char_set_tests_2[2][6][2])
+def test_group_1_nfa_0():
   """Option in a sequence - input 0"""
-  assert_nfa_accept(group_1[1], group_1[2][0][0], group_1[2][0][1])
-def test_group_1_1():
+  assert_nfa_accept(group_1[1], group_1[2][0][0], group_1[2][0][1], group_1[2][0][2])
+def test_group_1_dfa_0():
+  """Option in a sequence - input 0"""
+  assert_dfa_accept(group_1[1], group_1[2][0][0], group_1[2][0][1], group_1[2][0][2])
+def test_group_1_nfa_1():
   """Option in a sequence - input 1"""
-  assert_nfa_accept(group_1[1], group_1[2][1][0], group_1[2][1][1])
-def test_group_1_2():
+  assert_nfa_accept(group_1[1], group_1[2][1][0], group_1[2][1][1], group_1[2][1][2])
+def test_group_1_dfa_1():
+  """Option in a sequence - input 1"""
+  assert_dfa_accept(group_1[1], group_1[2][1][0], group_1[2][1][1], group_1[2][1][2])
+def test_group_1_nfa_2():
   """Option in a sequence - input 2"""
-  assert_nfa_accept(group_1[1], group_1[2][2][0], group_1[2][2][1])
-def test_group_2_0():
+  assert_nfa_accept(group_1[1], group_1[2][2][0], group_1[2][2][1], group_1[2][2][2])
+def test_group_1_dfa_2():
+  """Option in a sequence - input 2"""
+  assert_dfa_accept(group_1[1], group_1[2][2][0], group_1[2][2][1], group_1[2][2][2])
+def test_group_2_nfa_0():
   """Star in a sequence - input 0"""
-  assert_nfa_accept(group_2[1], group_2[2][0][0], group_2[2][0][1])
-def test_group_2_1():
+  assert_nfa_accept(group_2[1], group_2[2][0][0], group_2[2][0][1], group_2[2][0][2])
+def test_group_2_dfa_0():
+  """Star in a sequence - input 0"""
+  assert_dfa_accept(group_2[1], group_2[2][0][0], group_2[2][0][1], group_2[2][0][2])
+def test_group_2_nfa_1():
   """Star in a sequence - input 1"""
-  assert_nfa_accept(group_2[1], group_2[2][1][0], group_2[2][1][1])
-def test_group_2_2():
+  assert_nfa_accept(group_2[1], group_2[2][1][0], group_2[2][1][1], group_2[2][1][2])
+def test_group_2_dfa_1():
+  """Star in a sequence - input 1"""
+  assert_dfa_accept(group_2[1], group_2[2][1][0], group_2[2][1][1], group_2[2][1][2])
+def test_group_2_nfa_2():
   """Star in a sequence - input 2"""
-  assert_nfa_accept(group_2[1], group_2[2][2][0], group_2[2][2][1])
-def test_indentifier_tests_0():
+  assert_nfa_accept(group_2[1], group_2[2][2][0], group_2[2][2][1], group_2[2][2][2])
+def test_group_2_dfa_2():
+  """Star in a sequence - input 2"""
+  assert_dfa_accept(group_2[1], group_2[2][2][0], group_2[2][2][1], group_2[2][2][2])
+def test_indentifier_tests_nfa_0():
   """Matching an indetifier - input 0"""
-  assert_nfa_accept(indentifier_tests[1], indentifier_tests[2][0][0], indentifier_tests[2][0][1])
-def test_indentifier_tests_1():
+  assert_nfa_accept(indentifier_tests[1], indentifier_tests[2][0][0], indentifier_tests[2][0][1], indentifier_tests[2][0][2])
+def test_indentifier_tests_dfa_0():
+  """Matching an indetifier - input 0"""
+  assert_dfa_accept(indentifier_tests[1], indentifier_tests[2][0][0], indentifier_tests[2][0][1], indentifier_tests[2][0][2])
+def test_indentifier_tests_nfa_1():
   """Matching an indetifier - input 1"""
-  assert_nfa_accept(indentifier_tests[1], indentifier_tests[2][1][0], indentifier_tests[2][1][1])
-def test_indentifier_tests_2():
+  assert_nfa_accept(indentifier_tests[1], indentifier_tests[2][1][0], indentifier_tests[2][1][1], indentifier_tests[2][1][2])
+def test_indentifier_tests_dfa_1():
+  """Matching an indetifier - input 1"""
+  assert_dfa_accept(indentifier_tests[1], indentifier_tests[2][1][0], indentifier_tests[2][1][1], indentifier_tests[2][1][2])
+def test_indentifier_tests_nfa_2():
   """Matching an indetifier - input 2"""
-  assert_nfa_accept(indentifier_tests[1], indentifier_tests[2][2][0], indentifier_tests[2][2][1])
-def test_star_tests_2_0():
+  assert_nfa_accept(indentifier_tests[1], indentifier_tests[2][2][0], indentifier_tests[2][2][1], indentifier_tests[2][2][2])
+def test_indentifier_tests_dfa_2():
+  """Matching an indetifier - input 2"""
+  assert_dfa_accept(indentifier_tests[1], indentifier_tests[2][2][0], indentifier_tests[2][2][1], indentifier_tests[2][2][2])
+def test_star_tests_2_nfa_0():
   """Kleene star tests (using string) - input 0"""
-  assert_nfa_accept(star_tests_2[1], star_tests_2[2][0][0], star_tests_2[2][0][1])
-def test_star_tests_2_1():
+  assert_nfa_accept(star_tests_2[1], star_tests_2[2][0][0], star_tests_2[2][0][1], star_tests_2[2][0][2])
+def test_star_tests_2_dfa_0():
+  """Kleene star tests (using string) - input 0"""
+  assert_dfa_accept(star_tests_2[1], star_tests_2[2][0][0], star_tests_2[2][0][1], star_tests_2[2][0][2])
+def test_star_tests_2_nfa_1():
   """Kleene star tests (using string) - input 1"""
-  assert_nfa_accept(star_tests_2[1], star_tests_2[2][1][0], star_tests_2[2][1][1])
-def test_star_tests_2_2():
+  assert_nfa_accept(star_tests_2[1], star_tests_2[2][1][0], star_tests_2[2][1][1], star_tests_2[2][1][2])
+def test_star_tests_2_dfa_1():
+  """Kleene star tests (using string) - input 1"""
+  assert_dfa_accept(star_tests_2[1], star_tests_2[2][1][0], star_tests_2[2][1][1], star_tests_2[2][1][2])
+def test_star_tests_2_nfa_2():
   """Kleene star tests (using string) - input 2"""
-  assert_nfa_accept(star_tests_2[1], star_tests_2[2][2][0], star_tests_2[2][2][1])
-def test_star_tests_2_3():
+  assert_nfa_accept(star_tests_2[1], star_tests_2[2][2][0], star_tests_2[2][2][1], star_tests_2[2][2][2])
+def test_star_tests_2_dfa_2():
+  """Kleene star tests (using string) - input 2"""
+  assert_dfa_accept(star_tests_2[1], star_tests_2[2][2][0], star_tests_2[2][2][1], star_tests_2[2][2][2])
+def test_star_tests_2_nfa_3():
   """Kleene star tests (using string) - input 3"""
-  assert_nfa_accept(star_tests_2[1], star_tests_2[2][3][0], star_tests_2[2][3][1])
-def test_alternative_tests_2_0():
+  assert_nfa_accept(star_tests_2[1], star_tests_2[2][3][0], star_tests_2[2][3][1], star_tests_2[2][3][2])
+def test_star_tests_2_dfa_3():
+  """Kleene star tests (using string) - input 3"""
+  assert_dfa_accept(star_tests_2[1], star_tests_2[2][3][0], star_tests_2[2][3][1], star_tests_2[2][3][2])
+def test_alternative_tests_2_nfa_0():
   """Alternative tests - input 0"""
-  assert_nfa_accept(alternative_tests_2[1], alternative_tests_2[2][0][0], alternative_tests_2[2][0][1])
-def test_alternative_tests_2_1():
+  assert_nfa_accept(alternative_tests_2[1], alternative_tests_2[2][0][0], alternative_tests_2[2][0][1], alternative_tests_2[2][0][2])
+def test_alternative_tests_2_dfa_0():
+  """Alternative tests - input 0"""
+  assert_dfa_accept(alternative_tests_2[1], alternative_tests_2[2][0][0], alternative_tests_2[2][0][1], alternative_tests_2[2][0][2])
+def test_alternative_tests_2_nfa_1():
   """Alternative tests - input 1"""
-  assert_nfa_accept(alternative_tests_2[1], alternative_tests_2[2][1][0], alternative_tests_2[2][1][1])
-def test_alternative_tests_2_2():
+  assert_nfa_accept(alternative_tests_2[1], alternative_tests_2[2][1][0], alternative_tests_2[2][1][1], alternative_tests_2[2][1][2])
+def test_alternative_tests_2_dfa_1():
+  """Alternative tests - input 1"""
+  assert_dfa_accept(alternative_tests_2[1], alternative_tests_2[2][1][0], alternative_tests_2[2][1][1], alternative_tests_2[2][1][2])
+def test_alternative_tests_2_nfa_2():
   """Alternative tests - input 2"""
-  assert_nfa_accept(alternative_tests_2[1], alternative_tests_2[2][2][0], alternative_tests_2[2][2][1])
-def test_alternative_tests_2_3():
+  assert_nfa_accept(alternative_tests_2[1], alternative_tests_2[2][2][0], alternative_tests_2[2][2][1], alternative_tests_2[2][2][2])
+def test_alternative_tests_2_dfa_2():
+  """Alternative tests - input 2"""
+  assert_dfa_accept(alternative_tests_2[1], alternative_tests_2[2][2][0], alternative_tests_2[2][2][1], alternative_tests_2[2][2][2])
+def test_alternative_tests_2_nfa_3():
   """Alternative tests - input 3"""
-  assert_nfa_accept(alternative_tests_2[1], alternative_tests_2[2][3][0], alternative_tests_2[2][3][1])
-def test_sequence_tests_2_0():
+  assert_nfa_accept(alternative_tests_2[1], alternative_tests_2[2][3][0], alternative_tests_2[2][3][1], alternative_tests_2[2][3][2])
+def test_alternative_tests_2_dfa_3():
+  """Alternative tests - input 3"""
+  assert_dfa_accept(alternative_tests_2[1], alternative_tests_2[2][3][0], alternative_tests_2[2][3][1], alternative_tests_2[2][3][2])
+def test_sequence_tests_2_nfa_0():
   """Sequence tests - input 0"""
-  assert_nfa_accept(sequence_tests_2[1], sequence_tests_2[2][0][0], sequence_tests_2[2][0][1])
-def test_sequence_tests_2_1():
+  assert_nfa_accept(sequence_tests_2[1], sequence_tests_2[2][0][0], sequence_tests_2[2][0][1], sequence_tests_2[2][0][2])
+def test_sequence_tests_2_dfa_0():
+  """Sequence tests - input 0"""
+  assert_dfa_accept(sequence_tests_2[1], sequence_tests_2[2][0][0], sequence_tests_2[2][0][1], sequence_tests_2[2][0][2])
+def test_sequence_tests_2_nfa_1():
   """Sequence tests - input 1"""
-  assert_nfa_accept(sequence_tests_2[1], sequence_tests_2[2][1][0], sequence_tests_2[2][1][1])
-def test_sequence_tests_2_2():
+  assert_nfa_accept(sequence_tests_2[1], sequence_tests_2[2][1][0], sequence_tests_2[2][1][1], sequence_tests_2[2][1][2])
+def test_sequence_tests_2_dfa_1():
+  """Sequence tests - input 1"""
+  assert_dfa_accept(sequence_tests_2[1], sequence_tests_2[2][1][0], sequence_tests_2[2][1][1], sequence_tests_2[2][1][2])
+def test_sequence_tests_2_nfa_2():
   """Sequence tests - input 2"""
-  assert_nfa_accept(sequence_tests_2[1], sequence_tests_2[2][2][0], sequence_tests_2[2][2][1])
-def test_sequence_tests_2_3():
+  assert_nfa_accept(sequence_tests_2[1], sequence_tests_2[2][2][0], sequence_tests_2[2][2][1], sequence_tests_2[2][2][2])
+def test_sequence_tests_2_dfa_2():
+  """Sequence tests - input 2"""
+  assert_dfa_accept(sequence_tests_2[1], sequence_tests_2[2][2][0], sequence_tests_2[2][2][1], sequence_tests_2[2][2][2])
+def test_sequence_tests_2_nfa_3():
   """Sequence tests - input 3"""
-  assert_nfa_accept(sequence_tests_2[1], sequence_tests_2[2][3][0], sequence_tests_2[2][3][1])
-def test_optional_tests_2_0():
+  assert_nfa_accept(sequence_tests_2[1], sequence_tests_2[2][3][0], sequence_tests_2[2][3][1], sequence_tests_2[2][3][2])
+def test_sequence_tests_2_dfa_3():
+  """Sequence tests - input 3"""
+  assert_dfa_accept(sequence_tests_2[1], sequence_tests_2[2][3][0], sequence_tests_2[2][3][1], sequence_tests_2[2][3][2])
+def test_optional_tests_2_nfa_0():
   """Optional tests - input 0"""
-  assert_nfa_accept(optional_tests_2[1], optional_tests_2[2][0][0], optional_tests_2[2][0][1])
-def test_optional_tests_2_1():
+  assert_nfa_accept(optional_tests_2[1], optional_tests_2[2][0][0], optional_tests_2[2][0][1], optional_tests_2[2][0][2])
+def test_optional_tests_2_dfa_0():
+  """Optional tests - input 0"""
+  assert_dfa_accept(optional_tests_2[1], optional_tests_2[2][0][0], optional_tests_2[2][0][1], optional_tests_2[2][0][2])
+def test_optional_tests_2_nfa_1():
   """Optional tests - input 1"""
-  assert_nfa_accept(optional_tests_2[1], optional_tests_2[2][1][0], optional_tests_2[2][1][1])
-def test_optional_tests_2_2():
+  assert_nfa_accept(optional_tests_2[1], optional_tests_2[2][1][0], optional_tests_2[2][1][1], optional_tests_2[2][1][2])
+def test_optional_tests_2_dfa_1():
+  """Optional tests - input 1"""
+  assert_dfa_accept(optional_tests_2[1], optional_tests_2[2][1][0], optional_tests_2[2][1][1], optional_tests_2[2][1][2])
+def test_optional_tests_2_nfa_2():
   """Optional tests - input 2"""
-  assert_nfa_accept(optional_tests_2[1], optional_tests_2[2][2][0], optional_tests_2[2][2][1])
-def test_c_identifier_tests_0():
+  assert_nfa_accept(optional_tests_2[1], optional_tests_2[2][2][0], optional_tests_2[2][2][1], optional_tests_2[2][2][2])
+def test_optional_tests_2_dfa_2():
+  """Optional tests - input 2"""
+  assert_dfa_accept(optional_tests_2[1], optional_tests_2[2][2][0], optional_tests_2[2][2][1], optional_tests_2[2][2][2])
+def test_c_identifier_tests_nfa_0():
   """Matching an indetifier - input 0"""
-  assert_nfa_accept(c_identifier_tests[1], c_identifier_tests[2][0][0], c_identifier_tests[2][0][1])
-def test_c_identifier_tests_1():
+  assert_nfa_accept(c_identifier_tests[1], c_identifier_tests[2][0][0], c_identifier_tests[2][0][1], c_identifier_tests[2][0][2])
+def test_c_identifier_tests_dfa_0():
+  """Matching an indetifier - input 0"""
+  assert_dfa_accept(c_identifier_tests[1], c_identifier_tests[2][0][0], c_identifier_tests[2][0][1], c_identifier_tests[2][0][2])
+def test_c_identifier_tests_nfa_1():
   """Matching an indetifier - input 1"""
-  assert_nfa_accept(c_identifier_tests[1], c_identifier_tests[2][1][0], c_identifier_tests[2][1][1])
-def test_c_identifier_tests_2():
+  assert_nfa_accept(c_identifier_tests[1], c_identifier_tests[2][1][0], c_identifier_tests[2][1][1], c_identifier_tests[2][1][2])
+def test_c_identifier_tests_dfa_1():
+  """Matching an indetifier - input 1"""
+  assert_dfa_accept(c_identifier_tests[1], c_identifier_tests[2][1][0], c_identifier_tests[2][1][1], c_identifier_tests[2][1][2])
+def test_c_identifier_tests_nfa_2():
   """Matching an indetifier - input 2"""
-  assert_nfa_accept(c_identifier_tests[1], c_identifier_tests[2][2][0], c_identifier_tests[2][2][1])
-def test_c_identifier_tests_3():
+  assert_nfa_accept(c_identifier_tests[1], c_identifier_tests[2][2][0], c_identifier_tests[2][2][1], c_identifier_tests[2][2][2])
+def test_c_identifier_tests_dfa_2():
+  """Matching an indetifier - input 2"""
+  assert_dfa_accept(c_identifier_tests[1], c_identifier_tests[2][2][0], c_identifier_tests[2][2][1], c_identifier_tests[2][2][2])
+def test_c_identifier_tests_nfa_3():
   """Matching an indetifier - input 3"""
-  assert_nfa_accept(c_identifier_tests[1], c_identifier_tests[2][3][0], c_identifier_tests[2][3][1])
-def test_predefined_alnum_tests_0():
+  assert_nfa_accept(c_identifier_tests[1], c_identifier_tests[2][3][0], c_identifier_tests[2][3][1], c_identifier_tests[2][3][2])
+def test_c_identifier_tests_dfa_3():
+  """Matching an indetifier - input 3"""
+  assert_dfa_accept(c_identifier_tests[1], c_identifier_tests[2][3][0], c_identifier_tests[2][3][1], c_identifier_tests[2][3][2])
+def test_predefined_alnum_tests_nfa_0():
   """Predefined character set 'alnum' - input 0"""
-  assert_nfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][0][0], predefined_alnum_tests[2][0][1])
-def test_predefined_alnum_tests_1():
+  assert_nfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][0][0], predefined_alnum_tests[2][0][1], predefined_alnum_tests[2][0][2])
+def test_predefined_alnum_tests_dfa_0():
+  """Predefined character set 'alnum' - input 0"""
+  assert_dfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][0][0], predefined_alnum_tests[2][0][1], predefined_alnum_tests[2][0][2])
+def test_predefined_alnum_tests_nfa_1():
   """Predefined character set 'alnum' - input 1"""
-  assert_nfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][1][0], predefined_alnum_tests[2][1][1])
-def test_predefined_alnum_tests_2():
+  assert_nfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][1][0], predefined_alnum_tests[2][1][1], predefined_alnum_tests[2][1][2])
+def test_predefined_alnum_tests_dfa_1():
+  """Predefined character set 'alnum' - input 1"""
+  assert_dfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][1][0], predefined_alnum_tests[2][1][1], predefined_alnum_tests[2][1][2])
+def test_predefined_alnum_tests_nfa_2():
   """Predefined character set 'alnum' - input 2"""
-  assert_nfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][2][0], predefined_alnum_tests[2][2][1])
-def test_predefined_alnum_tests_3():
+  assert_nfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][2][0], predefined_alnum_tests[2][2][1], predefined_alnum_tests[2][2][2])
+def test_predefined_alnum_tests_dfa_2():
+  """Predefined character set 'alnum' - input 2"""
+  assert_dfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][2][0], predefined_alnum_tests[2][2][1], predefined_alnum_tests[2][2][2])
+def test_predefined_alnum_tests_nfa_3():
   """Predefined character set 'alnum' - input 3"""
-  assert_nfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][3][0], predefined_alnum_tests[2][3][1])
-def test_predefined_alnum_tests_4():
+  assert_nfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][3][0], predefined_alnum_tests[2][3][1], predefined_alnum_tests[2][3][2])
+def test_predefined_alnum_tests_dfa_3():
+  """Predefined character set 'alnum' - input 3"""
+  assert_dfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][3][0], predefined_alnum_tests[2][3][1], predefined_alnum_tests[2][3][2])
+def test_predefined_alnum_tests_nfa_4():
   """Predefined character set 'alnum' - input 4"""
-  assert_nfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][4][0], predefined_alnum_tests[2][4][1])
-def test_predefined_alnum_tests_5():
+  assert_nfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][4][0], predefined_alnum_tests[2][4][1], predefined_alnum_tests[2][4][2])
+def test_predefined_alnum_tests_dfa_4():
+  """Predefined character set 'alnum' - input 4"""
+  assert_dfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][4][0], predefined_alnum_tests[2][4][1], predefined_alnum_tests[2][4][2])
+def test_predefined_alnum_tests_nfa_5():
   """Predefined character set 'alnum' - input 5"""
-  assert_nfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][5][0], predefined_alnum_tests[2][5][1])
-def test_predefined_alnum_tests_6():
+  assert_nfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][5][0], predefined_alnum_tests[2][5][1], predefined_alnum_tests[2][5][2])
+def test_predefined_alnum_tests_dfa_5():
+  """Predefined character set 'alnum' - input 5"""
+  assert_dfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][5][0], predefined_alnum_tests[2][5][1], predefined_alnum_tests[2][5][2])
+def test_predefined_alnum_tests_nfa_6():
   """Predefined character set 'alnum' - input 6"""
-  assert_nfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][6][0], predefined_alnum_tests[2][6][1])
-def test_predefined_alnum_tests_7():
+  assert_nfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][6][0], predefined_alnum_tests[2][6][1], predefined_alnum_tests[2][6][2])
+def test_predefined_alnum_tests_dfa_6():
+  """Predefined character set 'alnum' - input 6"""
+  assert_dfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][6][0], predefined_alnum_tests[2][6][1], predefined_alnum_tests[2][6][2])
+def test_predefined_alnum_tests_nfa_7():
   """Predefined character set 'alnum' - input 7"""
-  assert_nfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][7][0], predefined_alnum_tests[2][7][1])
-def test_predefined_alnum_tests_8():
+  assert_nfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][7][0], predefined_alnum_tests[2][7][1], predefined_alnum_tests[2][7][2])
+def test_predefined_alnum_tests_dfa_7():
+  """Predefined character set 'alnum' - input 7"""
+  assert_dfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][7][0], predefined_alnum_tests[2][7][1], predefined_alnum_tests[2][7][2])
+def test_predefined_alnum_tests_nfa_8():
   """Predefined character set 'alnum' - input 8"""
-  assert_nfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][8][0], predefined_alnum_tests[2][8][1])
-def test_predefined_alnum_tests_9():
+  assert_nfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][8][0], predefined_alnum_tests[2][8][1], predefined_alnum_tests[2][8][2])
+def test_predefined_alnum_tests_dfa_8():
+  """Predefined character set 'alnum' - input 8"""
+  assert_dfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][8][0], predefined_alnum_tests[2][8][1], predefined_alnum_tests[2][8][2])
+def test_predefined_alnum_tests_nfa_9():
   """Predefined character set 'alnum' - input 9"""
-  assert_nfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][9][0], predefined_alnum_tests[2][9][1])
-def test_predefined_alnum_tests_10():
+  assert_nfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][9][0], predefined_alnum_tests[2][9][1], predefined_alnum_tests[2][9][2])
+def test_predefined_alnum_tests_dfa_9():
+  """Predefined character set 'alnum' - input 9"""
+  assert_dfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][9][0], predefined_alnum_tests[2][9][1], predefined_alnum_tests[2][9][2])
+def test_predefined_alnum_tests_nfa_10():
   """Predefined character set 'alnum' - input 10"""
-  assert_nfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][10][0], predefined_alnum_tests[2][10][1])
-def test_predefined_alnum_tests_11():
+  assert_nfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][10][0], predefined_alnum_tests[2][10][1], predefined_alnum_tests[2][10][2])
+def test_predefined_alnum_tests_dfa_10():
+  """Predefined character set 'alnum' - input 10"""
+  assert_dfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][10][0], predefined_alnum_tests[2][10][1], predefined_alnum_tests[2][10][2])
+def test_predefined_alnum_tests_nfa_11():
   """Predefined character set 'alnum' - input 11"""
-  assert_nfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][11][0], predefined_alnum_tests[2][11][1])
-def test_predefined_alnum_tests_12():
+  assert_nfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][11][0], predefined_alnum_tests[2][11][1], predefined_alnum_tests[2][11][2])
+def test_predefined_alnum_tests_dfa_11():
+  """Predefined character set 'alnum' - input 11"""
+  assert_dfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][11][0], predefined_alnum_tests[2][11][1], predefined_alnum_tests[2][11][2])
+def test_predefined_alnum_tests_nfa_12():
   """Predefined character set 'alnum' - input 12"""
-  assert_nfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][12][0], predefined_alnum_tests[2][12][1])
-def test_predefined_alnum_tests_13():
+  assert_nfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][12][0], predefined_alnum_tests[2][12][1], predefined_alnum_tests[2][12][2])
+def test_predefined_alnum_tests_dfa_12():
+  """Predefined character set 'alnum' - input 12"""
+  assert_dfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][12][0], predefined_alnum_tests[2][12][1], predefined_alnum_tests[2][12][2])
+def test_predefined_alnum_tests_nfa_13():
   """Predefined character set 'alnum' - input 13"""
-  assert_nfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][13][0], predefined_alnum_tests[2][13][1])
-def test_predefined_alnum_tests_14():
+  assert_nfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][13][0], predefined_alnum_tests[2][13][1], predefined_alnum_tests[2][13][2])
+def test_predefined_alnum_tests_dfa_13():
+  """Predefined character set 'alnum' - input 13"""
+  assert_dfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][13][0], predefined_alnum_tests[2][13][1], predefined_alnum_tests[2][13][2])
+def test_predefined_alnum_tests_nfa_14():
   """Predefined character set 'alnum' - input 14"""
-  assert_nfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][14][0], predefined_alnum_tests[2][14][1])
-def test_predefined_alnum_tests_15():
+  assert_nfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][14][0], predefined_alnum_tests[2][14][1], predefined_alnum_tests[2][14][2])
+def test_predefined_alnum_tests_dfa_14():
+  """Predefined character set 'alnum' - input 14"""
+  assert_dfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][14][0], predefined_alnum_tests[2][14][1], predefined_alnum_tests[2][14][2])
+def test_predefined_alnum_tests_nfa_15():
   """Predefined character set 'alnum' - input 15"""
-  assert_nfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][15][0], predefined_alnum_tests[2][15][1])
-def test_predefined_alnum_tests_16():
+  assert_nfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][15][0], predefined_alnum_tests[2][15][1], predefined_alnum_tests[2][15][2])
+def test_predefined_alnum_tests_dfa_15():
+  """Predefined character set 'alnum' - input 15"""
+  assert_dfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][15][0], predefined_alnum_tests[2][15][1], predefined_alnum_tests[2][15][2])
+def test_predefined_alnum_tests_nfa_16():
   """Predefined character set 'alnum' - input 16"""
-  assert_nfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][16][0], predefined_alnum_tests[2][16][1])
-def test_predefined_alnum_tests_17():
+  assert_nfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][16][0], predefined_alnum_tests[2][16][1], predefined_alnum_tests[2][16][2])
+def test_predefined_alnum_tests_dfa_16():
+  """Predefined character set 'alnum' - input 16"""
+  assert_dfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][16][0], predefined_alnum_tests[2][16][1], predefined_alnum_tests[2][16][2])
+def test_predefined_alnum_tests_nfa_17():
   """Predefined character set 'alnum' - input 17"""
-  assert_nfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][17][0], predefined_alnum_tests[2][17][1])
-def test_predefined_alnum_tests_18():
+  assert_nfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][17][0], predefined_alnum_tests[2][17][1], predefined_alnum_tests[2][17][2])
+def test_predefined_alnum_tests_dfa_17():
+  """Predefined character set 'alnum' - input 17"""
+  assert_dfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][17][0], predefined_alnum_tests[2][17][1], predefined_alnum_tests[2][17][2])
+def test_predefined_alnum_tests_nfa_18():
   """Predefined character set 'alnum' - input 18"""
-  assert_nfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][18][0], predefined_alnum_tests[2][18][1])
-def test_predefined_alnum_tests_19():
+  assert_nfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][18][0], predefined_alnum_tests[2][18][1], predefined_alnum_tests[2][18][2])
+def test_predefined_alnum_tests_dfa_18():
+  """Predefined character set 'alnum' - input 18"""
+  assert_dfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][18][0], predefined_alnum_tests[2][18][1], predefined_alnum_tests[2][18][2])
+def test_predefined_alnum_tests_nfa_19():
   """Predefined character set 'alnum' - input 19"""
-  assert_nfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][19][0], predefined_alnum_tests[2][19][1])
-def test_predefined_alnum_tests_20():
+  assert_nfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][19][0], predefined_alnum_tests[2][19][1], predefined_alnum_tests[2][19][2])
+def test_predefined_alnum_tests_dfa_19():
+  """Predefined character set 'alnum' - input 19"""
+  assert_dfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][19][0], predefined_alnum_tests[2][19][1], predefined_alnum_tests[2][19][2])
+def test_predefined_alnum_tests_nfa_20():
   """Predefined character set 'alnum' - input 20"""
-  assert_nfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][20][0], predefined_alnum_tests[2][20][1])
-def test_predefined_alnum_tests_21():
+  assert_nfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][20][0], predefined_alnum_tests[2][20][1], predefined_alnum_tests[2][20][2])
+def test_predefined_alnum_tests_dfa_20():
+  """Predefined character set 'alnum' - input 20"""
+  assert_dfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][20][0], predefined_alnum_tests[2][20][1], predefined_alnum_tests[2][20][2])
+def test_predefined_alnum_tests_nfa_21():
   """Predefined character set 'alnum' - input 21"""
-  assert_nfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][21][0], predefined_alnum_tests[2][21][1])
-def test_predefined_alnum_tests_22():
+  assert_nfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][21][0], predefined_alnum_tests[2][21][1], predefined_alnum_tests[2][21][2])
+def test_predefined_alnum_tests_dfa_21():
+  """Predefined character set 'alnum' - input 21"""
+  assert_dfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][21][0], predefined_alnum_tests[2][21][1], predefined_alnum_tests[2][21][2])
+def test_predefined_alnum_tests_nfa_22():
   """Predefined character set 'alnum' - input 22"""
-  assert_nfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][22][0], predefined_alnum_tests[2][22][1])
-def test_predefined_alnum_tests_23():
+  assert_nfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][22][0], predefined_alnum_tests[2][22][1], predefined_alnum_tests[2][22][2])
+def test_predefined_alnum_tests_dfa_22():
+  """Predefined character set 'alnum' - input 22"""
+  assert_dfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][22][0], predefined_alnum_tests[2][22][1], predefined_alnum_tests[2][22][2])
+def test_predefined_alnum_tests_nfa_23():
   """Predefined character set 'alnum' - input 23"""
-  assert_nfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][23][0], predefined_alnum_tests[2][23][1])
-def test_predefined_alnum_tests_24():
+  assert_nfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][23][0], predefined_alnum_tests[2][23][1], predefined_alnum_tests[2][23][2])
+def test_predefined_alnum_tests_dfa_23():
+  """Predefined character set 'alnum' - input 23"""
+  assert_dfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][23][0], predefined_alnum_tests[2][23][1], predefined_alnum_tests[2][23][2])
+def test_predefined_alnum_tests_nfa_24():
   """Predefined character set 'alnum' - input 24"""
-  assert_nfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][24][0], predefined_alnum_tests[2][24][1])
-def test_predefined_alnum_tests_25():
+  assert_nfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][24][0], predefined_alnum_tests[2][24][1], predefined_alnum_tests[2][24][2])
+def test_predefined_alnum_tests_dfa_24():
+  """Predefined character set 'alnum' - input 24"""
+  assert_dfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][24][0], predefined_alnum_tests[2][24][1], predefined_alnum_tests[2][24][2])
+def test_predefined_alnum_tests_nfa_25():
   """Predefined character set 'alnum' - input 25"""
-  assert_nfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][25][0], predefined_alnum_tests[2][25][1])
-def test_predefined_alnum_tests_26():
+  assert_nfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][25][0], predefined_alnum_tests[2][25][1], predefined_alnum_tests[2][25][2])
+def test_predefined_alnum_tests_dfa_25():
+  """Predefined character set 'alnum' - input 25"""
+  assert_dfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][25][0], predefined_alnum_tests[2][25][1], predefined_alnum_tests[2][25][2])
+def test_predefined_alnum_tests_nfa_26():
   """Predefined character set 'alnum' - input 26"""
-  assert_nfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][26][0], predefined_alnum_tests[2][26][1])
-def test_predefined_alnum_tests_27():
+  assert_nfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][26][0], predefined_alnum_tests[2][26][1], predefined_alnum_tests[2][26][2])
+def test_predefined_alnum_tests_dfa_26():
+  """Predefined character set 'alnum' - input 26"""
+  assert_dfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][26][0], predefined_alnum_tests[2][26][1], predefined_alnum_tests[2][26][2])
+def test_predefined_alnum_tests_nfa_27():
   """Predefined character set 'alnum' - input 27"""
-  assert_nfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][27][0], predefined_alnum_tests[2][27][1])
-def test_predefined_alnum_tests_28():
+  assert_nfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][27][0], predefined_alnum_tests[2][27][1], predefined_alnum_tests[2][27][2])
+def test_predefined_alnum_tests_dfa_27():
+  """Predefined character set 'alnum' - input 27"""
+  assert_dfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][27][0], predefined_alnum_tests[2][27][1], predefined_alnum_tests[2][27][2])
+def test_predefined_alnum_tests_nfa_28():
   """Predefined character set 'alnum' - input 28"""
-  assert_nfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][28][0], predefined_alnum_tests[2][28][1])
-def test_predefined_alnum_tests_29():
+  assert_nfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][28][0], predefined_alnum_tests[2][28][1], predefined_alnum_tests[2][28][2])
+def test_predefined_alnum_tests_dfa_28():
+  """Predefined character set 'alnum' - input 28"""
+  assert_dfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][28][0], predefined_alnum_tests[2][28][1], predefined_alnum_tests[2][28][2])
+def test_predefined_alnum_tests_nfa_29():
   """Predefined character set 'alnum' - input 29"""
-  assert_nfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][29][0], predefined_alnum_tests[2][29][1])
-def test_predefined_alnum_tests_30():
+  assert_nfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][29][0], predefined_alnum_tests[2][29][1], predefined_alnum_tests[2][29][2])
+def test_predefined_alnum_tests_dfa_29():
+  """Predefined character set 'alnum' - input 29"""
+  assert_dfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][29][0], predefined_alnum_tests[2][29][1], predefined_alnum_tests[2][29][2])
+def test_predefined_alnum_tests_nfa_30():
   """Predefined character set 'alnum' - input 30"""
-  assert_nfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][30][0], predefined_alnum_tests[2][30][1])
-def test_predefined_alnum_tests_31():
+  assert_nfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][30][0], predefined_alnum_tests[2][30][1], predefined_alnum_tests[2][30][2])
+def test_predefined_alnum_tests_dfa_30():
+  """Predefined character set 'alnum' - input 30"""
+  assert_dfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][30][0], predefined_alnum_tests[2][30][1], predefined_alnum_tests[2][30][2])
+def test_predefined_alnum_tests_nfa_31():
   """Predefined character set 'alnum' - input 31"""
-  assert_nfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][31][0], predefined_alnum_tests[2][31][1])
-def test_predefined_alnum_tests_32():
+  assert_nfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][31][0], predefined_alnum_tests[2][31][1], predefined_alnum_tests[2][31][2])
+def test_predefined_alnum_tests_dfa_31():
+  """Predefined character set 'alnum' - input 31"""
+  assert_dfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][31][0], predefined_alnum_tests[2][31][1], predefined_alnum_tests[2][31][2])
+def test_predefined_alnum_tests_nfa_32():
   """Predefined character set 'alnum' - input 32"""
-  assert_nfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][32][0], predefined_alnum_tests[2][32][1])
-def test_predefined_alnum_tests_33():
+  assert_nfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][32][0], predefined_alnum_tests[2][32][1], predefined_alnum_tests[2][32][2])
+def test_predefined_alnum_tests_dfa_32():
+  """Predefined character set 'alnum' - input 32"""
+  assert_dfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][32][0], predefined_alnum_tests[2][32][1], predefined_alnum_tests[2][32][2])
+def test_predefined_alnum_tests_nfa_33():
   """Predefined character set 'alnum' - input 33"""
-  assert_nfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][33][0], predefined_alnum_tests[2][33][1])
-def test_predefined_alnum_tests_34():
+  assert_nfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][33][0], predefined_alnum_tests[2][33][1], predefined_alnum_tests[2][33][2])
+def test_predefined_alnum_tests_dfa_33():
+  """Predefined character set 'alnum' - input 33"""
+  assert_dfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][33][0], predefined_alnum_tests[2][33][1], predefined_alnum_tests[2][33][2])
+def test_predefined_alnum_tests_nfa_34():
   """Predefined character set 'alnum' - input 34"""
-  assert_nfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][34][0], predefined_alnum_tests[2][34][1])
-def test_predefined_alnum_tests_35():
+  assert_nfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][34][0], predefined_alnum_tests[2][34][1], predefined_alnum_tests[2][34][2])
+def test_predefined_alnum_tests_dfa_34():
+  """Predefined character set 'alnum' - input 34"""
+  assert_dfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][34][0], predefined_alnum_tests[2][34][1], predefined_alnum_tests[2][34][2])
+def test_predefined_alnum_tests_nfa_35():
   """Predefined character set 'alnum' - input 35"""
-  assert_nfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][35][0], predefined_alnum_tests[2][35][1])
-def test_c_keywords_and_identifier_tests_0():
+  assert_nfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][35][0], predefined_alnum_tests[2][35][1], predefined_alnum_tests[2][35][2])
+def test_predefined_alnum_tests_dfa_35():
+  """Predefined character set 'alnum' - input 35"""
+  assert_dfa_accept(predefined_alnum_tests[1], predefined_alnum_tests[2][35][0], predefined_alnum_tests[2][35][1], predefined_alnum_tests[2][35][2])
+def test_c_keywords_and_identifier_tests_nfa_0():
   """C language keywords and idenfier - input 0"""
-  assert_nfa_accept(c_keywords_and_identifier_tests[1], c_keywords_and_identifier_tests[2][0][0], c_keywords_and_identifier_tests[2][0][1])
-def test_c_keywords_and_identifier_tests_1():
+  assert_nfa_accept(c_keywords_and_identifier_tests[1], c_keywords_and_identifier_tests[2][0][0], c_keywords_and_identifier_tests[2][0][1], c_keywords_and_identifier_tests[2][0][2])
+def test_c_keywords_and_identifier_tests_dfa_0():
+  """C language keywords and idenfier - input 0"""
+  assert_dfa_accept(c_keywords_and_identifier_tests[1], c_keywords_and_identifier_tests[2][0][0], c_keywords_and_identifier_tests[2][0][1], c_keywords_and_identifier_tests[2][0][2])
+def test_c_keywords_and_identifier_tests_nfa_1():
   """C language keywords and idenfier - input 1"""
-  assert_nfa_accept(c_keywords_and_identifier_tests[1], c_keywords_and_identifier_tests[2][1][0], c_keywords_and_identifier_tests[2][1][1])
-def test_c_keywords_and_identifier_tests_2():
+  assert_nfa_accept(c_keywords_and_identifier_tests[1], c_keywords_and_identifier_tests[2][1][0], c_keywords_and_identifier_tests[2][1][1], c_keywords_and_identifier_tests[2][1][2])
+def test_c_keywords_and_identifier_tests_dfa_1():
+  """C language keywords and idenfier - input 1"""
+  assert_dfa_accept(c_keywords_and_identifier_tests[1], c_keywords_and_identifier_tests[2][1][0], c_keywords_and_identifier_tests[2][1][1], c_keywords_and_identifier_tests[2][1][2])
+def test_c_keywords_and_identifier_tests_nfa_2():
   """C language keywords and idenfier - input 2"""
-  assert_nfa_accept(c_keywords_and_identifier_tests[1], c_keywords_and_identifier_tests[2][2][0], c_keywords_and_identifier_tests[2][2][1])
-def test_integer_const_tests_0():
+  assert_nfa_accept(c_keywords_and_identifier_tests[1], c_keywords_and_identifier_tests[2][2][0], c_keywords_and_identifier_tests[2][2][1], c_keywords_and_identifier_tests[2][2][2])
+def test_c_keywords_and_identifier_tests_dfa_2():
+  """C language keywords and idenfier - input 2"""
+  assert_dfa_accept(c_keywords_and_identifier_tests[1], c_keywords_and_identifier_tests[2][2][0], c_keywords_and_identifier_tests[2][2][1], c_keywords_and_identifier_tests[2][2][2])
+def test_integer_const_tests_nfa_0():
   """Integer constant tests - input 0"""
-  assert_nfa_accept(integer_const_tests[1], integer_const_tests[2][0][0], integer_const_tests[2][0][1])
-def test_integer_const_tests_1():
+  assert_nfa_accept(integer_const_tests[1], integer_const_tests[2][0][0], integer_const_tests[2][0][1], integer_const_tests[2][0][2])
+def test_integer_const_tests_dfa_0():
+  """Integer constant tests - input 0"""
+  assert_dfa_accept(integer_const_tests[1], integer_const_tests[2][0][0], integer_const_tests[2][0][1], integer_const_tests[2][0][2])
+def test_integer_const_tests_nfa_1():
   """Integer constant tests - input 1"""
-  assert_nfa_accept(integer_const_tests[1], integer_const_tests[2][1][0], integer_const_tests[2][1][1])
-def test_integer_const_tests_2():
+  assert_nfa_accept(integer_const_tests[1], integer_const_tests[2][1][0], integer_const_tests[2][1][1], integer_const_tests[2][1][2])
+def test_integer_const_tests_dfa_1():
+  """Integer constant tests - input 1"""
+  assert_dfa_accept(integer_const_tests[1], integer_const_tests[2][1][0], integer_const_tests[2][1][1], integer_const_tests[2][1][2])
+def test_integer_const_tests_nfa_2():
   """Integer constant tests - input 2"""
-  assert_nfa_accept(integer_const_tests[1], integer_const_tests[2][2][0], integer_const_tests[2][2][1])
-def test_integer_const_tests_3():
+  assert_nfa_accept(integer_const_tests[1], integer_const_tests[2][2][0], integer_const_tests[2][2][1], integer_const_tests[2][2][2])
+def test_integer_const_tests_dfa_2():
+  """Integer constant tests - input 2"""
+  assert_dfa_accept(integer_const_tests[1], integer_const_tests[2][2][0], integer_const_tests[2][2][1], integer_const_tests[2][2][2])
+def test_integer_const_tests_nfa_3():
   """Integer constant tests - input 3"""
-  assert_nfa_accept(integer_const_tests[1], integer_const_tests[2][3][0], integer_const_tests[2][3][1])
-def test_integer_const_tests_4():
+  assert_nfa_accept(integer_const_tests[1], integer_const_tests[2][3][0], integer_const_tests[2][3][1], integer_const_tests[2][3][2])
+def test_integer_const_tests_dfa_3():
+  """Integer constant tests - input 3"""
+  assert_dfa_accept(integer_const_tests[1], integer_const_tests[2][3][0], integer_const_tests[2][3][1], integer_const_tests[2][3][2])
+def test_integer_const_tests_nfa_4():
   """Integer constant tests - input 4"""
-  assert_nfa_accept(integer_const_tests[1], integer_const_tests[2][4][0], integer_const_tests[2][4][1])
-def test_integer_const_tests_5():
+  assert_nfa_accept(integer_const_tests[1], integer_const_tests[2][4][0], integer_const_tests[2][4][1], integer_const_tests[2][4][2])
+def test_integer_const_tests_dfa_4():
+  """Integer constant tests - input 4"""
+  assert_dfa_accept(integer_const_tests[1], integer_const_tests[2][4][0], integer_const_tests[2][4][1], integer_const_tests[2][4][2])
+def test_integer_const_tests_nfa_5():
   """Integer constant tests - input 5"""
-  assert_nfa_accept(integer_const_tests[1], integer_const_tests[2][5][0], integer_const_tests[2][5][1])
-def test_integer_const_tests_6():
+  assert_nfa_accept(integer_const_tests[1], integer_const_tests[2][5][0], integer_const_tests[2][5][1], integer_const_tests[2][5][2])
+def test_integer_const_tests_dfa_5():
+  """Integer constant tests - input 5"""
+  assert_dfa_accept(integer_const_tests[1], integer_const_tests[2][5][0], integer_const_tests[2][5][1], integer_const_tests[2][5][2])
+def test_integer_const_tests_nfa_6():
   """Integer constant tests - input 6"""
-  assert_nfa_accept(integer_const_tests[1], integer_const_tests[2][6][0], integer_const_tests[2][6][1])
-def test_integer_const_tests_7():
+  assert_nfa_accept(integer_const_tests[1], integer_const_tests[2][6][0], integer_const_tests[2][6][1], integer_const_tests[2][6][2])
+def test_integer_const_tests_dfa_6():
+  """Integer constant tests - input 6"""
+  assert_dfa_accept(integer_const_tests[1], integer_const_tests[2][6][0], integer_const_tests[2][6][1], integer_const_tests[2][6][2])
+def test_integer_const_tests_nfa_7():
   """Integer constant tests - input 7"""
-  assert_nfa_accept(integer_const_tests[1], integer_const_tests[2][7][0], integer_const_tests[2][7][1])
-def test_integer_const_tests_8():
+  assert_nfa_accept(integer_const_tests[1], integer_const_tests[2][7][0], integer_const_tests[2][7][1], integer_const_tests[2][7][2])
+def test_integer_const_tests_dfa_7():
+  """Integer constant tests - input 7"""
+  assert_dfa_accept(integer_const_tests[1], integer_const_tests[2][7][0], integer_const_tests[2][7][1], integer_const_tests[2][7][2])
+def test_integer_const_tests_nfa_8():
   """Integer constant tests - input 8"""
-  assert_nfa_accept(integer_const_tests[1], integer_const_tests[2][8][0], integer_const_tests[2][8][1])
-def test_integer_const_tests_9():
+  assert_nfa_accept(integer_const_tests[1], integer_const_tests[2][8][0], integer_const_tests[2][8][1], integer_const_tests[2][8][2])
+def test_integer_const_tests_dfa_8():
+  """Integer constant tests - input 8"""
+  assert_dfa_accept(integer_const_tests[1], integer_const_tests[2][8][0], integer_const_tests[2][8][1], integer_const_tests[2][8][2])
+def test_integer_const_tests_nfa_9():
   """Integer constant tests - input 9"""
-  assert_nfa_accept(integer_const_tests[1], integer_const_tests[2][9][0], integer_const_tests[2][9][1])
-def test_integer_const_tests_10():
+  assert_nfa_accept(integer_const_tests[1], integer_const_tests[2][9][0], integer_const_tests[2][9][1], integer_const_tests[2][9][2])
+def test_integer_const_tests_dfa_9():
+  """Integer constant tests - input 9"""
+  assert_dfa_accept(integer_const_tests[1], integer_const_tests[2][9][0], integer_const_tests[2][9][1], integer_const_tests[2][9][2])
+def test_integer_const_tests_nfa_10():
   """Integer constant tests - input 10"""
-  assert_nfa_accept(integer_const_tests[1], integer_const_tests[2][10][0], integer_const_tests[2][10][1])
-def test_integer_const_tests_11():
+  assert_nfa_accept(integer_const_tests[1], integer_const_tests[2][10][0], integer_const_tests[2][10][1], integer_const_tests[2][10][2])
+def test_integer_const_tests_dfa_10():
+  """Integer constant tests - input 10"""
+  assert_dfa_accept(integer_const_tests[1], integer_const_tests[2][10][0], integer_const_tests[2][10][1], integer_const_tests[2][10][2])
+def test_integer_const_tests_nfa_11():
   """Integer constant tests - input 11"""
-  assert_nfa_accept(integer_const_tests[1], integer_const_tests[2][11][0], integer_const_tests[2][11][1])
-def test_integer_const_tests_12():
+  assert_nfa_accept(integer_const_tests[1], integer_const_tests[2][11][0], integer_const_tests[2][11][1], integer_const_tests[2][11][2])
+def test_integer_const_tests_dfa_11():
+  """Integer constant tests - input 11"""
+  assert_dfa_accept(integer_const_tests[1], integer_const_tests[2][11][0], integer_const_tests[2][11][1], integer_const_tests[2][11][2])
+def test_integer_const_tests_nfa_12():
   """Integer constant tests - input 12"""
-  assert_nfa_accept(integer_const_tests[1], integer_const_tests[2][12][0], integer_const_tests[2][12][1])
-def test_integer_const_tests_13():
+  assert_nfa_accept(integer_const_tests[1], integer_const_tests[2][12][0], integer_const_tests[2][12][1], integer_const_tests[2][12][2])
+def test_integer_const_tests_dfa_12():
+  """Integer constant tests - input 12"""
+  assert_dfa_accept(integer_const_tests[1], integer_const_tests[2][12][0], integer_const_tests[2][12][1], integer_const_tests[2][12][2])
+def test_integer_const_tests_nfa_13():
   """Integer constant tests - input 13"""
-  assert_nfa_accept(integer_const_tests[1], integer_const_tests[2][13][0], integer_const_tests[2][13][1])
-def test_integer_const_tests_14():
+  assert_nfa_accept(integer_const_tests[1], integer_const_tests[2][13][0], integer_const_tests[2][13][1], integer_const_tests[2][13][2])
+def test_integer_const_tests_dfa_13():
+  """Integer constant tests - input 13"""
+  assert_dfa_accept(integer_const_tests[1], integer_const_tests[2][13][0], integer_const_tests[2][13][1], integer_const_tests[2][13][2])
+def test_integer_const_tests_nfa_14():
   """Integer constant tests - input 14"""
-  assert_nfa_accept(integer_const_tests[1], integer_const_tests[2][14][0], integer_const_tests[2][14][1])
-def test_integer_const_tests_15():
+  assert_nfa_accept(integer_const_tests[1], integer_const_tests[2][14][0], integer_const_tests[2][14][1], integer_const_tests[2][14][2])
+def test_integer_const_tests_dfa_14():
+  """Integer constant tests - input 14"""
+  assert_dfa_accept(integer_const_tests[1], integer_const_tests[2][14][0], integer_const_tests[2][14][1], integer_const_tests[2][14][2])
+def test_integer_const_tests_nfa_15():
   """Integer constant tests - input 15"""
-  assert_nfa_accept(integer_const_tests[1], integer_const_tests[2][15][0], integer_const_tests[2][15][1])
-def test_integer_const_tests_16():
+  assert_nfa_accept(integer_const_tests[1], integer_const_tests[2][15][0], integer_const_tests[2][15][1], integer_const_tests[2][15][2])
+def test_integer_const_tests_dfa_15():
+  """Integer constant tests - input 15"""
+  assert_dfa_accept(integer_const_tests[1], integer_const_tests[2][15][0], integer_const_tests[2][15][1], integer_const_tests[2][15][2])
+def test_integer_const_tests_nfa_16():
   """Integer constant tests - input 16"""
-  assert_nfa_accept(integer_const_tests[1], integer_const_tests[2][16][0], integer_const_tests[2][16][1])
-def test_float_or_integer_const_tests_0():
+  assert_nfa_accept(integer_const_tests[1], integer_const_tests[2][16][0], integer_const_tests[2][16][1], integer_const_tests[2][16][2])
+def test_integer_const_tests_dfa_16():
+  """Integer constant tests - input 16"""
+  assert_dfa_accept(integer_const_tests[1], integer_const_tests[2][16][0], integer_const_tests[2][16][1], integer_const_tests[2][16][2])
+def test_float_or_integer_const_tests_nfa_0():
   """Float or Integer constant tests - input 0"""
-  assert_nfa_accept(float_or_integer_const_tests[1], float_or_integer_const_tests[2][0][0], float_or_integer_const_tests[2][0][1])
-def test_float_or_integer_const_tests_1():
+  assert_nfa_accept(float_or_integer_const_tests[1], float_or_integer_const_tests[2][0][0], float_or_integer_const_tests[2][0][1], float_or_integer_const_tests[2][0][2])
+def test_float_or_integer_const_tests_dfa_0():
+  """Float or Integer constant tests - input 0"""
+  assert_dfa_accept(float_or_integer_const_tests[1], float_or_integer_const_tests[2][0][0], float_or_integer_const_tests[2][0][1], float_or_integer_const_tests[2][0][2])
+def test_float_or_integer_const_tests_nfa_1():
   """Float or Integer constant tests - input 1"""
-  assert_nfa_accept(float_or_integer_const_tests[1], float_or_integer_const_tests[2][1][0], float_or_integer_const_tests[2][1][1])
-def test_float_or_integer_const_tests_2():
+  assert_nfa_accept(float_or_integer_const_tests[1], float_or_integer_const_tests[2][1][0], float_or_integer_const_tests[2][1][1], float_or_integer_const_tests[2][1][2])
+def test_float_or_integer_const_tests_dfa_1():
+  """Float or Integer constant tests - input 1"""
+  assert_dfa_accept(float_or_integer_const_tests[1], float_or_integer_const_tests[2][1][0], float_or_integer_const_tests[2][1][1], float_or_integer_const_tests[2][1][2])
+def test_float_or_integer_const_tests_nfa_2():
   """Float or Integer constant tests - input 2"""
-  assert_nfa_accept(float_or_integer_const_tests[1], float_or_integer_const_tests[2][2][0], float_or_integer_const_tests[2][2][1])
-def test_float_or_integer_const_tests_3():
+  assert_nfa_accept(float_or_integer_const_tests[1], float_or_integer_const_tests[2][2][0], float_or_integer_const_tests[2][2][1], float_or_integer_const_tests[2][2][2])
+def test_float_or_integer_const_tests_dfa_2():
+  """Float or Integer constant tests - input 2"""
+  assert_dfa_accept(float_or_integer_const_tests[1], float_or_integer_const_tests[2][2][0], float_or_integer_const_tests[2][2][1], float_or_integer_const_tests[2][2][2])
+def test_float_or_integer_const_tests_nfa_3():
   """Float or Integer constant tests - input 3"""
-  assert_nfa_accept(float_or_integer_const_tests[1], float_or_integer_const_tests[2][3][0], float_or_integer_const_tests[2][3][1])
-def test_float_or_integer_const_tests_4():
+  assert_nfa_accept(float_or_integer_const_tests[1], float_or_integer_const_tests[2][3][0], float_or_integer_const_tests[2][3][1], float_or_integer_const_tests[2][3][2])
+def test_float_or_integer_const_tests_dfa_3():
+  """Float or Integer constant tests - input 3"""
+  assert_dfa_accept(float_or_integer_const_tests[1], float_or_integer_const_tests[2][3][0], float_or_integer_const_tests[2][3][1], float_or_integer_const_tests[2][3][2])
+def test_float_or_integer_const_tests_nfa_4():
   """Float or Integer constant tests - input 4"""
-  assert_nfa_accept(float_or_integer_const_tests[1], float_or_integer_const_tests[2][4][0], float_or_integer_const_tests[2][4][1])
-def test_float_or_integer_const_tests_5():
+  assert_nfa_accept(float_or_integer_const_tests[1], float_or_integer_const_tests[2][4][0], float_or_integer_const_tests[2][4][1], float_or_integer_const_tests[2][4][2])
+def test_float_or_integer_const_tests_dfa_4():
+  """Float or Integer constant tests - input 4"""
+  assert_dfa_accept(float_or_integer_const_tests[1], float_or_integer_const_tests[2][4][0], float_or_integer_const_tests[2][4][1], float_or_integer_const_tests[2][4][2])
+def test_float_or_integer_const_tests_nfa_5():
   """Float or Integer constant tests - input 5"""
-  assert_nfa_accept(float_or_integer_const_tests[1], float_or_integer_const_tests[2][5][0], float_or_integer_const_tests[2][5][1])
-def test_float_or_integer_const_tests_6():
+  assert_nfa_accept(float_or_integer_const_tests[1], float_or_integer_const_tests[2][5][0], float_or_integer_const_tests[2][5][1], float_or_integer_const_tests[2][5][2])
+def test_float_or_integer_const_tests_dfa_5():
+  """Float or Integer constant tests - input 5"""
+  assert_dfa_accept(float_or_integer_const_tests[1], float_or_integer_const_tests[2][5][0], float_or_integer_const_tests[2][5][1], float_or_integer_const_tests[2][5][2])
+def test_float_or_integer_const_tests_nfa_6():
   """Float or Integer constant tests - input 6"""
-  assert_nfa_accept(float_or_integer_const_tests[1], float_or_integer_const_tests[2][6][0], float_or_integer_const_tests[2][6][1])
-def test_float_or_integer_const_tests_7():
+  assert_nfa_accept(float_or_integer_const_tests[1], float_or_integer_const_tests[2][6][0], float_or_integer_const_tests[2][6][1], float_or_integer_const_tests[2][6][2])
+def test_float_or_integer_const_tests_dfa_6():
+  """Float or Integer constant tests - input 6"""
+  assert_dfa_accept(float_or_integer_const_tests[1], float_or_integer_const_tests[2][6][0], float_or_integer_const_tests[2][6][1], float_or_integer_const_tests[2][6][2])
+def test_float_or_integer_const_tests_nfa_7():
   """Float or Integer constant tests - input 7"""
-  assert_nfa_accept(float_or_integer_const_tests[1], float_or_integer_const_tests[2][7][0], float_or_integer_const_tests[2][7][1])
-def test_float_or_integer_const_tests_8():
+  assert_nfa_accept(float_or_integer_const_tests[1], float_or_integer_const_tests[2][7][0], float_or_integer_const_tests[2][7][1], float_or_integer_const_tests[2][7][2])
+def test_float_or_integer_const_tests_dfa_7():
+  """Float or Integer constant tests - input 7"""
+  assert_dfa_accept(float_or_integer_const_tests[1], float_or_integer_const_tests[2][7][0], float_or_integer_const_tests[2][7][1], float_or_integer_const_tests[2][7][2])
+def test_float_or_integer_const_tests_nfa_8():
   """Float or Integer constant tests - input 8"""
-  assert_nfa_accept(float_or_integer_const_tests[1], float_or_integer_const_tests[2][8][0], float_or_integer_const_tests[2][8][1])
-def test_float_or_integer_const_tests_9():
+  assert_nfa_accept(float_or_integer_const_tests[1], float_or_integer_const_tests[2][8][0], float_or_integer_const_tests[2][8][1], float_or_integer_const_tests[2][8][2])
+def test_float_or_integer_const_tests_dfa_8():
+  """Float or Integer constant tests - input 8"""
+  assert_dfa_accept(float_or_integer_const_tests[1], float_or_integer_const_tests[2][8][0], float_or_integer_const_tests[2][8][1], float_or_integer_const_tests[2][8][2])
+def test_float_or_integer_const_tests_nfa_9():
   """Float or Integer constant tests - input 9"""
-  assert_nfa_accept(float_or_integer_const_tests[1], float_or_integer_const_tests[2][9][0], float_or_integer_const_tests[2][9][1])
-def test_float_or_integer_const_tests_10():
+  assert_nfa_accept(float_or_integer_const_tests[1], float_or_integer_const_tests[2][9][0], float_or_integer_const_tests[2][9][1], float_or_integer_const_tests[2][9][2])
+def test_float_or_integer_const_tests_dfa_9():
+  """Float or Integer constant tests - input 9"""
+  assert_dfa_accept(float_or_integer_const_tests[1], float_or_integer_const_tests[2][9][0], float_or_integer_const_tests[2][9][1], float_or_integer_const_tests[2][9][2])
+def test_float_or_integer_const_tests_nfa_10():
   """Float or Integer constant tests - input 10"""
-  assert_nfa_accept(float_or_integer_const_tests[1], float_or_integer_const_tests[2][10][0], float_or_integer_const_tests[2][10][1])
-def test_float_or_integer_const_tests_11():
+  assert_nfa_accept(float_or_integer_const_tests[1], float_or_integer_const_tests[2][10][0], float_or_integer_const_tests[2][10][1], float_or_integer_const_tests[2][10][2])
+def test_float_or_integer_const_tests_dfa_10():
+  """Float or Integer constant tests - input 10"""
+  assert_dfa_accept(float_or_integer_const_tests[1], float_or_integer_const_tests[2][10][0], float_or_integer_const_tests[2][10][1], float_or_integer_const_tests[2][10][2])
+def test_float_or_integer_const_tests_nfa_11():
   """Float or Integer constant tests - input 11"""
-  assert_nfa_accept(float_or_integer_const_tests[1], float_or_integer_const_tests[2][11][0], float_or_integer_const_tests[2][11][1])
-def test_float_or_integer_const_tests_12():
+  assert_nfa_accept(float_or_integer_const_tests[1], float_or_integer_const_tests[2][11][0], float_or_integer_const_tests[2][11][1], float_or_integer_const_tests[2][11][2])
+def test_float_or_integer_const_tests_dfa_11():
+  """Float or Integer constant tests - input 11"""
+  assert_dfa_accept(float_or_integer_const_tests[1], float_or_integer_const_tests[2][11][0], float_or_integer_const_tests[2][11][1], float_or_integer_const_tests[2][11][2])
+def test_float_or_integer_const_tests_nfa_12():
   """Float or Integer constant tests - input 12"""
-  assert_nfa_accept(float_or_integer_const_tests[1], float_or_integer_const_tests[2][12][0], float_or_integer_const_tests[2][12][1])
-def test_float_or_integer_const_tests_13():
+  assert_nfa_accept(float_or_integer_const_tests[1], float_or_integer_const_tests[2][12][0], float_or_integer_const_tests[2][12][1], float_or_integer_const_tests[2][12][2])
+def test_float_or_integer_const_tests_dfa_12():
+  """Float or Integer constant tests - input 12"""
+  assert_dfa_accept(float_or_integer_const_tests[1], float_or_integer_const_tests[2][12][0], float_or_integer_const_tests[2][12][1], float_or_integer_const_tests[2][12][2])
+def test_float_or_integer_const_tests_nfa_13():
   """Float or Integer constant tests - input 13"""
-  assert_nfa_accept(float_or_integer_const_tests[1], float_or_integer_const_tests[2][13][0], float_or_integer_const_tests[2][13][1])
-def test_float_or_integer_const_tests_14():
+  assert_nfa_accept(float_or_integer_const_tests[1], float_or_integer_const_tests[2][13][0], float_or_integer_const_tests[2][13][1], float_or_integer_const_tests[2][13][2])
+def test_float_or_integer_const_tests_dfa_13():
+  """Float or Integer constant tests - input 13"""
+  assert_dfa_accept(float_or_integer_const_tests[1], float_or_integer_const_tests[2][13][0], float_or_integer_const_tests[2][13][1], float_or_integer_const_tests[2][13][2])
+def test_float_or_integer_const_tests_nfa_14():
   """Float or Integer constant tests - input 14"""
-  assert_nfa_accept(float_or_integer_const_tests[1], float_or_integer_const_tests[2][14][0], float_or_integer_const_tests[2][14][1])
-def test_float_or_integer_const_tests_15():
+  assert_nfa_accept(float_or_integer_const_tests[1], float_or_integer_const_tests[2][14][0], float_or_integer_const_tests[2][14][1], float_or_integer_const_tests[2][14][2])
+def test_float_or_integer_const_tests_dfa_14():
+  """Float or Integer constant tests - input 14"""
+  assert_dfa_accept(float_or_integer_const_tests[1], float_or_integer_const_tests[2][14][0], float_or_integer_const_tests[2][14][1], float_or_integer_const_tests[2][14][2])
+def test_float_or_integer_const_tests_nfa_15():
   """Float or Integer constant tests - input 15"""
-  assert_nfa_accept(float_or_integer_const_tests[1], float_or_integer_const_tests[2][15][0], float_or_integer_const_tests[2][15][1])
-def test_float_or_integer_const_tests_16():
+  assert_nfa_accept(float_or_integer_const_tests[1], float_or_integer_const_tests[2][15][0], float_or_integer_const_tests[2][15][1], float_or_integer_const_tests[2][15][2])
+def test_float_or_integer_const_tests_dfa_15():
+  """Float or Integer constant tests - input 15"""
+  assert_dfa_accept(float_or_integer_const_tests[1], float_or_integer_const_tests[2][15][0], float_or_integer_const_tests[2][15][1], float_or_integer_const_tests[2][15][2])
+def test_float_or_integer_const_tests_nfa_16():
   """Float or Integer constant tests - input 16"""
-  assert_nfa_accept(float_or_integer_const_tests[1], float_or_integer_const_tests[2][16][0], float_or_integer_const_tests[2][16][1])
-def test_float_or_integer_const_tests_17():
+  assert_nfa_accept(float_or_integer_const_tests[1], float_or_integer_const_tests[2][16][0], float_or_integer_const_tests[2][16][1], float_or_integer_const_tests[2][16][2])
+def test_float_or_integer_const_tests_dfa_16():
+  """Float or Integer constant tests - input 16"""
+  assert_dfa_accept(float_or_integer_const_tests[1], float_or_integer_const_tests[2][16][0], float_or_integer_const_tests[2][16][1], float_or_integer_const_tests[2][16][2])
+def test_float_or_integer_const_tests_nfa_17():
   """Float or Integer constant tests - input 17"""
-  assert_nfa_accept(float_or_integer_const_tests[1], float_or_integer_const_tests[2][17][0], float_or_integer_const_tests[2][17][1])
-def test_dot_tests_0():
+  assert_nfa_accept(float_or_integer_const_tests[1], float_or_integer_const_tests[2][17][0], float_or_integer_const_tests[2][17][1], float_or_integer_const_tests[2][17][2])
+def test_float_or_integer_const_tests_dfa_17():
+  """Float or Integer constant tests - input 17"""
+  assert_dfa_accept(float_or_integer_const_tests[1], float_or_integer_const_tests[2][17][0], float_or_integer_const_tests[2][17][1], float_or_integer_const_tests[2][17][2])
+def test_dot_tests_nfa_0():
   """dot - input 0"""
-  assert_nfa_accept(dot_tests[1], dot_tests[2][0][0], dot_tests[2][0][1])
-def test_dot_tests_1():
+  assert_nfa_accept(dot_tests[1], dot_tests[2][0][0], dot_tests[2][0][1], dot_tests[2][0][2])
+def test_dot_tests_dfa_0():
+  """dot - input 0"""
+  assert_dfa_accept(dot_tests[1], dot_tests[2][0][0], dot_tests[2][0][1], dot_tests[2][0][2])
+def test_dot_tests_nfa_1():
   """dot - input 1"""
-  assert_nfa_accept(dot_tests[1], dot_tests[2][1][0], dot_tests[2][1][1])
-def test_dot_tests_2():
+  assert_nfa_accept(dot_tests[1], dot_tests[2][1][0], dot_tests[2][1][1], dot_tests[2][1][2])
+def test_dot_tests_dfa_1():
+  """dot - input 1"""
+  assert_dfa_accept(dot_tests[1], dot_tests[2][1][0], dot_tests[2][1][1], dot_tests[2][1][2])
+def test_dot_tests_nfa_2():
   """dot - input 2"""
-  assert_nfa_accept(dot_tests[1], dot_tests[2][2][0], dot_tests[2][2][1])
-def test_dot_tests_3():
+  assert_nfa_accept(dot_tests[1], dot_tests[2][2][0], dot_tests[2][2][1], dot_tests[2][2][2])
+def test_dot_tests_dfa_2():
+  """dot - input 2"""
+  assert_dfa_accept(dot_tests[1], dot_tests[2][2][0], dot_tests[2][2][1], dot_tests[2][2][2])
+def test_dot_tests_nfa_3():
   """dot - input 3"""
-  assert_nfa_accept(dot_tests[1], dot_tests[2][3][0], dot_tests[2][3][1])
-def test_dot_tests_4():
+  assert_nfa_accept(dot_tests[1], dot_tests[2][3][0], dot_tests[2][3][1], dot_tests[2][3][2])
+def test_dot_tests_dfa_3():
+  """dot - input 3"""
+  assert_dfa_accept(dot_tests[1], dot_tests[2][3][0], dot_tests[2][3][1], dot_tests[2][3][2])
+def test_dot_tests_nfa_4():
   """dot - input 4"""
-  assert_nfa_accept(dot_tests[1], dot_tests[2][4][0], dot_tests[2][4][1])
-def test_dot_tests_5():
+  assert_nfa_accept(dot_tests[1], dot_tests[2][4][0], dot_tests[2][4][1], dot_tests[2][4][2])
+def test_dot_tests_dfa_4():
+  """dot - input 4"""
+  assert_dfa_accept(dot_tests[1], dot_tests[2][4][0], dot_tests[2][4][1], dot_tests[2][4][2])
+def test_dot_tests_nfa_5():
   """dot - input 5"""
-  assert_nfa_accept(dot_tests[1], dot_tests[2][5][0], dot_tests[2][5][1])
-def test_dot_tests_6():
+  assert_nfa_accept(dot_tests[1], dot_tests[2][5][0], dot_tests[2][5][1], dot_tests[2][5][2])
+def test_dot_tests_dfa_5():
+  """dot - input 5"""
+  assert_dfa_accept(dot_tests[1], dot_tests[2][5][0], dot_tests[2][5][1], dot_tests[2][5][2])
+def test_dot_tests_nfa_6():
   """dot - input 6"""
-  assert_nfa_accept(dot_tests[1], dot_tests[2][6][0], dot_tests[2][6][1])
-def test_dot_tests_7():
+  assert_nfa_accept(dot_tests[1], dot_tests[2][6][0], dot_tests[2][6][1], dot_tests[2][6][2])
+def test_dot_tests_dfa_6():
+  """dot - input 6"""
+  assert_dfa_accept(dot_tests[1], dot_tests[2][6][0], dot_tests[2][6][1], dot_tests[2][6][2])
+def test_dot_tests_nfa_7():
   """dot - input 7"""
-  assert_nfa_accept(dot_tests[1], dot_tests[2][7][0], dot_tests[2][7][1])
-def test_dot_tests_8():
+  assert_nfa_accept(dot_tests[1], dot_tests[2][7][0], dot_tests[2][7][1], dot_tests[2][7][2])
+def test_dot_tests_dfa_7():
+  """dot - input 7"""
+  assert_dfa_accept(dot_tests[1], dot_tests[2][7][0], dot_tests[2][7][1], dot_tests[2][7][2])
+def test_dot_tests_nfa_8():
   """dot - input 8"""
-  assert_nfa_accept(dot_tests[1], dot_tests[2][8][0], dot_tests[2][8][1])
-def test_dot_tests_2_0():
+  assert_nfa_accept(dot_tests[1], dot_tests[2][8][0], dot_tests[2][8][1], dot_tests[2][8][2])
+def test_dot_tests_dfa_8():
+  """dot - input 8"""
+  assert_dfa_accept(dot_tests[1], dot_tests[2][8][0], dot_tests[2][8][1], dot_tests[2][8][2])
+def test_dot_tests_2_nfa_0():
   """dot 2 - input 0"""
-  assert_nfa_accept(dot_tests_2[1], dot_tests_2[2][0][0], dot_tests_2[2][0][1])
-def test_dot_tests_2_1():
+  assert_nfa_accept(dot_tests_2[1], dot_tests_2[2][0][0], dot_tests_2[2][0][1], dot_tests_2[2][0][2])
+def test_dot_tests_2_dfa_0():
+  """dot 2 - input 0"""
+  assert_dfa_accept(dot_tests_2[1], dot_tests_2[2][0][0], dot_tests_2[2][0][1], dot_tests_2[2][0][2])
+def test_dot_tests_2_nfa_1():
   """dot 2 - input 1"""
-  assert_nfa_accept(dot_tests_2[1], dot_tests_2[2][1][0], dot_tests_2[2][1][1])
-def test_dot_tests_2_2():
+  assert_nfa_accept(dot_tests_2[1], dot_tests_2[2][1][0], dot_tests_2[2][1][1], dot_tests_2[2][1][2])
+def test_dot_tests_2_dfa_1():
+  """dot 2 - input 1"""
+  assert_dfa_accept(dot_tests_2[1], dot_tests_2[2][1][0], dot_tests_2[2][1][1], dot_tests_2[2][1][2])
+def test_dot_tests_2_nfa_2():
   """dot 2 - input 2"""
-  assert_nfa_accept(dot_tests_2[1], dot_tests_2[2][2][0], dot_tests_2[2][2][1])
-def test_dot_tests_2_3():
+  assert_nfa_accept(dot_tests_2[1], dot_tests_2[2][2][0], dot_tests_2[2][2][1], dot_tests_2[2][2][2])
+def test_dot_tests_2_dfa_2():
+  """dot 2 - input 2"""
+  assert_dfa_accept(dot_tests_2[1], dot_tests_2[2][2][0], dot_tests_2[2][2][1], dot_tests_2[2][2][2])
+def test_dot_tests_2_nfa_3():
   """dot 2 - input 3"""
-  assert_nfa_accept(dot_tests_2[1], dot_tests_2[2][3][0], dot_tests_2[2][3][1])
-def test_dot_tests_2_4():
+  assert_nfa_accept(dot_tests_2[1], dot_tests_2[2][3][0], dot_tests_2[2][3][1], dot_tests_2[2][3][2])
+def test_dot_tests_2_dfa_3():
+  """dot 2 - input 3"""
+  assert_dfa_accept(dot_tests_2[1], dot_tests_2[2][3][0], dot_tests_2[2][3][1], dot_tests_2[2][3][2])
+def test_dot_tests_2_nfa_4():
   """dot 2 - input 4"""
-  assert_nfa_accept(dot_tests_2[1], dot_tests_2[2][4][0], dot_tests_2[2][4][1])
-def test_dot_tests_2_5():
+  assert_nfa_accept(dot_tests_2[1], dot_tests_2[2][4][0], dot_tests_2[2][4][1], dot_tests_2[2][4][2])
+def test_dot_tests_2_dfa_4():
+  """dot 2 - input 4"""
+  assert_dfa_accept(dot_tests_2[1], dot_tests_2[2][4][0], dot_tests_2[2][4][1], dot_tests_2[2][4][2])
+def test_dot_tests_2_nfa_5():
   """dot 2 - input 5"""
-  assert_nfa_accept(dot_tests_2[1], dot_tests_2[2][5][0], dot_tests_2[2][5][1])
-def test_dot_tests_2_6():
+  assert_nfa_accept(dot_tests_2[1], dot_tests_2[2][5][0], dot_tests_2[2][5][1], dot_tests_2[2][5][2])
+def test_dot_tests_2_dfa_5():
+  """dot 2 - input 5"""
+  assert_dfa_accept(dot_tests_2[1], dot_tests_2[2][5][0], dot_tests_2[2][5][1], dot_tests_2[2][5][2])
+def test_dot_tests_2_nfa_6():
   """dot 2 - input 6"""
-  assert_nfa_accept(dot_tests_2[1], dot_tests_2[2][6][0], dot_tests_2[2][6][1])
-def test_dot_tests_2_7():
+  assert_nfa_accept(dot_tests_2[1], dot_tests_2[2][6][0], dot_tests_2[2][6][1], dot_tests_2[2][6][2])
+def test_dot_tests_2_dfa_6():
+  """dot 2 - input 6"""
+  assert_dfa_accept(dot_tests_2[1], dot_tests_2[2][6][0], dot_tests_2[2][6][1], dot_tests_2[2][6][2])
+def test_dot_tests_2_nfa_7():
   """dot 2 - input 7"""
-  assert_nfa_accept(dot_tests_2[1], dot_tests_2[2][7][0], dot_tests_2[2][7][1])
-def test_dot_tests_2_8():
+  assert_nfa_accept(dot_tests_2[1], dot_tests_2[2][7][0], dot_tests_2[2][7][1], dot_tests_2[2][7][2])
+def test_dot_tests_2_dfa_7():
+  """dot 2 - input 7"""
+  assert_dfa_accept(dot_tests_2[1], dot_tests_2[2][7][0], dot_tests_2[2][7][1], dot_tests_2[2][7][2])
+def test_dot_tests_2_nfa_8():
   """dot 2 - input 8"""
-  assert_nfa_accept(dot_tests_2[1], dot_tests_2[2][8][0], dot_tests_2[2][8][1])
-def test_dot_tests_2_9():
+  assert_nfa_accept(dot_tests_2[1], dot_tests_2[2][8][0], dot_tests_2[2][8][1], dot_tests_2[2][8][2])
+def test_dot_tests_2_dfa_8():
+  """dot 2 - input 8"""
+  assert_dfa_accept(dot_tests_2[1], dot_tests_2[2][8][0], dot_tests_2[2][8][1], dot_tests_2[2][8][2])
+def test_dot_tests_2_nfa_9():
   """dot 2 - input 9"""
-  assert_nfa_accept(dot_tests_2[1], dot_tests_2[2][9][0], dot_tests_2[2][9][1])
-def test_dot_tests_2_10():
+  assert_nfa_accept(dot_tests_2[1], dot_tests_2[2][9][0], dot_tests_2[2][9][1], dot_tests_2[2][9][2])
+def test_dot_tests_2_dfa_9():
+  """dot 2 - input 9"""
+  assert_dfa_accept(dot_tests_2[1], dot_tests_2[2][9][0], dot_tests_2[2][9][1], dot_tests_2[2][9][2])
+def test_dot_tests_2_nfa_10():
   """dot 2 - input 10"""
-  assert_nfa_accept(dot_tests_2[1], dot_tests_2[2][10][0], dot_tests_2[2][10][1])
-def test_exclude_char_tests_0():
+  assert_nfa_accept(dot_tests_2[1], dot_tests_2[2][10][0], dot_tests_2[2][10][1], dot_tests_2[2][10][2])
+def test_dot_tests_2_dfa_10():
+  """dot 2 - input 10"""
+  assert_dfa_accept(dot_tests_2[1], dot_tests_2[2][10][0], dot_tests_2[2][10][1], dot_tests_2[2][10][2])
+def test_exclude_char_tests_nfa_0():
   """exclude char set - input 0"""
-  assert_nfa_accept(exclude_char_tests[1], exclude_char_tests[2][0][0], exclude_char_tests[2][0][1])
-def test_exclude_char_tests_1():
-  """exclude char set - input 1"""
-  assert_nfa_accept(exclude_char_tests[1], exclude_char_tests[2][1][0], exclude_char_tests[2][1][1])
-def test_exclude_char_tests_2():
-  """exclude char set - input 2"""
-  assert_nfa_accept(exclude_char_tests[1], exclude_char_tests[2][2][0], exclude_char_tests[2][2][1])
-def test_exclude_char_tests_3():
-  """exclude char set - input 3"""
-  assert_nfa_accept(exclude_char_tests[1], exclude_char_tests[2][3][0], exclude_char_tests[2][3][1])
-def test_exclude_char_tests_4():
-  """exclude char set - input 4"""
-  assert_nfa_accept(exclude_char_tests[1], exclude_char_tests[2][4][0], exclude_char_tests[2][4][1])
-def test_exclude_char_tests_5():
-  """exclude char set - input 5"""
-  assert_nfa_accept(exclude_char_tests[1], exclude_char_tests[2][5][0], exclude_char_tests[2][5][1])
-def test_exclude_char_tests_6():
-  """exclude char set - input 6"""
-  assert_nfa_accept(exclude_char_tests[1], exclude_char_tests[2][6][0], exclude_char_tests[2][6][1])
-def test_exclude_char_tests_7():
-  """exclude char set - input 7"""
-  assert_nfa_accept(exclude_char_tests[1], exclude_char_tests[2][7][0], exclude_char_tests[2][7][1])
-def test_exclude_char_tests_8():
-  """exclude char set - input 8"""
-  assert_nfa_accept(exclude_char_tests[1], exclude_char_tests[2][8][0], exclude_char_tests[2][8][1])
-def test_exclude_char_tests_9():
-  """exclude char set - input 9"""
-  assert_nfa_accept(exclude_char_tests[1], exclude_char_tests[2][9][0], exclude_char_tests[2][9][1])
-def test_exclude_char_tests_2_0():
+  assert_nfa_accept(exclude_char_tests[1], exclude_char_tests[2][0][0], exclude_char_tests[2][0][1], exclude_char_tests[2][0][2])
+def test_exclude_char_tests_dfa_0():
   """exclude char set - input 0"""
-  assert_nfa_accept(exclude_char_tests_2[1], exclude_char_tests_2[2][0][0], exclude_char_tests_2[2][0][1])
-def test_exclude_char_tests_2_1():
+  assert_dfa_accept(exclude_char_tests[1], exclude_char_tests[2][0][0], exclude_char_tests[2][0][1], exclude_char_tests[2][0][2])
+def test_exclude_char_tests_nfa_1():
   """exclude char set - input 1"""
-  assert_nfa_accept(exclude_char_tests_2[1], exclude_char_tests_2[2][1][0], exclude_char_tests_2[2][1][1])
-def test_exclude_char_tests_2_2():
+  assert_nfa_accept(exclude_char_tests[1], exclude_char_tests[2][1][0], exclude_char_tests[2][1][1], exclude_char_tests[2][1][2])
+def test_exclude_char_tests_dfa_1():
+  """exclude char set - input 1"""
+  assert_dfa_accept(exclude_char_tests[1], exclude_char_tests[2][1][0], exclude_char_tests[2][1][1], exclude_char_tests[2][1][2])
+def test_exclude_char_tests_nfa_2():
   """exclude char set - input 2"""
-  assert_nfa_accept(exclude_char_tests_2[1], exclude_char_tests_2[2][2][0], exclude_char_tests_2[2][2][1])
-def test_exclude_char_tests_2_3():
+  assert_nfa_accept(exclude_char_tests[1], exclude_char_tests[2][2][0], exclude_char_tests[2][2][1], exclude_char_tests[2][2][2])
+def test_exclude_char_tests_dfa_2():
+  """exclude char set - input 2"""
+  assert_dfa_accept(exclude_char_tests[1], exclude_char_tests[2][2][0], exclude_char_tests[2][2][1], exclude_char_tests[2][2][2])
+def test_exclude_char_tests_nfa_3():
   """exclude char set - input 3"""
-  assert_nfa_accept(exclude_char_tests_2[1], exclude_char_tests_2[2][3][0], exclude_char_tests_2[2][3][1])
-def test_exclude_char_tests_2_4():
+  assert_nfa_accept(exclude_char_tests[1], exclude_char_tests[2][3][0], exclude_char_tests[2][3][1], exclude_char_tests[2][3][2])
+def test_exclude_char_tests_dfa_3():
+  """exclude char set - input 3"""
+  assert_dfa_accept(exclude_char_tests[1], exclude_char_tests[2][3][0], exclude_char_tests[2][3][1], exclude_char_tests[2][3][2])
+def test_exclude_char_tests_nfa_4():
   """exclude char set - input 4"""
-  assert_nfa_accept(exclude_char_tests_2[1], exclude_char_tests_2[2][4][0], exclude_char_tests_2[2][4][1])
-def test_exclude_char_tests_2_5():
+  assert_nfa_accept(exclude_char_tests[1], exclude_char_tests[2][4][0], exclude_char_tests[2][4][1], exclude_char_tests[2][4][2])
+def test_exclude_char_tests_dfa_4():
+  """exclude char set - input 4"""
+  assert_dfa_accept(exclude_char_tests[1], exclude_char_tests[2][4][0], exclude_char_tests[2][4][1], exclude_char_tests[2][4][2])
+def test_exclude_char_tests_nfa_5():
   """exclude char set - input 5"""
-  assert_nfa_accept(exclude_char_tests_2[1], exclude_char_tests_2[2][5][0], exclude_char_tests_2[2][5][1])
-def test_exclude_char_tests_2_6():
+  assert_nfa_accept(exclude_char_tests[1], exclude_char_tests[2][5][0], exclude_char_tests[2][5][1], exclude_char_tests[2][5][2])
+def test_exclude_char_tests_dfa_5():
+  """exclude char set - input 5"""
+  assert_dfa_accept(exclude_char_tests[1], exclude_char_tests[2][5][0], exclude_char_tests[2][5][1], exclude_char_tests[2][5][2])
+def test_exclude_char_tests_nfa_6():
   """exclude char set - input 6"""
-  assert_nfa_accept(exclude_char_tests_2[1], exclude_char_tests_2[2][6][0], exclude_char_tests_2[2][6][1])
-def test_exclude_char_tests_2_7():
+  assert_nfa_accept(exclude_char_tests[1], exclude_char_tests[2][6][0], exclude_char_tests[2][6][1], exclude_char_tests[2][6][2])
+def test_exclude_char_tests_dfa_6():
+  """exclude char set - input 6"""
+  assert_dfa_accept(exclude_char_tests[1], exclude_char_tests[2][6][0], exclude_char_tests[2][6][1], exclude_char_tests[2][6][2])
+def test_exclude_char_tests_nfa_7():
   """exclude char set - input 7"""
-  assert_nfa_accept(exclude_char_tests_2[1], exclude_char_tests_2[2][7][0], exclude_char_tests_2[2][7][1])
-def test_exclude_char_tests_2_8():
+  assert_nfa_accept(exclude_char_tests[1], exclude_char_tests[2][7][0], exclude_char_tests[2][7][1], exclude_char_tests[2][7][2])
+def test_exclude_char_tests_dfa_7():
+  """exclude char set - input 7"""
+  assert_dfa_accept(exclude_char_tests[1], exclude_char_tests[2][7][0], exclude_char_tests[2][7][1], exclude_char_tests[2][7][2])
+def test_exclude_char_tests_nfa_8():
   """exclude char set - input 8"""
-  assert_nfa_accept(exclude_char_tests_2[1], exclude_char_tests_2[2][8][0], exclude_char_tests_2[2][8][1])
-def test_exclude_char_tests_2_9():
+  assert_nfa_accept(exclude_char_tests[1], exclude_char_tests[2][8][0], exclude_char_tests[2][8][1], exclude_char_tests[2][8][2])
+def test_exclude_char_tests_dfa_8():
+  """exclude char set - input 8"""
+  assert_dfa_accept(exclude_char_tests[1], exclude_char_tests[2][8][0], exclude_char_tests[2][8][1], exclude_char_tests[2][8][2])
+def test_exclude_char_tests_nfa_9():
   """exclude char set - input 9"""
-  assert_nfa_accept(exclude_char_tests_2[1], exclude_char_tests_2[2][9][0], exclude_char_tests_2[2][9][1])
-def test_exclude_char_tests_2_10():
+  assert_nfa_accept(exclude_char_tests[1], exclude_char_tests[2][9][0], exclude_char_tests[2][9][1], exclude_char_tests[2][9][2])
+def test_exclude_char_tests_dfa_9():
+  """exclude char set - input 9"""
+  assert_dfa_accept(exclude_char_tests[1], exclude_char_tests[2][9][0], exclude_char_tests[2][9][1], exclude_char_tests[2][9][2])
+def test_exclude_char_tests_2_nfa_0():
+  """exclude char set - input 0"""
+  assert_nfa_accept(exclude_char_tests_2[1], exclude_char_tests_2[2][0][0], exclude_char_tests_2[2][0][1], exclude_char_tests_2[2][0][2])
+def test_exclude_char_tests_2_dfa_0():
+  """exclude char set - input 0"""
+  assert_dfa_accept(exclude_char_tests_2[1], exclude_char_tests_2[2][0][0], exclude_char_tests_2[2][0][1], exclude_char_tests_2[2][0][2])
+def test_exclude_char_tests_2_nfa_1():
+  """exclude char set - input 1"""
+  assert_nfa_accept(exclude_char_tests_2[1], exclude_char_tests_2[2][1][0], exclude_char_tests_2[2][1][1], exclude_char_tests_2[2][1][2])
+def test_exclude_char_tests_2_dfa_1():
+  """exclude char set - input 1"""
+  assert_dfa_accept(exclude_char_tests_2[1], exclude_char_tests_2[2][1][0], exclude_char_tests_2[2][1][1], exclude_char_tests_2[2][1][2])
+def test_exclude_char_tests_2_nfa_2():
+  """exclude char set - input 2"""
+  assert_nfa_accept(exclude_char_tests_2[1], exclude_char_tests_2[2][2][0], exclude_char_tests_2[2][2][1], exclude_char_tests_2[2][2][2])
+def test_exclude_char_tests_2_dfa_2():
+  """exclude char set - input 2"""
+  assert_dfa_accept(exclude_char_tests_2[1], exclude_char_tests_2[2][2][0], exclude_char_tests_2[2][2][1], exclude_char_tests_2[2][2][2])
+def test_exclude_char_tests_2_nfa_3():
+  """exclude char set - input 3"""
+  assert_nfa_accept(exclude_char_tests_2[1], exclude_char_tests_2[2][3][0], exclude_char_tests_2[2][3][1], exclude_char_tests_2[2][3][2])
+def test_exclude_char_tests_2_dfa_3():
+  """exclude char set - input 3"""
+  assert_dfa_accept(exclude_char_tests_2[1], exclude_char_tests_2[2][3][0], exclude_char_tests_2[2][3][1], exclude_char_tests_2[2][3][2])
+def test_exclude_char_tests_2_nfa_4():
+  """exclude char set - input 4"""
+  assert_nfa_accept(exclude_char_tests_2[1], exclude_char_tests_2[2][4][0], exclude_char_tests_2[2][4][1], exclude_char_tests_2[2][4][2])
+def test_exclude_char_tests_2_dfa_4():
+  """exclude char set - input 4"""
+  assert_dfa_accept(exclude_char_tests_2[1], exclude_char_tests_2[2][4][0], exclude_char_tests_2[2][4][1], exclude_char_tests_2[2][4][2])
+def test_exclude_char_tests_2_nfa_5():
+  """exclude char set - input 5"""
+  assert_nfa_accept(exclude_char_tests_2[1], exclude_char_tests_2[2][5][0], exclude_char_tests_2[2][5][1], exclude_char_tests_2[2][5][2])
+def test_exclude_char_tests_2_dfa_5():
+  """exclude char set - input 5"""
+  assert_dfa_accept(exclude_char_tests_2[1], exclude_char_tests_2[2][5][0], exclude_char_tests_2[2][5][1], exclude_char_tests_2[2][5][2])
+def test_exclude_char_tests_2_nfa_6():
+  """exclude char set - input 6"""
+  assert_nfa_accept(exclude_char_tests_2[1], exclude_char_tests_2[2][6][0], exclude_char_tests_2[2][6][1], exclude_char_tests_2[2][6][2])
+def test_exclude_char_tests_2_dfa_6():
+  """exclude char set - input 6"""
+  assert_dfa_accept(exclude_char_tests_2[1], exclude_char_tests_2[2][6][0], exclude_char_tests_2[2][6][1], exclude_char_tests_2[2][6][2])
+def test_exclude_char_tests_2_nfa_7():
+  """exclude char set - input 7"""
+  assert_nfa_accept(exclude_char_tests_2[1], exclude_char_tests_2[2][7][0], exclude_char_tests_2[2][7][1], exclude_char_tests_2[2][7][2])
+def test_exclude_char_tests_2_dfa_7():
+  """exclude char set - input 7"""
+  assert_dfa_accept(exclude_char_tests_2[1], exclude_char_tests_2[2][7][0], exclude_char_tests_2[2][7][1], exclude_char_tests_2[2][7][2])
+def test_exclude_char_tests_2_nfa_8():
+  """exclude char set - input 8"""
+  assert_nfa_accept(exclude_char_tests_2[1], exclude_char_tests_2[2][8][0], exclude_char_tests_2[2][8][1], exclude_char_tests_2[2][8][2])
+def test_exclude_char_tests_2_dfa_8():
+  """exclude char set - input 8"""
+  assert_dfa_accept(exclude_char_tests_2[1], exclude_char_tests_2[2][8][0], exclude_char_tests_2[2][8][1], exclude_char_tests_2[2][8][2])
+def test_exclude_char_tests_2_nfa_9():
+  """exclude char set - input 9"""
+  assert_nfa_accept(exclude_char_tests_2[1], exclude_char_tests_2[2][9][0], exclude_char_tests_2[2][9][1], exclude_char_tests_2[2][9][2])
+def test_exclude_char_tests_2_dfa_9():
+  """exclude char set - input 9"""
+  assert_dfa_accept(exclude_char_tests_2[1], exclude_char_tests_2[2][9][0], exclude_char_tests_2[2][9][1], exclude_char_tests_2[2][9][2])
+def test_exclude_char_tests_2_nfa_10():
   """exclude char set - input 10"""
-  assert_nfa_accept(exclude_char_tests_2[1], exclude_char_tests_2[2][10][0], exclude_char_tests_2[2][10][1])
-def test_quoted_string_tests_0():
+  assert_nfa_accept(exclude_char_tests_2[1], exclude_char_tests_2[2][10][0], exclude_char_tests_2[2][10][1], exclude_char_tests_2[2][10][2])
+def test_exclude_char_tests_2_dfa_10():
+  """exclude char set - input 10"""
+  assert_dfa_accept(exclude_char_tests_2[1], exclude_char_tests_2[2][10][0], exclude_char_tests_2[2][10][1], exclude_char_tests_2[2][10][2])
+def test_quoted_string_tests_nfa_0():
   """Quoted string stes - input 0"""
-  assert_nfa_accept(quoted_string_tests[1], quoted_string_tests[2][0][0], quoted_string_tests[2][0][1])
-def test_quoted_string_tests_1():
+  assert_nfa_accept(quoted_string_tests[1], quoted_string_tests[2][0][0], quoted_string_tests[2][0][1], quoted_string_tests[2][0][2])
+def test_quoted_string_tests_dfa_0():
+  """Quoted string stes - input 0"""
+  assert_dfa_accept(quoted_string_tests[1], quoted_string_tests[2][0][0], quoted_string_tests[2][0][1], quoted_string_tests[2][0][2])
+def test_quoted_string_tests_nfa_1():
   """Quoted string stes - input 1"""
-  assert_nfa_accept(quoted_string_tests[1], quoted_string_tests[2][1][0], quoted_string_tests[2][1][1])
-def test_quoted_string_tests_2():
+  assert_nfa_accept(quoted_string_tests[1], quoted_string_tests[2][1][0], quoted_string_tests[2][1][1], quoted_string_tests[2][1][2])
+def test_quoted_string_tests_dfa_1():
+  """Quoted string stes - input 1"""
+  assert_dfa_accept(quoted_string_tests[1], quoted_string_tests[2][1][0], quoted_string_tests[2][1][1], quoted_string_tests[2][1][2])
+def test_quoted_string_tests_nfa_2():
   """Quoted string stes - input 2"""
-  assert_nfa_accept(quoted_string_tests[1], quoted_string_tests[2][2][0], quoted_string_tests[2][2][1])
-def test_quoted_string_tests_3():
+  assert_nfa_accept(quoted_string_tests[1], quoted_string_tests[2][2][0], quoted_string_tests[2][2][1], quoted_string_tests[2][2][2])
+def test_quoted_string_tests_dfa_2():
+  """Quoted string stes - input 2"""
+  assert_dfa_accept(quoted_string_tests[1], quoted_string_tests[2][2][0], quoted_string_tests[2][2][1], quoted_string_tests[2][2][2])
+def test_quoted_string_tests_nfa_3():
   """Quoted string stes - input 3"""
-  assert_nfa_accept(quoted_string_tests[1], quoted_string_tests[2][3][0], quoted_string_tests[2][3][1])
-def test_cpp_style_comment_tests_0():
+  assert_nfa_accept(quoted_string_tests[1], quoted_string_tests[2][3][0], quoted_string_tests[2][3][1], quoted_string_tests[2][3][2])
+def test_quoted_string_tests_dfa_3():
+  """Quoted string stes - input 3"""
+  assert_dfa_accept(quoted_string_tests[1], quoted_string_tests[2][3][0], quoted_string_tests[2][3][1], quoted_string_tests[2][3][2])
+def test_cpp_style_comment_tests_nfa_0():
   """C++ style comment - input 0"""
-  assert_nfa_accept(cpp_style_comment_tests[1], cpp_style_comment_tests[2][0][0], cpp_style_comment_tests[2][0][1])
-def test_cpp_style_comment_tests_1():
+  assert_nfa_accept(cpp_style_comment_tests[1], cpp_style_comment_tests[2][0][0], cpp_style_comment_tests[2][0][1], cpp_style_comment_tests[2][0][2])
+def test_cpp_style_comment_tests_dfa_0():
+  """C++ style comment - input 0"""
+  assert_dfa_accept(cpp_style_comment_tests[1], cpp_style_comment_tests[2][0][0], cpp_style_comment_tests[2][0][1], cpp_style_comment_tests[2][0][2])
+def test_cpp_style_comment_tests_nfa_1():
   """C++ style comment - input 1"""
-  assert_nfa_accept(cpp_style_comment_tests[1], cpp_style_comment_tests[2][1][0], cpp_style_comment_tests[2][1][1])
-def test_cpp_style_comment_tests_2():
+  assert_nfa_accept(cpp_style_comment_tests[1], cpp_style_comment_tests[2][1][0], cpp_style_comment_tests[2][1][1], cpp_style_comment_tests[2][1][2])
+def test_cpp_style_comment_tests_dfa_1():
+  """C++ style comment - input 1"""
+  assert_dfa_accept(cpp_style_comment_tests[1], cpp_style_comment_tests[2][1][0], cpp_style_comment_tests[2][1][1], cpp_style_comment_tests[2][1][2])
+def test_cpp_style_comment_tests_nfa_2():
   """C++ style comment - input 2"""
-  assert_nfa_accept(cpp_style_comment_tests[1], cpp_style_comment_tests[2][2][0], cpp_style_comment_tests[2][2][1])
+  assert_nfa_accept(cpp_style_comment_tests[1], cpp_style_comment_tests[2][2][0], cpp_style_comment_tests[2][2][1], cpp_style_comment_tests[2][2][2])
+def test_cpp_style_comment_tests_dfa_2():
+  """C++ style comment - input 2"""
+  assert_dfa_accept(cpp_style_comment_tests[1], cpp_style_comment_tests[2][2][0], cpp_style_comment_tests[2][2][1], cpp_style_comment_tests[2][2][2])
