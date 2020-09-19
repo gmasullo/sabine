@@ -1,11 +1,11 @@
-import setuptools
+import setuptools,sabine
 
 with open("README.md", "r") as fh:
     long_description = fh.read()
 
 setuptools.setup(
     name="sabine",
-    version="0.0.1",
+    version=sabine.__version__,
     author="gmasullo",
     author_email="gianni.masullo@gmail.com",
     description="A toy lexer/parser generator",
