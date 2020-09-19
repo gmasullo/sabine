@@ -61,6 +61,9 @@ test_empty_rules:
 test_multiple_tokenizers:
 	@pytest  tests/test_hacket_tokenizers.py -v
 
+test_banks:
+	@pytest  tests/test_banks.py -v
+
 
 
 show_targets:
@@ -73,6 +76,7 @@ show_targets:
 	@echo "    test_gabriel              : Test only Gabriel loader"
 	@echo "    test_empty_rules          : Test only Gabriel 'empty rules' feature"
 	@echo "    test_multiple_tokenizers  : Test Gabriel with multiple tokenizers"
+	@echo "    test_banks                : Test Banks generator"
 	@echo 
 	@echo "Samples:"
 	@echo "    infix-hacket              : Run sample 'infix' with hackeet loader"

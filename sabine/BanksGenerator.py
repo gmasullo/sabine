@@ -18,7 +18,7 @@
 
 
 from __future__ import print_function
-import argparse,os,sys,imp,traceback
+import argparse,os,sys,traceback
 from copy import deepcopy,copy
 import GabrielLoader 
 import operator
@@ -30,7 +30,7 @@ from Ignore import MoreInput
 from Ignore import ContextDepToken
 
 #from BanksBackends.CBackend import CBackend
-import BanksBackends
+import sabine.BanksBackends
 
 def print_debug_idx(vec):
   print ("[",end='')
