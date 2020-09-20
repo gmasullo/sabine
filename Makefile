@@ -90,9 +90,6 @@ show_targets:
 	@echo "    publish                   : Publish a packet to testpi (you have to add username,password in ~/.pypirc file)"
 	@echo 
 	@echo "Linting:"
-	@echo "    flake8                    : Lint the project with flake8 (same options used by github)"
-	@echo 
-	@echo "Packaging:"
 	@echo "    lint                      : Run flake8 to lint the project (with same args as github)\n"
 	@echo 
 
