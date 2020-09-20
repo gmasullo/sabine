@@ -2,12 +2,12 @@
 #  THIS CODE ABSOLUTELY NEED A SEVERE REFACTORING (like all the sabine code)
 #
 import os,operator,sys
-
-from Ignore import MoreInput,ContextDepToken,Ignore
-from nfa import NFA
-from dfa import DFA
 from copy import copy
-import NFAlib as NFAlib
+
+from sabine.Ignore import MoreInput,ContextDepToken,Ignore
+from sabine.nfa import NFA
+from sabine.dfa import DFA
+from sabine import NFAlib as NFAlib
 
 DELETE_ME_PLEASE_type_descriptors = {
 #    types for terminals

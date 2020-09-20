@@ -17,20 +17,18 @@
 # using sabine, instead, the $3 refer to symb_D
 
 
-from __future__ import print_function
-import argparse,os,sys,imp,traceback
+import argparse,os,sys,traceback
 from copy import deepcopy,copy
-import GabrielLoader 
 import operator
-from Grammar import Grammar,PDA
-from nfa import NFA
-from dfa import DFA
-from Ignore import Ignore
-from Ignore import MoreInput
-from Ignore import ContextDepToken
 
-#from BanksBackends.CBackend import CBackend
-import BanksBackends
+from sabine import GabrielLoader 
+from sabine.Grammar import Grammar,PDA
+from sabine.nfa import NFA
+from sabine.dfa import DFA
+from sabine.Ignore import Ignore
+from sabine.Ignore import MoreInput
+from sabine.Ignore import ContextDepToken
+from sabine import BanksBackends
 
 def print_debug_idx(vec):
   print ("[",end='')
@@ -203,7 +201,7 @@ class BanksGenerator:
         state = pda.states[i]
         for inp in state.transitions:
           assert(len(state.transitions[inp].keys()) == 1)
-          dest_state = state.transitions[inp].keys()[0]
+          dest_state = list(state.transitions[inp].keys())[0]
           if not inp in inputs_trans:
             idx = len(inputs_trans)
             inputs_trans[inp] = idx
@@ -231,7 +229,7 @@ class BanksGenerator:
           state.append(-1)
         number_of_allowed_transictions = 0
         for direct_inp in t_state.transitions:
-          dest_state = t_state.transitions[direct_inp].keys()[0]
+          dest_state = list(t_state.transitions[direct_inp].keys())[0]
           trans_inp = inputs_trans[direct_inp]
           assert(trans_inp < len(inputs_trans))
           state[trans_inp] = dest_state
@@ -284,7 +282,7 @@ class BanksGenerator:
       self.generate_pda_descr(pda,self.output_descr)
 
     self.backend = None
-    if options.has_key("backend"):
+    if "backend" in options:
       self.backend = options["backend"]
     self.__create_tokenizers(pda.terminals,tokenizers,token_actions)
     self.terminals_idx["$end"] = len(self.terminals_idx)
@@ -329,7 +327,7 @@ class BanksGenerator:
 
     dfa = dfas["$default"]
     self.tknzr_idx = { "$default": 0 }
-    if token_actions.has_key("$default"):
+    if "$default" in token_actions:
       acts = token_actions["$default"]
     else:
       acts = {}
@@ -518,7 +516,7 @@ class BanksGenerator:
     tokenizers["$default"] = dict_data["tokens"]
 
 #if dict_data.has_key("types"):
-    if dict_data.has_key("nonterminal_types"):
+    if "nonterminal_types" in dict_data:
       nonterminal_types = dict_data["nonterminal_types"]
     else:
       nonterminal_types = { }
@@ -546,7 +544,7 @@ def do_work():
   if args.print_backends:
       BanksBackends.print_backends()
       sys.exit(0)
-    
+
   get_current_working_directory()
   try:
     reducer = None
@@ -586,7 +584,7 @@ def load_module(reducer_name):
     print ("FATAL: cannot import '%s'"%mod_name)
     sys.exit(1)
 
-  if not reducer_module.__dict__.has_key(cls_name):
+  if not cls_name in reducer_module:
     print ("FATAL: cannot find class '%s' on module '%s'"%(cls_name,mod_name))
     sys.exit(1)
 

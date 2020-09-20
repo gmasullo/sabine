@@ -1,4 +1,3 @@
-#PYTHON=python2.7
 PYTHON=python
 
 main_target: show_targets
@@ -43,8 +42,11 @@ scanner:
 	$(PYTHON) sabine/scan-compiler-collins.py
 	gcc -o collins  test.c sabine/collins-runtime.c test-main.c
 
+lint:
+	@flake8 . --count --select=E9,F63,F7,F82 --show-source --statistics > /dev/null && echo "✅✅✅✅✅✅✅✅✅✅✅\n✅✅✅ All good ✅✅✅\n✅✅✅✅✅✅✅✅✅✅✅"
 
-tests: test_nfa test_grammar test_gabriel test_empty_rules test_multiple_tokenizers
+tests:
+	@pytest
 
 test_nfa:
 	@pytest tests/test_nfa.py -v
@@ -61,8 +63,8 @@ test_empty_rules:
 test_multiple_tokenizers:
 	@pytest  tests/test_hacket_tokenizers.py -v
 
-flake8:
-	@flake8 . --count --select=E9,F63,F7,F82 --show-source --statistics
+test_banks:
+	@pytest  tests/test_banks.py -v -s
 
 publish: package
 	@twine upload -r testpypi dist/*
@@ -77,6 +79,7 @@ show_targets:
 	@echo "    test_gabriel              : Test only Gabriel loader"
 	@echo "    test_empty_rules          : Test only Gabriel 'empty rules' feature"
 	@echo "    test_multiple_tokenizers  : Test Gabriel with multiple tokenizers"
+	@echo "    test_banks                : Test Banks generator"
 	@echo 
 	@echo "Samples:"
 	@echo "    infix-hacket              : Run sample 'infix' with hackeet loader"
@@ -87,7 +90,7 @@ show_targets:
 	@echo "    publish                   : Publish a packet to testpi (you have to add username,password in ~/.pypirc file)"
 	@echo 
 	@echo "Linting:"
-	@echo "    flake8                    : Lint the project with flake8 (same options used by github)"
+	@echo "    lint                      : Run flake8 to lint the project (with same args as github)\n"
 	@echo 
 
 
