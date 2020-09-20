@@ -13,9 +13,9 @@ def invoke_banks(tmp_path,input_grammar, output_basename):
     sabine_exec = "sabine/BanksGenerator.py"
     the_env = os.environ.copy()
     if "PYTHONPATH" in the_env:
-        the_env["PYTHONPATH"] = os.path.abspath('..') + ":" + the_env["PYTHONPATH"]
+        the_env["PYTHONPATH"] = os.path.abspath('.') + ":" + the_env["PYTHONPATH"]
     else:
-        the_env["PYTHONPATH"] = os.path.abspath('..')
+        the_env["PYTHONPATH"] = os.path.abspath('.')
     output = subprocess.check_output(["python" , sabine_exec, input_grammar, "-o", output_filename],stderr=subprocess.STDOUT,env=the_env)
     return output_filename+".c"
 
