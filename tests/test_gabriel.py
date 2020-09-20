@@ -1,5 +1,5 @@
 from context import sabine  # noqa: F401
-from context.sabine import GabrielLoader
+from sabine import GabrielLoader
 from sabine.Grammar import Grammar
 from sabine.Grammar import PDA
 
