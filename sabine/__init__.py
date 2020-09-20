@@ -25,6 +25,7 @@
     What you have now in your hands is this first iteration.
 
 """
+__version__ = "0.0.3-a1"
 
  
 

@@ -66,7 +66,8 @@ test_multiple_tokenizers:
 test_banks:
 	@pytest  tests/test_banks.py -v -s
 
-
+publish: package
+	@twine upload -r testpypi dist/*
 
 show_targets:
 	@echo "Available targets:"
@@ -86,6 +87,10 @@ show_targets:
 	@echo 
 	@echo "Packaging:"
 	@echo "    package                   : Create installable $(PYTHON) packages"
+	@echo "    publish                   : Publish a packet to testpi (you have to add username,password in ~/.pypirc file)"
+	@echo 
+	@echo "Linting:"
+	@echo "    flake8                    : Lint the project with flake8 (same options used by github)"
 	@echo 
 	@echo "Packaging:"
 	@echo "    lint                      : Run flake8 to lint the project (with same args as github)\n"
@@ -101,4 +106,4 @@ clean:
  
 
 .PHONY: scanner grammar test_gabriel test_grammar test_gabrieltest_nfa tests clean show_targets main_target infix-hacket infix-gabriel
-.PHONY: test_empty_rules
+.PHONY: test_empty_rules publish flake8
