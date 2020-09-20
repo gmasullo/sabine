@@ -7,7 +7,7 @@ def get_fixture_abspath(fixture_name):
     return os.path.join(context.fixtures_path,fixture_name)
 
 def invoke_banks(tmp_path,input_grammar, output_basename):
-    output_filename = os.path.join(tmp_path,"output_%s"%uuid.uuid4())
+    output_filename = os.path.join(str(tmp_path),"output_%s"%uuid.uuid4())
     input_grammar = get_fixture_abspath(input_grammar)
 
     sabine_exec = "sabine/BanksGenerator.py"
