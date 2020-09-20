@@ -1,4 +1,3 @@
-#PYTHON=python2.7
 PYTHON=python
 
 main_target: show_targets
@@ -43,8 +42,11 @@ scanner:
 	$(PYTHON) sabine/scan-compiler-collins.py
 	gcc -o collins  test.c sabine/collins-runtime.c test-main.c
 
+lint:
+	@flake8 . --count --select=E9,F63,F7,F82 --show-source --statistics > /dev/null && echo "✅✅✅✅✅✅✅✅✅✅✅\n✅✅✅ All good ✅✅✅\n✅✅✅✅✅✅✅✅✅✅✅"
 
-tests: test_nfa test_grammar test_gabriel test_empty_rules test_multiple_tokenizers
+tests:
+	@pytest
 
 test_nfa:
 	@pytest tests/test_nfa.py -v
@@ -62,7 +64,7 @@ test_multiple_tokenizers:
 	@pytest  tests/test_hacket_tokenizers.py -v
 
 test_banks:
-	@pytest  tests/test_banks.py -v
+	@pytest  tests/test_banks.py -v -s
 
 
 
@@ -84,6 +86,9 @@ show_targets:
 	@echo 
 	@echo "Packaging:"
 	@echo "    package                   : Create installable $(PYTHON) packages"
+	@echo 
+	@echo "Packaging:"
+	@echo "    lint                      : Run flake8 to lint the project (with same args as github)\n"
 	@echo 
 
 

@@ -1,7 +1,7 @@
 """
    This are the BanksGenerator backends
 """
-import CBackend
+from sabine.BanksBackends import CBackend
 
 __backends = {
   "cbackend" : {

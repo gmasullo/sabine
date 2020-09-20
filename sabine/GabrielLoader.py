@@ -17,10 +17,11 @@ from __future__ import print_function
   ** Description of the source grammar. **
 
 """
-
-import sabine.NFAlib as NFAlib,sys,getopt,pprint
+import sys,getopt,pprint
 from copy import deepcopy
-from sabine.nfa import NFA
+
+from . import NFAlib as NFAlib
+from .nfa import NFA
 from sabine.HacketGenerator import HacketGenerator
 from sabine.SemanticValuesManager import SemanticValuesManager
 from sabine.Ignore import Ignore,ActionLiteral,MoreInput,ContextDepToken
