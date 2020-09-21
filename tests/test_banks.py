@@ -33,6 +33,12 @@ def invoke_banks(tmp_path, input_grammar, output_basename):
                             )
     return output_filename + ".c"
 
+def test_infix_calculator(tmp_path):
+    output_file = invoke_banks(tmp_path, "grammar_simple_calculator.sg", "basic_grammar")
+    exe_name = context.compile_and_link(
+        tmp_path, [get_fixture_abspath("banks_generic_main.c"), output_file])
+    context.assert_executable_succed(
+        exe_name, get_fixture_abspath("grammar_simple_calculator-input-1.txt"))
 
 def test_basic_grammar(tmp_path):
     output_file = invoke_banks(tmp_path, "grammar_1.sg", "basic_grammar")
