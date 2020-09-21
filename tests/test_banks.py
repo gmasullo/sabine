@@ -48,3 +48,10 @@ def test_basic_grammar(tmp_path):
         exe_name, get_fixture_abspath("grammar_1_input_1.txt"))
     context.assert_executable_fail(
         exe_name, get_fixture_abspath("grammar_1_input_2.txt"))
+
+def test_eof_handling(tmp_path):
+    output_file = invoke_banks(tmp_path, "grammar_to_test_eof_handling.sg", "basic_grammar")
+    exe_name = context.compile_and_link(
+        tmp_path, [get_fixture_abspath("banks_generic_main.c"), output_file])
+    context.assert_executable_succed(
+        exe_name, get_fixture_abspath("hello.txt"))

@@ -1,0 +1,17 @@
+
+input
+  : input expression 
+  | expression 
+  ;
+
+expression
+  : expression "+" NUM 
+  | expression "*" NUM 
+  | NUM
+  ;
+
+
+CR := '\r' | '\n' | ' ' | '\t'  %ignore
+NUM := ['0'..'9']+
+
+
