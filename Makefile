@@ -66,6 +66,9 @@ test_multiple_tokenizers:
 test_banks:
 	@pytest  tests/test_banks.py -v -s
 
+test_e2e_package:
+	@bash tests/shell-scripts/test-package.sh
+
 publish: package
 	@twine upload -r testpypi dist/sabine-$$(python -m sabine).tar.gz
 
@@ -80,6 +83,11 @@ show_targets:
 	@echo "    test_empty_rules          : Test only Gabriel 'empty rules' feature"
 	@echo "    test_multiple_tokenizers  : Test Gabriel with multiple tokenizers"
 	@echo "    test_banks                : Test Banks generator"
+	@echo 
+	@echo "    test_e2e_package          : Run a small test using the real package "
+	@echo "                                Reason for having this target (and not using tox) is"
+	@echo "                                that with tox i was not able to reproduce the problem"
+	@echo "                                of missing BanksRunTime files in the package"
 	@echo 
 	@echo "Samples:"
 	@echo "    infix-hacket              : Run sample 'infix' with hackeet loader"

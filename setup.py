@@ -24,5 +24,6 @@ setuptools.setup(
             'sabine=sabine.BanksGenerator:do_work',
         ],
     },
-    packages=['sabine', 'sabine/BanksBackends']
+    packages=['sabine', 'sabine/BanksBackends', 'sabine/BanksRunTime'],
+    include_package_data=True
 )
