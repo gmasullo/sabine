@@ -67,7 +67,7 @@ test_banks:
 	@pytest  tests/test_banks.py -v -s
 
 publish: package
-	@twine upload -r testpypi dist/*
+	@twine upload -r testpypi dist/sabine-$$(python -m sabine).tar.gz
 
 show_targets:
 	@echo "Available targets:"
