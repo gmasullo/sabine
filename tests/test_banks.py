@@ -54,4 +54,5 @@ def test_eof_handling(tmp_path):
     exe_name = context.compile_and_link(
         tmp_path, [get_fixture_abspath("banks_generic_main.c"), output_file])
     context.assert_executable_succed(
-        exe_name, get_fixture_abspath("hello.txt"))
+        exe_name, get_fixture_abspath("input_to_test_eof_handling.txt"))
+
