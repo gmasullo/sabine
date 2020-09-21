@@ -61,9 +61,11 @@ get_more_input:
     int next_state;
     int accepting;
     state_pntr = tables->state_vectors[state];
-    if(state_pntr[tables->n_inputs+2]) // check if the state is allowing some transiction on input
+    if(state_pntr[tables->n_inputs+2]) {// check if the state is allowing some transiction on input
       ch = stream->get_char(stream);   // if yes, get the next char
-    else
+      if(ch == -1)
+        goto return_eof;
+    } else
       ch = -1;                         // if not, don't get the char at all
     if(ch != -1) {
       input = tables->input_translation[ch];
@@ -104,6 +106,7 @@ get_more_input:
 
     state = next_state;
   }
+return_eof:
   lookahead->idx = sab_eof;
   lookahead->string = "$eof";
   return sab_eof;
