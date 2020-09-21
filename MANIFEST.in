@@ -1,0 +1,8 @@
+include sabine/BanksRunTime/definitions.h
+include sabine/BanksRunTime/leading.c
+include sabine/BanksRunTime/parser.c
+include sabine/BanksRunTime/sem_value.c
+include sabine/BanksRunTime/stream.c
+include sabine/BanksRunTime/tokenizer.c
+include sabine/BanksRunTime/trailing.c
+

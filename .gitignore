@@ -1,4 +1,5 @@
 *.pyc
+.tox
 collins
 .DS_Store
 *.o
