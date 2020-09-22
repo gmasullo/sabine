@@ -556,6 +556,9 @@ def do_work():
         sys.exit(1)
     print ("ok")
 
+    if args.output == None:
+        args.output = "sabine-parser"
+
     options = {
       "output_file": args.output,
       "output-descr": args.pda_descr,
