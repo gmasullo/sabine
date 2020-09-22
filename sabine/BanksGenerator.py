@@ -549,8 +549,15 @@ def do_work():
   try:
     reducer = None
     print ("    - loading grammar '%s'..."%args.grammar_file,end='')
-    grammar_data = GabrielLoader.get_parser_data(args.grammar_file,opt_trace=False)
+    try:
+        grammar_data = GabrielLoader.get_parser_data(args.grammar_file,opt_trace=False)
+    except:
+        print ("error: not able to read '%s'"%(args.grammar_file))
+        sys.exit(1)
     print ("ok")
+
+    if args.output == None:
+        args.output = "sabine-parser"
 
     options = {
       "output_file": args.output,
