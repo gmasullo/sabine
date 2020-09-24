@@ -145,29 +145,27 @@ class BanksGenerator:
 
       vector = [neg_inf] * total_elements
 
-      for shift in state.shifts:
-        term = shift.symb
-        term_idx = terminals_dict[shift.symb]
-        assert(term_idx < total_elements)
-        assert(vector[term_idx] == neg_inf)
-        vector[term_idx] = shift.dest
-        min_idx, max_idx = self.__update_min_max(term_idx,min_idx,max_idx)
-
-      for reduce in state.reduces:
-        term = reduce.symb
-        term_idx = terminals_dict[reduce.symb]
-        assert(term_idx < total_elements)
-        assert(vector[term_idx] == neg_inf)
-        vector[term_idx] = -reduce.rule
-        min_idx, max_idx = self.__update_min_max(term_idx,min_idx,max_idx)
-
-      for goto in state.gotos:
-        term = goto.symb
-        term_idx = nonterminals_dict[goto.symb]
-        assert(term_idx < total_elements)
-        assert(vector[term_idx] == neg_inf)
-        vector[term_idx] = goto.dest
-        min_idx, max_idx = self.__update_min_max(term_idx,min_idx,max_idx)
+      for symb in state.actions:
+          for act_idx in range(len(state.actions[symb])):
+             act = state.actions[symb][act_idx]
+             if act.get_action_name() == "shift":
+                 assert(symb == act.symb)
+                 term_idx = terminals_dict[symb]
+                 assert(vector[term_idx] == neg_inf)
+                 vector[term_idx] = act.dest
+                 min_idx, max_idx = self.__update_min_max(term_idx,min_idx,max_idx)
+             elif act.get_action_name() == "goto":
+                 assert(symb == act.symb)
+                 term_idx = nonterminals_dict[symb]
+                 assert(vector[term_idx] == neg_inf)
+                 vector[term_idx] = act.dest
+                 min_idx, max_idx = self.__update_min_max(term_idx,min_idx,max_idx)
+             elif act.get_action_name() == "reduce":
+                 assert(symb == act.symb)
+                 term_idx = terminals_dict[symb]
+                 assert(vector[term_idx] == neg_inf)
+                 vector[term_idx] = -act.rule
+                 min_idx, max_idx = self.__update_min_max(term_idx,min_idx,max_idx)
 
       if min_idx > max_idx:
         return 0, []
@@ -551,7 +549,7 @@ def do_work():
     print ("    - loading grammar '%s'..."%args.grammar_file,end='')
     try:
         grammar_data = GabrielLoader.get_parser_data(args.grammar_file,opt_trace=False)
-    except:
+    except FileNotFoundError:
         print ("error: not able to read '%s'"%(args.grammar_file))
         sys.exit(1)
     print ("ok")

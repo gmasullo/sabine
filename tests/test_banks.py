@@ -56,3 +56,12 @@ def test_eof_handling(tmp_path):
     context.assert_executable_succed(
         exe_name, get_fixture_abspath("input_to_test_eof_handling.txt"))
 
+
+def test_conflicts_resolution(tmp_path):
+    output_file = invoke_banks(tmp_path, "grammar_to_test_conflicts_resolution.sg", "basic_grammar")
+    exe_name = context.compile_and_link(
+        tmp_path, [output_file])
+    output = context.run_executable(exe_name,[])
+    assert output == b'1 * 2 = 2\n2 + 5 = 7\nReturned: 0\n'
+
+

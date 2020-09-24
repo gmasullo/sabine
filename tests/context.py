@@ -16,15 +16,15 @@ def compile_and_link(ppath,sources,output_filename=None,the_env=None):
     output = subprocess.check_output(args,stderr=subprocess.STDOUT,env=the_env)
     return output_filename
 
-def run_executable(exe_name,args):
+def run_executable(exe_name,args,output_redirect = subprocess.STDOUT):
     if type(args) == type(""):
         args = [exe_name, args]
     else:
         args = [exe_name] + args
-    subprocess.check_output(args,stderr=subprocess.STDOUT)
+    return subprocess.check_output(args,stderr=output_redirect)
 
 def assert_executable_succed(exe_name,args):
-    run_executable(exe_name,args)
+    return run_executable(exe_name,args)
 
 def assert_executable_fail(exe_name,args):
     succeded = False

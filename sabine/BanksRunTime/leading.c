@@ -41,7 +41,7 @@ static int sab_string_stream_get_char(sab_stream_t * _self) {
 
 static void sab_string_stream_unget_char(sab_stream_t * _self,int ch) {
   sab_string_stream_t * self = (sab_string_stream_t *) _self;
-  if(self->position)
+  if(self->position && ch != -1)
    self->position--;
 }
 

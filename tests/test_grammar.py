@@ -1088,3 +1088,50 @@ def test_11():
 
 def test_12():
     verify_grammar("test 7", grammar_7, ["K_CREATE"], True)
+
+def test_conflict_resolution():
+    rules = [
+        [ "expr", [ "expr", "+", "expr" ] ],
+        [ "expr", [ "expr", "*", "expr" ] ],
+        [ "expr", [ "NUM" ] ],
+        ]
+    prec_list_1 = [
+            [ Grammar.ASSOC_LEFT, [ "+" ] ],
+            [ Grammar.ASSOC_LEFT, [ "*" ] ],
+            ]
+
+    prec_list_2 = [
+            [ Grammar.ASSOC_LEFT, [ "*" ] ],
+            [ Grammar.ASSOC_LEFT, [ "+" ] ],
+            ]
+
+    grammar = Grammar("test", rules)
+    pda = PDA(grammar)
+    assert len(pda.conflicts) == 4
+    assert len(pda.states) == 7
+
+    grammar = Grammar("test", rules, associativity = prec_list_1)
+    pda = PDA(grammar)
+    assert len(pda.conflicts) == 0
+    assert len(pda.states) == 7
+
+    assert len(pda.states[5].actions) == 0
+    assert len(pda.states[6].actions) == 1
+
+    assert "+" in pda.states[6].actions
+    assert len(pda.states[6].actions["+"]) == 1
+    assert pda.states[6].actions["+"][0].get_action_name() == "shift"
+
+    grammar = Grammar("test", rules, associativity = prec_list_2)
+    pda = PDA(grammar)
+    assert len(pda.conflicts) == 0
+    assert len(pda.states) == 7
+
+    assert len(pda.states[5].actions) == 1
+    assert len(pda.states[6].actions) == 0
+
+    assert "*" in pda.states[5].actions
+    assert len(pda.states[5].actions["*"]) == 1
+    assert pda.states[5].actions["*"][0].get_action_name() == "shift"
+
+
