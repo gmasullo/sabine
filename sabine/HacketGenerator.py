@@ -740,9 +740,9 @@ def generate_hacket_parser(options=None):
           [ "input_element",        [ "tokenizer_definition" ] ]
 
           # rules for additional tokenizer
-          [ "tokenizer_definition" [ "tk_tokenizer", "ident", "{", "token_def_list", "}" ] ],
-          [ "token_def_list" [ "token_def_list", "token_def_list" ]],
-          [ "token_def_list" [ "token_def_list" ]],
+          [ "tokenizer_definition", [ "tk_tokenizer", "ident", "{", "token_def_list", "}" ] ],
+          [ "token_def_list",       [ "token_def_list", "token_def_list" ]],
+          [ "token_def_list",       [ "token_def_list" ]],
 
           # rules for productions
           [ "production_def",       [ "ident", "prod_def_head", ";" ],                  "reduce_prod_def_1" ],
