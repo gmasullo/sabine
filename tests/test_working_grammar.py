@@ -15,13 +15,13 @@ int main(int ac, char** av) {
 def remove_parser_exe():
     subprocess.call(["rm","parser"])
 
-def produce_parser_exe(grammar_text, delete_outputs=False):
+def produce_parser_exe(grammar_text, delete_outputs=True):
     grammar_filename = "gram.sg"
     with open(grammar_filename,"w") as f:
         f.write(grammar_text)
         f.write(parser_code)
     subprocess.run(['sabine',grammar_filename])
-    subprocess.run(['gcc',"-oparser", "sabine-parser.c", "-DSAB_TRACE_TOKENIZER"])
+    subprocess.run(['gcc',"-oparser", "sabine-parser.c"]) #, "-DSAB_TRACE_TOKENIZER"])
     if delete_outputs:
         subprocess.call(["rm", grammar_filename])
         subprocess.call(["rm", "sabine-parser.c"])
@@ -56,4 +56,4 @@ def test_little_more_complex_tokenizer():
        [ "aaaaap ", 1 ],
        [ "aaaaag ", 1 ] 
     ])
-    #remove_parser_exe()
+    remove_parser_exe()

@@ -97,22 +97,17 @@ get_more_input:
     }
 
 
-    if(next_state == -1) {
-      // we cannot accept this symbol
-      assert(0);
-    } else {
-      // the char is good, lets consume it
-      SAB_LOC_UPDATE(self->loc,self->lookahead);
-      if(buf_ptr+2 >= self->buf_len) {
-        self->buf_len *= self->buf_len;
-        self->buf = realloc(self->buf,self->buf_len);
-      }
-
-      self->buf[buf_ptr++] = self->lookahead; self->buf[buf_ptr] = 0;
-      self->lookahead = stream->get_char(stream);
-      if(self->lookahead == -1) 
-        self->lookahead = -2;
+    // the char is good, lets consume it
+    SAB_LOC_UPDATE(self->loc,self->lookahead);
+    if(buf_ptr+2 >= self->buf_len) {
+      self->buf_len *= self->buf_len;
+      self->buf = realloc(self->buf,self->buf_len);
     }
+
+    self->buf[buf_ptr++] = self->lookahead; self->buf[buf_ptr] = 0;
+    self->lookahead = stream->get_char(stream);
+    if(self->lookahead == -1) 
+      self->lookahead = -2;
 
     state = next_state;
   }
