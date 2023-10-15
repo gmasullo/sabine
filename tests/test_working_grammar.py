@@ -15,11 +15,15 @@ int main(int ac, char** av) {
 def remove_parser_exe():
     subprocess.call(["rm","parser"])
 
-def produce_parser_exe(grammar_text, delete_outputs=True):
+def produce_parser_exe_from_string(grammar_text, delete_outputs=True):
     grammar_filename = "gram.sg"
     with open(grammar_filename,"w") as f:
         f.write(grammar_text)
         f.write(parser_code)
+    produce_parser_exe_from_file(grammar_filename, delete_outputs)
+
+
+def produce_parser_exe_from_file(grammar_filename, delete_outputs=True):
     subprocess.run(['sabine',grammar_filename])
     subprocess.run(['gcc',"-oparser", "sabine-parser.c"]) #, "-DSAB_TRACE_TOKENIZER"])
     if delete_outputs:
@@ -28,7 +32,7 @@ def produce_parser_exe(grammar_text, delete_outputs=True):
         subprocess.call(["rm", "sabine-parser.h"])
 
 def run_parser_against_inputs(grammar_text, inputs):
-    produce_parser_exe(grammar_text)
+    produce_parser_exe_from_string(grammar_text)
     assert(type(inputs) == type([]))
     for inp in inputs:
         assert(type(inp) == type([]))
