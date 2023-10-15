@@ -16,12 +16,18 @@ sab_tokenizer_t * sab_tokenizer_new(sab_stream_t * stream) {
   self->buf = malloc(self->buf_len);
   self->tknzr_stack[0] = 0;
   self->tknzr_stack_ptr = 0;
+  self->lookahead_valid = 0;
   SAB_LOC_RESET(self->loc);
 
   return self;
 }
 
 
+#ifdef SAB_TRACE_TOKENIZER
+#define sab_tok_log(fmt,...) do { printf("tokenizer | "); printf(fmt,##__VA_ARGS__); fflush(stdout); } while(0)
+#else
+#define sab_tok_log(fmt,...)
+#endif
 
 #define TRACK_ME printf("HERE %s:%d\n",__FILE__,__LINE__)
 
@@ -37,72 +43,76 @@ int sab_tokenizer_next_token(sab_tokenizer_t * self,
   int tknzr_idx;
   int skip_type;
 
-#ifdef SAB_TRACE_TOKENIZER
-    printf("Tokenizer - enter get_next_token\n");
-#endif
+  sab_tok_log("enter get_next_token\n");
+
+  if(!self->lookahead_valid) {
+    self->lookahead = stream->get_char(stream);
+    self->lookahead_valid = 1;
+    if(self->lookahead == -1) 
+      self->lookahead = -2;
+  }
 
 reset_buffer:
   buf_ptr = 0;
   self->buf[buf_ptr] = 0;
-#ifdef SAB_TRACE_TOKENIZER
-    printf(" Tokenizer - reset buffer\n");
-#endif
+  sab_tok_log("reset buffer\n");
 get_more_input:
   tknzr_idx = self->tknzr_stack[self->tknzr_stack_ptr];
   tables = &sab_tokenizers[tknzr_idx];
   state = 0;
-#ifdef SAB_TRACE_TOKENIZER
-    printf(" Tokenizer - reset state (tokenizer index is %d)\n",tknzr_idx);
-#endif
+  sab_tok_log("reset state (tokenizer index is %d)\n",tknzr_idx);
   SAB_LOC_COPY(self->loc,start_loc);
-  while(!stream->is_eof(stream)) {
-    int ch;
-    int input;
-    int next_state;
-    int accepting;
-    state_pntr = tables->state_vectors[state];
-    if(state_pntr[tables->n_inputs+2]) {// check if the state is allowing some transiction on input
-      ch = stream->get_char(stream);   // if yes, get the next char
-      if(ch == -1)
-        goto return_eof;
-    } else
-      ch = -1;                         // if not, don't get the char at all
-    if(ch != -1) {
-      input = tables->input_translation[ch];
-      //state_pntr = tables->state_vectors[state];
-      next_state = input == -1 ? -1 : state_pntr[input];
-      accepting = state_pntr[tables->n_inputs+1];
-    } else {
-      input = -1;
-      next_state = -1;
-      //state_pntr = tables->state_vectors[state];
-      accepting = state_pntr[tables->n_inputs+1];
+  while(1) {
+    if(self->lookahead == -2 && state == 0) { // accept eof
+      sab_tok_log("returing eof\n");
+      lookahead->idx = sab_eof;
+      lookahead->string = "$eof";
+      return sab_eof;
     }
 
-#ifdef SAB_TRACE_TOKENIZER
-    printf(" Tokenizer - state is %d (accepting? %s, next is %d,acceping %d), read ch: %d ('%c')\n",
-        state,accepting?"yes":"no",next_state,accepting,ch,isprint(ch)?ch:'.');
-#endif
 
-    if(next_state == -1) {
-      stream->unget_char(stream,ch);
-      SAB_LOC_COPY(start_loc,lookahead->start_loc);
-      SAB_LOC_COPY(self->loc,lookahead->end_loc);
-      if(accepting != -1)
-        lookahead->idx = accepting;
-      else
-        lookahead->idx = sab_invalid_char;
+    state_pntr = tables->state_vectors[state];
+    int input = self->lookahead >= 0 ? tables->input_translation[self->lookahead] : -1;
+
+    sab_tok_log("state %d - lookahead is ascii %c (%d), internal %d\n",state,isprint(self->lookahead)?self->lookahead:'.',self->lookahead,input);
+
+    if(input == -1 && state == 0) { // accept eof
+      sab_tok_log("returing invalid char\n");
+      lookahead->idx = sab_invalid_char;
+      lookahead->string = "$invalid_char";
+      return sab_invalid_char;
+    }
+
+    int next_state = input == -1 ? -1 : state_pntr[input];
+    sab_tok_log("\\---->next state is %d\n",next_state);
+
+    if(input == -1 || next_state == -1) { // 'ch' is an invalid char or eof!!!
+      // verify if we are in a state where we can accept something
+      int accepted_token = state_pntr[tables->n_inputs + 1];
+      sab_tok_log("we can accpet token %d\n",accepted_token);
+      lookahead->idx = accepted_token;
       lookahead->string = self->buf;
       lookahead->type = state_pntr[tables->n_inputs];
-      goto handle_post_actions;
-    }
-    SAB_LOC_UPDATE(self->loc,ch);
-    if(buf_ptr+2 >= self->buf_len) {
-      self->buf_len *= self->buf_len;
-      self->buf = realloc(self->buf,self->buf_len);
+      goto tok_accept;
     }
 
-    self->buf[buf_ptr++] = ch; self->buf[buf_ptr] = 0;
+
+    if(next_state == -1) {
+      // we cannot accept this symbol
+      assert(0);
+    } else {
+      // the char is good, lets consume it
+      SAB_LOC_UPDATE(self->loc,self->lookahead);
+      if(buf_ptr+2 >= self->buf_len) {
+        self->buf_len *= self->buf_len;
+        self->buf = realloc(self->buf,self->buf_len);
+      }
+
+      self->buf[buf_ptr++] = self->lookahead; self->buf[buf_ptr] = 0;
+      self->lookahead = stream->get_char(stream);
+      if(self->lookahead == -1) 
+        self->lookahead = -2;
+    }
 
     state = next_state;
   }
@@ -111,22 +121,21 @@ return_eof:
   lookahead->string = "$eof";
   return sab_eof;
 
-handle_post_actions:
+tok_accept:
+  SAB_LOC_COPY(start_loc,lookahead->start_loc);
+  SAB_LOC_COPY(self->loc,lookahead->end_loc);
+  lookahead->idx = state_pntr[tables->n_inputs+1];
+  //lookahead->idx = sab_invalid_char;
+  lookahead->string = self->buf;
+  lookahead->type = state_pntr[tables->n_inputs];
+
   skip_type = do_token_action(self,context,tknzr_idx,lookahead);
 
   if(!skip_type) {
     switch(lookahead->type) {
       case token_type_more_input:
-#ifdef SAB_TRACE_TOKENIZER
-    printf("Tokenizer - status is %d, more input for token %d ('%s')\n",
-        state,lookahead->idx,lookahead->string);
-#endif
         goto get_more_input;
       case token_type_ignore:
-#ifdef SAB_TRACE_TOKENIZER
-    printf("Tokenizer - status is %d, ignoring token %d ('%s')\n",
-        state,lookahead->idx,lookahead->string);
-#endif
         goto reset_buffer;
       case token_type_no_type:
         break;
@@ -136,10 +145,8 @@ handle_post_actions:
         break;
     }
   }
-#ifdef SAB_TRACE_TOKENIZER
-    printf("Tokenizer - status is %d, returning token %d ('%s')\n",
+    sab_tok_log("status is %d, returning token %d ('%s')\n",
         state,lookahead->idx,lookahead->string);
-#endif
   return lookahead->idx;
 }
 
