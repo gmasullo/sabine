@@ -57,3 +57,18 @@ def test_little_more_complex_tokenizer():
        [ "aaaaag ", 1 ] 
     ])
     remove_parser_exe()
+
+def test_list_of_tokens():
+    run_parser_against_inputs("""
+   input : input token | token ;
+   token : "gianni" | identifier ;
+   identifier := ['a'] ['a']*
+""",
+    [ 
+       [ "gianni", 0 ],
+       [ "aaaaa", 0 ],
+       [ "aaaaap", 1 ],
+       [ "aaaaag", 1 ],
+       [ "aaaaagianni", 0 ] 
+    ])
+    remove_parser_exe()

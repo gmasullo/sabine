@@ -12,7 +12,7 @@ import sabine
 def compile_and_link(ppath,sources,output_filename=None,the_env=None):
     if output_filename == None:
         output_filename = os.path.join(str(ppath),"output_%s"%uuid.uuid4())
-    args = [ "gcc", "-o", output_filename, "-DSAB_TRACE_TOKENIZER" ] + sources
+    args = [ "gcc", "-o", output_filename ] + sources
     output = subprocess.check_output(args,stderr=subprocess.STDOUT,env=the_env)
     return output_filename
 
