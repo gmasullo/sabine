@@ -29,6 +29,7 @@ from sabine.Ignore import Ignore
 from sabine.Ignore import MoreInput
 from sabine.Ignore import ContextDepToken
 from sabine import BanksBackends
+from sabine import __version__ 
 
 def print_debug_idx(vec):
   print ("[",end='')
@@ -538,6 +539,7 @@ class BanksGenerator:
         options = options)
 
 def do_work():
+  print(f"This is sabine {__version__}")
   args = parse_cmd_line()
   if args.print_backends:
       BanksBackends.print_backends()
