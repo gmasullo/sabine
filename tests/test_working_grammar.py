@@ -15,20 +15,24 @@ int main(int ac, char** av) {
 def remove_parser_exe():
     subprocess.call(["rm","parser"])
 
-def produce_parser_exe(grammar_text, delete_outputs=True):
+def produce_parser_exe_from_string(grammar_text, delete_outputs=True):
     grammar_filename = "gram.sg"
     with open(grammar_filename,"w") as f:
         f.write(grammar_text)
         f.write(parser_code)
+    produce_parser_exe_from_file(grammar_filename, delete_outputs)
+
+
+def produce_parser_exe_from_file(grammar_filename, delete_outputs=True):
     subprocess.run(['sabine',grammar_filename])
-    subprocess.run(['gcc',"-oparser", "sabine-parser.c"])
+    subprocess.run(['gcc',"-oparser", "sabine-parser.c"]) #, "-DSAB_TRACE_TOKENIZER"])
     if delete_outputs:
         subprocess.call(["rm", grammar_filename])
         subprocess.call(["rm", "sabine-parser.c"])
         subprocess.call(["rm", "sabine-parser.h"])
 
 def run_parser_against_inputs(grammar_text, inputs):
-    produce_parser_exe(grammar_text)
+    produce_parser_exe_from_string(grammar_text)
     assert(type(inputs) == type([]))
     for inp in inputs:
         assert(type(inp) == type([]))
@@ -45,14 +49,30 @@ def test_simple_literal():
     ])
     remove_parser_exe()
 
-def x_test_little_more_complex_tokenizer():
+def test_little_more_complex_tokenizer():
     run_parser_against_inputs("""
    input : "gianni" | identifier ;
-   identifier := ['a'..'z'] ['a'..'z']*
+   identifier := ['a'] ['a']*
 """,
     [ 
-       [ "gianni ", 0 ],
-       [ "giannio ", 0 ],
-       [ "puppa ", 0 ] 
+       [ "gianni", 0 ],
+       [ "aaaaa", 0 ],
+       [ "aaaaap ", 1 ],
+       [ "aaaaag ", 1 ] 
+    ])
+    remove_parser_exe()
+
+def test_list_of_tokens():
+    run_parser_against_inputs("""
+   input : input token | token ;
+   token : "gianni" | identifier ;
+   identifier := ['a'] ['a']*
+""",
+    [ 
+       [ "gianni", 0 ],
+       [ "aaaaa", 0 ],
+       [ "aaaaap", 1 ],
+       [ "aaaaag", 1 ],
+       [ "aaaaagianni", 0 ] 
     ])
     remove_parser_exe()

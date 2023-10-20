@@ -79,6 +79,9 @@ struct sab_tokenizer_s {
   int            buf_len;
   int            tknzr_stack[MAX_DEPTH];
   int            tknzr_stack_ptr;
+
+  int            lookahead;
+  int            lookahead_valid;
 };
 
 int sab_tokenizer_next_token(sab_tokenizer_t * self, 
