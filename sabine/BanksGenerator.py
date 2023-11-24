@@ -338,7 +338,7 @@ class BanksGenerator:
         _id = len(self.tokenizers)
         self.tknzr_idx[dfa_name] = _id 
         dfa = dfas[dfa_name]
-        if token_actions.has_key(dfa_name):
+        if dfa_name in token_actions:
           acts = token_actions[dfa_name]
         else:
           acts = {}
