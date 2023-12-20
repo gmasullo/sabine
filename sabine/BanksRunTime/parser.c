@@ -139,10 +139,16 @@ error:
       }
     }
 
-    printf("Error: unexpected symbol at line %d col %d (%s) - internal state: %d - lookahead %d (%s)\n",
-        lookahead.end_loc.line,
-        lookahead.end_loc.col,
-        lookahead.string,state,lookahead.idx,sab_symbols[lookahead.idx].label);
+    if(lookahead.idx != -1) 
+      printf("Error: unexpected symbol at line %d col %d (%s) - internal state: %d - lookahead %d (%s)\n",
+          lookahead.end_loc.line,
+          lookahead.end_loc.col,
+          lookahead.string,state,lookahead.idx,sab_symbols[lookahead.idx].label);
+    else
+      printf("Error: unexpected unknown at line %d col %d (%s) - internal state: %d\n",
+          lookahead.end_loc.line,
+          lookahead.end_loc.col,
+          lookahead.string,state);
     error = 2;
     break;
 
