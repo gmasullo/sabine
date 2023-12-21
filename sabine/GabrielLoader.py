@@ -457,7 +457,7 @@ class __Reducer:
 
   def reduce_postcode(self,symbol,values,locations):
     text = values[2][:-2]
-    self.precode.append(CodeBlock(text,locations[1].filename,locations[1].line))
+    self.postcode.append(CodeBlock(text,locations[1].filename,locations[1].line))
 
   def reduce_token_definition_more_input(self,symbol,values):
     if len(values) == 4 and values[0] == None:
