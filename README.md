@@ -30,6 +30,20 @@ Before starting the real documentation, let me tell you what is the plan:
 Let me apologize if this document (and whatever else appears in this repository) is wrong, not enuff accurate, confusing,
 way far from being "academic".
 
+How to install
+--------------
+- Create the python virtual env:
+```
+python3 -m venv myenv
+```
+- Activate the virtual env:
+```
+. ./myenv/bin/activate
+```
+- Install sabine:
+ ```
+ pip install git+ssh://git@github.com/gmasullo/sabine.git
+ ```
 
 PDAs and grammars
 -----------------

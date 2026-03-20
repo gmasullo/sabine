@@ -490,7 +490,7 @@ class __Reducer:
     if self.current_tokenizer != None:
       tknzr_name = self.current_tokenizer_name
 
-    if not self.token_actions.has_key(tknzr_name):
+    if not tknzr_name in nself.token_actions:
       self.token_actions[tknzr_name] = { }
 
     self.token_actions[tknzr_name][token_name] = action
