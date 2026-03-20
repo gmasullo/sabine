@@ -77,7 +77,7 @@ Yeah, that looks like an expression and we are going there, but for now let's st
 With sabine you can create a grammar using the class Grammar, like in the following code snipped:
 
 ```
->>> from Grammar import Grammar
+>>> from sabine.Grammar import Grammar
 >>> grammar = Grammar("test",[ [ "input", [ "number", "plus", "number" ]]])
 >>> grammar.describe()
 Terminal Symbols:
