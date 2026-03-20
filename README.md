@@ -32,7 +32,7 @@ way far from being "academic".
 
 How to install
 --------------
-- Create the python virtual env:
+- Create a python virtual env:
 ```
 python3 -m venv myenv
 ```
