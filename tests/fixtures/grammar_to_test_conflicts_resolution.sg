@@ -12,7 +12,8 @@
 
 expr  <int>
   : expr '+' expr %{ int pippo = $1 + $3; printf("%d + %d = %d\n",$1,$3,pippo); $0=pippo; %}
-  | expr '*' expr %{ int pippo = $1 * $3; printf("%d * %d = %d\n",$1,$3,pippo); $0=pippo; %}
+  // A local named res must not shadow the generated rule result ($0).
+  | expr '*' expr %{ int res = $1 * $3; printf("%d * %d = %d\n",$1,$3,res); $0=res; %}
   | NUM
   ;
 
