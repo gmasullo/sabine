@@ -147,7 +147,7 @@ class CBackend:
                         "(used:%d, max allowed:%d) on rule:\n\t%s" %
                         (num, rule_size, rule))
                 if num == 0:
-                    el = "res->sem_value"
+                    el = "sab_res->sem_value"
                     symb = rule.LH
                 else:
                     el = "sem_values[%d].sem_value" % num
@@ -331,7 +331,7 @@ static int sab_midrule(
         if context == "":
             context = "void *"
         output_stream.write("""
-static int sab_reduce(sab_stack_element_t * res,
+static int sab_reduce(sab_stack_element_t * sab_res,
         %s context,
         int reduced_rule,
         int reduced_rule_size,
